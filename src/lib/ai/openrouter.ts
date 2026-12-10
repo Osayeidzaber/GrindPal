@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { openRouterKey, siteUrl, textModels, visionModels } from "@/lib/env";
+import { siteUrl, textModels, visionModels, type AITarget } from "@/lib/env";
 
 type ContentPart = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string | ContentPart[] };
@@ -11,9 +11,14 @@ export class AIError extends Error {
   }
 }
 
-const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
-/** Hard cap on HTTP calls to OpenRouter per feature use (first try + one repair or one fallback). */
-const MAX_CALLS = 2;
+/** Hard cap on HTTP calls per feature use: tries, repairs and fallbacks together. */
+const MAX_CALLS = 3;
+
+function targets(vision: boolean): AITarget[] {
+  const list = vision ? visionModels() : textModels();
+  if (!list.length) throw new AIError("AI isn't set up: add GEMINI_API_KEY, GROQ_API_KEY or OPENROUTER_API_KEY.", 503);
+  return list;
+}
 
 /** Pull the first JSON object/array out of a reply (free models often wrap it in ```json fences). */
 function extractJson(text: string): unknown {
@@ -41,18 +46,17 @@ class UpstreamError extends Error {
   }
 }
 
-async function call(model: string, messages: ChatMessage[], json: boolean, maxTokens: number, signal: AbortSignal) {
-  const res = await fetch(ENDPOINT, {
+async function call(target: AITarget, messages: ChatMessage[], json: boolean, maxTokens: number, signal: AbortSignal) {
+  const res = await fetch(target.url, {
     method: "POST",
     signal,
     headers: {
-      Authorization: `Bearer ${openRouterKey()}`,
+      Authorization: `Bearer ${target.key}`,
       "Content-Type": "application/json",
-      "HTTP-Referer": siteUrl(),
-      "X-Title": "GrindPal",
+      ...(target.provider === "openrouter" ? { "HTTP-Referer": siteUrl(), "X-Title": "GrindPal" } : {}),
     },
     body: JSON.stringify({
-      model,
+      model: target.model,
       messages,
       temperature: 0.3,
       max_tokens: maxTokens,
@@ -60,7 +64,7 @@ async function call(model: string, messages: ChatMessage[], json: boolean, maxTo
     }),
   });
   if (!res.ok) {
-    console.error("[ai] upstream", res.status, model, (await res.text().catch(() => "")).slice(0, 300));
+    console.error("[ai] upstream", res.status, target.provider, target.model, (await res.text().catch(() => "")).slice(0, 300));
     throw new UpstreamError(res.status);
   }
   const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
@@ -79,7 +83,7 @@ function friendly(e: unknown): AIError {
 /**
  * Ask for JSON matching `schema`, using at most MAX_CALLS requests:
  * - bad JSON/shape → one repair request to the same model
- * - busy/down (429/5xx) → one try on the next configured model
+ * - any provider error (busy, down, bad key, unknown model) → next provider in the chain
  * Never returns unchecked data.
  */
 export async function generateJson<T>(opts: {
@@ -88,7 +92,7 @@ export async function generateJson<T>(opts: {
   vision?: boolean;
   maxTokens?: number;
 }): Promise<T> {
-  const models = opts.vision ? visionModels() : textModels();
+  const models = targets(!!opts.vision);
   const signal = AbortSignal.timeout(55_000);
   const maxTokens = opts.maxTokens ?? 2500;
   let modelIndex = 0;
@@ -115,20 +119,20 @@ export async function generateJson<T>(opts: {
     } catch (e) {
       lastError = e;
       if (signal.aborted) break;
-      if (e instanceof UpstreamError && (e.status === 429 || e.status >= 500)) {
-        modelIndex++; // try the next model once
+      if (e instanceof UpstreamError) {
+        modelIndex++; // a different provider may still work (own key, own limits)
         messages = opts.messages;
         continue;
       }
-      break; // 4xx (bad key, bad request): retrying won't help
+      break;
     }
   }
   throw friendly(lastError);
 }
 
-/** Plain-text reply (study buddy). One call, one fallback on busy. */
+/** Plain-text reply (study buddy). Falls through the provider chain on any provider error. */
 export async function generateText(messages: ChatMessage[], maxTokens = 600): Promise<string> {
-  const models = textModels();
+  const models = targets(false);
   const signal = AbortSignal.timeout(45_000);
   let lastError: unknown;
   for (const model of models.slice(0, MAX_CALLS)) {
@@ -136,7 +140,7 @@ export async function generateText(messages: ChatMessage[], maxTokens = 600): Pr
       return (await call(model, messages, false, maxTokens, signal)).trim();
     } catch (e) {
       lastError = e;
-      if (!(e instanceof UpstreamError && (e.status === 429 || e.status >= 500))) break;
+      if (!(e instanceof UpstreamError) || signal.aborted) break;
     }
   }
   throw friendly(lastError);

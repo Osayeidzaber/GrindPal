@@ -32,6 +32,9 @@ const Body = z
     high_contrast: z.boolean(),
     reduce_motion: z.boolean(),
     theme: z.enum(["light", "dark", "system"]),
+    companion: z.enum(["kai", "mochi", "volt", "sora"]),
+    companion_name: z.string().trim().min(1).max(24).nullable(),
+    vibe: z.enum(["formal", "fun", "brainrot"]),
   })
   .partial()
   .strict();

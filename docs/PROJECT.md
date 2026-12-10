@@ -1,0 +1,217 @@
+# GrindPal: project handbook
+
+Everything built so far, the design decisions behind it, and what's left. API details live in [BACKEND.md](BACKEND.md); working rules for agents live in [../AGENTS.md](../AGENTS.md).
+
+## What it is
+
+GrindPal is a study app for **students only**, with no parent or teacher logins. It answers the GlenTech hackathon brief "Your Smart Study Space".
+
+The core loop:
+
+1. The student comes home and snaps their school diary.
+2. AI reads the homework and tests, and shows what it read and what it couldn't.
+3. The student confirms, and the items become tasks with real due dates, worked out from their timetable.
+4. Tonight's plan is built.
+5. They work through it with a focus timer, practice tests and flashcards.
+6. Time studied, homework done and mastery are tracked per subject. Friends see totals only.
+
+The tone is formal but fun. A mascot ("Pal") has moods. XP, streaks, missions and a leaderboard exist, but the UI is a calm study app, not a game.
+
+The plan is a website first, then a phone app that wraps the website.
+
+## Stack
+
+- **Framework:** Next.js 16.5.1 (App Router, Turbopack) and React 19.3.
+  - This is *not* the Next.js you know. Read `node_modules/next/dist/docs/` before using an API.
+  - Middleware is `src/proxy.ts`.
+  - Route types come from `npx next typegen` (`LayoutProps<"/">`, `RouteContext`).
+- **Database and auth:** Supabase (Postgres, Auth, Storage), used **only on the server**.
+- **Validation:** zod 4.
+- **Styling:** Tailwind v4, but only the old landing tokens in `globals.css` use it. The app UI is plain CSS in `src/app/(app)/app.css`.
+- **Hosting:** Vercel.
+- **Repo:** https://github.com/Osayeidzaber/GindPal, branch `master`.
+  - Last commit: `9b36650`, the backend.
+  - Everything after it (game, friends, frontend, docs) is **uncommitted**.
+
+## Running it
+
+```powershell
+npm install
+copy .env.example .env.local   # fill in SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, HASH_SALT, one AI key
+npm run dev                    # http://localhost:3000
+```
+
+- **Database:** apply `supabase/migrations/*.sql` in order, in the Supabase SQL editor or with `supabase db push`.
+- **Checks before you hand work over:**
+  - `npx tsc --noEmit`
+  - `npm run lint`
+  - A build with dummy env vars, which shows prerender errors: `$env:SUPABASE_URL="https://example.supabase.co"; $env:SUPABASE_PUBLISHABLE_KEY="x"; npm run build`
+- **Dev server:** only one `next dev` can run per folder. If one is already running, reuse it on port 3000.
+
+## Security rules (non-negotiable)
+
+- **The browser never learns we use Supabase.**
+  - No Supabase client in the browser and no `NEXT_PUBLIC_SUPABASE_*`.
+  - The browser only calls our own `/api/*` routes.
+  - The session cookie is renamed to `gp_session`.
+  - Errors are generic.
+  - Check this after a build: the client bundle must not contain the strings `supabase` or `openrouter`.
+- **The only public env var is `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.** It's an ID, not a secret.
+- **Every API route:**
+  - is wrapped in `route()` (from `src/lib/api.ts`);
+  - validates input with zod through `parseBody`;
+  - gets the user from `requireUser()` or `requireStudent()`;
+  - is rate-limited where it matters.
+- **Row Level Security is on for every table.**
+  - Writes that award points (the `xp_events` ledger, coins, rewards) happen only in triggers or `security definer` functions, so a student can't award themselves XP.
+  - Views use `security_invoker`.
+- **AI calls are kept to a minimum.**
+  - Repeat inputs are served from a cache.
+  - Each user has a daily allowance (`AI_DAILY_LIMIT`) and a minimum gap between calls.
+  - Each request makes at most 2–3 model calls, falling through a provider chain (Gemini, then Groq, Cerebras, OpenRouter).
+  - Anything that can be done with plain rules is done without AI (tonight's plan, game, leaderboard, next-up suggestions).
+- **IP and password handling:**
+  - Rate limits read `x-real-ip` first, because `x-forwarded-for` can be spoofed by the client.
+  - Passwords are capped at 72 characters (the bcrypt limit).
+  - Friend codes come from `gen_random_uuid`.
+- **Never commit `.env*` or secrets.** Commit only when the user asks.
+
+## Database (supabase/migrations)
+
+| File | Adds |
+|---|---|
+| `20261210000000_init.sql` | profiles, subjects, topics, timetable slots, uploads, diary entries, tasks, exams, notes, flashcards, quizzes, grades, goals, focus sessions, AI cache and usage, rate limits |
+| `20261210010000_features_security.sql` | security hardening, `goal_progress` view (security_invoker), guide features |
+| `20261210020000_game.sql` | profile companion, vibe and equipped items; `subjects.weekly_minutes_target`; study_logs, xp_events (ledger), shop_items, inventory, purchases, streak freezes, achievements; reward triggers; `claim_reward`, `buy_item`, `use_streak_freeze`, `my_coins` |
+| `20261210030000_friends.sql` | `friend_code`, friendships, `send_friend_request`, `respond_friend_request`, `remove_friend`, `my_friends`, `friend_leaderboard(p_days)`, `friend_subject_board` |
+
+**Game rules:**
+- The level formula is in `src/lib/game/levels.ts`: level L needs 50×(L−1)×L XP.
+- Companions are kai, mochi, volt and sora.
+- Vibes are formal, fun and brainrot.
+- `src/lib/game/state.ts` (`loadGame`) builds the whole game and study picture: per-subject minutes, homework, mastery, next-up, missions, bosses, achievements and weekly totals.
+
+## Code map
+
+```
+src/proxy.ts                 PROTECTED routes → redirect to /login without a session
+src/lib/api.ts               route(), HttpError, parseBody, requireUser/Student, rateLimit, clientIp, Profile
+src/lib/supabase/            server-only Supabase client
+src/lib/ai/                  provider chain, generateJson, timetable/syllabus scan prompts
+src/lib/game/                levels, companions, loadGame
+src/lib/client.ts            BROWSER: api<T>() fetch wrapper (throws server's message), useApi() hook, fmtMin()
+src/app/api/**               all JSON endpoints (see BACKEND.md)
+src/app/auth/{callback,oauth,confirm}  Discord OAuth + email confirm
+src/app/page.tsx             public landing page (/)
+src/app/landing.css          landing + auth split-screen styles
+src/app/(auth)/              /login, /signup, /setup (split-screen layout)
+src/app/(app)/               signed-in app with top nav: dashboard, diary, schedule, subjects, learn, focus, goals, friends
+src/app/(app)/app.css        the design system (all .gp-* classes)
+src/components/gp/ui.tsx     Segmented, Skeleton, Rows, ErrorNote, Ring, Dot, Bar, PageHead, useSlidingPill
+src/components/gp/shell.tsx  app shell: logo · centred pill nav · log out
+src/components/gp/auth-form.tsx  login/signup form (email + Discord)
+public/pal/*.svg, png/       mascot: icon (logo), grind, focus, done, panic, sleepy, thinking
+```
+
+## Pages
+
+| Route | What it does | APIs |
+|---|---|---|
+| `/` | Landing page: hero with the bobbing mascot and sample cards, 6 feature tiles, "How an evening goes", CTA | none |
+| `/login`, `/signup` | Split screen: purple mascot panel on the left, form on the right (Discord + email). `?error=oauth` shows a message | `auth/login`, `auth/signup` |
+| `/setup` | Step 1: timetable photo. Step 2: syllabus photo (skippable). Each scan shows what was read, what wasn't and why, and what to check, then Retake or Looks right | `uploads`, `scan`, `setup` |
+| `/dashboard` | Greeting and the mascot mood (panic if an exam is ≤3 days away, grind if work is left, done otherwise), tonight's plan with optimistic tick-off, exam countdown, streak, week minutes, study time by subject, "Study X next" | `tonight`, `game`, `exams`, `tasks/:id` |
+| `/diary` | Photo and/or typed diary, then AI reads it, then an editable review (untick items, change dates), then "Add N to my plan" | `uploads`, `diary`, `tasks` |
+| `/schedule` | Monday–Sunday grid: classes from the timetable, homework due and exams on their day | `subjects`, `tasks`, `exams` |
+| `/subjects` | Per subject: week minutes vs target, mastery, homework done/open, topics, quiz average; log time studied without the timer | `study`, `study/log` |
+| `/learn` | Practice test (normal 60s or hard 25s per question, countdown ring, scored review) + flashcards (flip, Knew it / Forgot, optimistic) | `quiz`, `quiz/:id/submit`, `flashcards` |
+| `/focus` | Purple-gradient ring timer (25/5/15), subject pick; the server keeps the time | `focus`, `focus/:id/stop` |
+| `/goals` | Active/Done tabs, create, delete (optimistic), progress rings | `goals` |
+| `/friends` | Leaderboard (today/week/month), friend code + copy, add by code, requests, homework by subject | `friends`, `leaderboard` |
+
+Every page has loading skeletons, an empty state that says what to do next, and an error banner that shows the server's message.
+
+## Design system
+
+### History, so you don't repeat rejected looks
+
+1. **CRM-style light dashboard:** rejected ("like a CRM").
+2. **Game UI:** rejected ("don't make it like a game, check other study apps").
+3. **Light clean version:** rejected. The user liked only the old dark focus timer.
+4. **Dark bento, from references (Fitonist, Learning Sync, colourful study-app mockups):** accepted, and it's the current look.
+5. **Navigation:**
+   - A merged top bar felt weird, and the user hated "going to the top to go to the next".
+   - A bottom bar was "a bad idea".
+   - Final: **top**, with the logo on the left, a separate centred pill nav with a sliding white indicator, and log out on the right.
+
+The design canvas (all variants, including the rejected ones) is the claude.ai artifact https://claude.ai/artifact/NxGgF8TEAYV46BbbXJSkmd. Its pages are "Website" (current), "Game version (rejected)" and "Old design".
+
+### Tokens (`.gp` in `src/app/(app)/app.css`, OKLCH)
+
+| Token | Use |
+|---|---|
+| `--bg` near-black purple | page |
+| `--surface` / `--raised` / `--line` | tiles, rows inside tiles, borders |
+| `--text` / `--dim` | text / secondary text (kept readable, not faint) |
+| `--mint` | **the one CTA colour** (`.gp-primary`, dark text on mint) |
+| `--lav`, `--pink`, `--orange` | solid stat tiles only (`.gp-solid`, dark `--ink` text) |
+| `--r` 24px, `--pad` 22px | outer radius; inner radius = `calc(var(--r) - 10px)` |
+
+- **Type:**
+  - Geist for everything, with tabular numbers across the app.
+  - Big numbers use `.gp-big` (weight 650, tight tracking).
+  - The wordmark uses Nunito 900 (`--font-nunito`).
+  - Headlines use `text-wrap: balance` and paragraphs `pretty`.
+- **Motion:**
+  - Sliding pill indicators (nav and `Segmented`) can change direction mid-move.
+  - Page contents enter one after another (`.gp-in`) and bars grow in.
+  - The mascot bobs on the landing and auth pages.
+  - All of it is turned off under `prefers-reduced-motion`.
+- **Touch targets** are at least 44px (buttons 46px, inputs 46px).
+
+### Rules from the design videos (follow these)
+
+- **Avoid:**
+  - Eyebrow labels and pills above headlines.
+  - Arrows on every button, sparkle icons, blurry glow blobs.
+  - Cream backgrounds, Instrument Serif, a single italic word in a headline.
+  - Coloured left-border cards everywhere (the planner's class chips are the one deliberate exception).
+  - Three identical icon cards in a row, made-up stats, "Section 01" numbering.
+  - Putting everything in a card, fading sections in on scroll.
+- **Do:**
+  - Group things with spacing.
+  - Write specific headlines ("Your school diary in. Tonight's plan out.").
+  - Use one accent colour for actions.
+  - Keep icons consistent.
+  - Apply inner radius = outer radius − padding.
+  - Give text good contrast and align by eye.
+  - Show loading states and update optimistically.
+  - Avoid layout shift.
+  - Use progressive disclosure, for example the new-goal form opens on demand.
+
+### Mascot ("Pal")
+
+- **Logo:** `public/pal/png/icon-256.png`.
+- **Moods:** `public/pal/{grind,focus,done,panic,sleepy,thinking}.svg`, used for:
+  - **Dashboard:** the mood follows the state, as described in the Pages table.
+  - **Focus:** above the timer.
+  - **Diary:** the success screen.
+  - **Flashcards:** the empty state.
+  - **Landing:** the feature tiles.
+- `thinking` is a good fit for AI loading states, but isn't used there yet.
+
+## Known gaps / next steps
+
+- [ ] **Nothing since `9b36650` is committed**: game, friends, the whole frontend and these docs.
+- [ ] The signed-in pages have **not been tested against a real Supabase project**. Create a test account, run setup, and click through every page.
+- [ ] The Google sign-in button isn't on the login page yet. `POST /api/auth/google` expects Google Identity Services' button, using `NEXT_PUBLIC_GOOGLE_CLIENT_ID` and a hashed nonce.
+- [ ] Some backend features have no UI yet:
+  - Shop, equip, missions and boss claiming (`/api/game/*`).
+  - Notes and summaries (`/api/notes`), explain (`/api/explain`).
+  - Grades (`/api/grades`), progress reports (`/api/progress`).
+  - Settings (`/api/me` PATCH: companion, vibe, timezone).
+  - Forgot/reset password (`/api/auth/forgot`, `/api/auth/reset`).
+- [ ] `src/proxy.ts` PROTECTED still lists `/exam`, `/grades`, `/progress` and `/settings`, which don't have pages yet.
+- [ ] The browser tab icon is still `src/app/icon.svg`. Swap it for the mascot.
+- [ ] The phone app (a wrapper around the website) hasn't been started.
+- [ ] `.claude/launch.json` has an unused `web-3100` entry that can be deleted.

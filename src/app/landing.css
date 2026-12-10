@@ -1,0 +1,30 @@
+.lp-hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: center; padding-top: 48px; }
+.lp-h1 { font-size: clamp(44px, 6vw, 76px); line-height: 1.02; }
+.lp-stage { position: relative; height: 460px; border-radius: 32px; background: radial-gradient(110% 90% at 50% 10%, oklch(0.42 0.17 315), oklch(0.24 0.1 300) 70%); display: grid; place-items: center; overflow: hidden; }
+.lp-pal { animation: lp-bob 4s ease-in-out infinite; }
+.lp-card { position: absolute; display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border-radius: 20px; background: var(--surface); color: var(--text); font-size: 14px; box-shadow: 0 12px 30px oklch(0 0 0 / .35); }
+.lp-card[style] { color: var(--ink); }
+.lp-c1 { top: 36px; left: 28px; }
+.lp-c2 { top: 70px; right: 24px; }
+.lp-c3 { bottom: 32px; left: 50%; transform: translateX(-50%); }
+@keyframes lp-bob { 50% { transform: translateY(-10px); } }
+.lp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.lp-how ol { list-style: none; counter-reset: s; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.lp-how li { counter-increment: s; display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: 16px; background: var(--raised); }
+.lp-how li::before { content: counter(s); font-size: 28px; font-weight: 650; color: var(--mint); }
+.lp-cta { display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; padding: 56px 24px; border-radius: 32px; background: var(--mint); color: var(--ink); }
+@media (max-width: 900px) {
+  .lp-hero, .lp-grid, .lp-how ol { grid-template-columns: 1fr; }
+  .lp-stage { height: 360px; }
+}
+
+/* Auth: split screen */
+.au { display: grid; grid-template-columns: 1fr 1fr; min-height: 100dvh; }
+.au-side { margin: 16px; border-radius: 32px; padding: 40px; display: flex; flex-direction: column; justify-content: space-between; background: radial-gradient(120% 90% at 30% 10%, oklch(0.45 0.18 315), oklch(0.24 0.1 300) 75%); }
+.au-form { display: flex; flex-direction: column; justify-content: center; padding: 40px clamp(24px, 6vw, 96px); }
+.au-or { display: flex; align-items: center; gap: 12px; color: var(--dim); font-size: 13px; }
+.au-or::before, .au-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+@media (max-width: 900px) {
+  .au { grid-template-columns: 1fr; }
+  .au-side { display: none; }
+}

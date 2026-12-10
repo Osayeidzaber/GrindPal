@@ -1,0 +1,87 @@
+/* GrindPal app UI (dark). Scoped under .gp so it doesn't touch the marketing pages. */
+.gp {
+  --bg: oklch(0.15 0.02 300);
+  --surface: oklch(0.2 0.025 300);
+  --raised: oklch(0.24 0.03 300);
+  --line: oklch(0.3 0.03 300);
+  --text: oklch(0.97 0.01 300);
+  --dim: oklch(0.76 0.03 300);
+  --mint: oklch(0.88 0.08 180);
+  --pink: oklch(0.72 0.17 350);
+  --lav: oklch(0.82 0.09 295);
+  --orange: oklch(0.82 0.12 65);
+  --danger: oklch(0.72 0.17 25);
+  --ink: oklch(0.15 0.02 300);
+  --r: 24px;
+  --pad: 22px;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+.gp *:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+.gp h1, .gp h2, .gp h3 { margin: 0; text-wrap: balance; letter-spacing: -0.02em; }
+.gp p { margin: 0; text-wrap: pretty; }
+.gp a { color: var(--mint); }
+
+/* Layout */
+.gp-top { max-width: 1240px; margin: 0 auto; padding: 18px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.gp-logo { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-family: var(--font-nunito), var(--font-geist-sans); font-weight: 900; font-size: 22px; }
+.gp-logo i { width: 36px; height: 36px; border-radius: 11px; background: var(--mint); display: grid; place-items: center; }
+.gp-nav { position: relative; margin: 0 auto; display: flex; padding: 5px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); overflow-x: auto; max-width: 100%; }
+.gp-nav a { position: relative; z-index: 1; height: 42px; padding: 0 16px; border-radius: 999px; display: flex; align-items: center; gap: 8px; color: var(--dim); text-decoration: none; font-weight: 600; font-size: 14px; white-space: nowrap; transition: color .2s; }
+.gp-nav a[aria-current="page"] { color: var(--ink); }
+.gp-nav a:hover:not([aria-current="page"]) { color: var(--text); }
+.gp-pill-bg { position: absolute; top: 5px; height: 42px; border-radius: 999px; background: #fff; transition: left .35s cubic-bezier(.2,.8,.2,1), width .35s cubic-bezier(.2,.8,.2,1); }
+.gp-main { max-width: 1240px; margin: 0 auto; padding: 8px 24px 64px; display: flex; flex-direction: column; gap: 28px; }
+.gp-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 900px) { .gp-grid > * { grid-column: 1 / -1 !important; } }
+
+/* Surfaces */
+.gp-tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: var(--pad); min-width: 0; }
+.gp-solid { border: 0; color: var(--ink); }
+.gp-solid .gp-dim { color: oklch(0.3 0.03 300); }
+.gp-row { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 10px 14px; border-radius: calc(var(--r) - 10px); background: var(--raised); }
+.gp-big { font-weight: 650; letter-spacing: -0.03em; line-height: 1; }
+.gp-dim { color: var(--dim); }
+.gp-title { font-size: 18px; font-weight: 650; }
+.gp-stack { display: flex; flex-direction: column; gap: 10px; }
+
+/* Controls (touch targets >= 44px) */
+.gp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font: 600 15px var(--font-geist-sans), sans-serif; cursor: pointer; text-decoration: none; transition: transform .12s, background .2s, border-color .2s; }
+.gp-btn:hover { border-color: var(--dim); }
+.gp-btn:active { transform: scale(.97); }
+.gp-btn[disabled] { opacity: .5; cursor: not-allowed; }
+.gp-primary { background: var(--mint); border-color: var(--mint); color: var(--ink); }
+.gp-primary:hover { background: #fff; border-color: #fff; }
+.gp-input { min-height: 46px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: 500 15px var(--font-geist-sans), sans-serif; min-width: 0; }
+.gp-input:focus { border-color: var(--mint); outline: none; }
+textarea.gp-input { padding: 12px 14px; min-height: 140px; resize: vertical; line-height: 1.5; }
+.gp-label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--dim); }
+.gp-check { width: 24px; height: 24px; flex: none; accent-color: var(--mint); cursor: pointer; }
+.gp-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; white-space: nowrap; background: var(--raised); color: var(--text); }
+.gp-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.gp-bar { height: 10px; border-radius: 999px; background: var(--raised); overflow: hidden; }
+.gp-bar > div { height: 100%; border-radius: 999px; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+
+/* Segmented control with a sliding indicator */
+.gp-seg { position: relative; display: inline-flex; padding: 4px; border-radius: 999px; border: 1px solid var(--line); }
+.gp-seg button { position: relative; z-index: 1; min-height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--dim); font: 600 14px var(--font-geist-sans), sans-serif; cursor: pointer; transition: color .2s; }
+.gp-seg button[aria-selected="true"] { color: var(--ink); }
+.gp-seg .gp-pill-bg { top: 4px; height: 38px; }
+
+/* Feedback */
+.gp-skel { border-radius: 14px; background: linear-gradient(90deg, var(--raised) 0%, var(--line) 50%, var(--raised) 100%); background-size: 200% 100%; animation: gp-shimmer 1.2s linear infinite; }
+@keyframes gp-shimmer { to { background-position: -200% 0; } }
+.gp-error { padding: 12px 16px; border-radius: 14px; background: oklch(0.3 0.08 25); color: oklch(0.92 0.05 25); font-size: 14px; }
+.gp-note { font-size: 12px; color: var(--dim); }
+
+/* Staggered entrance */
+.gp-in > * { animation: gp-up .45s cubic-bezier(.2,.8,.2,1) both; }
+.gp-in > *:nth-child(2) { animation-delay: .05s; } .gp-in > *:nth-child(3) { animation-delay: .1s; }
+.gp-in > *:nth-child(4) { animation-delay: .15s; } .gp-in > *:nth-child(5) { animation-delay: .2s; }
+.gp-in > *:nth-child(n+6) { animation-delay: .25s; }
+@keyframes gp-up { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .gp *, .gp *::before { animation: none !important; transition: none !important; } }

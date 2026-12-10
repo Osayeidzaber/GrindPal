@@ -5,6 +5,7 @@ import { loadUpload, discardPhoto } from "@/lib/uploads";
 import { AI_DISCLAIMER, generateJson, type ChatMessage } from "@/lib/ai/openrouter";
 import { diaryExtraction, type DiaryExtraction } from "@/lib/ai/schemas";
 import { addDays, dayIndex, dayName, isoDateInTz, nextClass, nextWeekday, type Slot } from "@/lib/schedule";
+import { questXp } from "@/lib/game/levels";
 
 export const maxDuration = 60;
 
@@ -128,6 +129,7 @@ export const POST = route(async (request: Request) => {
       status: item.already_done ? "done" : "todo",
       source: "ai",
       reason: item.already_done ? "Marked done: your note says it's finished." : reason,
+      xp: questXp(item.est_minutes ?? 30), // preview; the database pays it on completion
     });
   }
 

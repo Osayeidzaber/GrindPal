@@ -1,12 +1,12 @@
 # GrindPal backend
 
 One Next.js app on Vercel: pages in `src/app/...`, API in `src/app/api/...`.
-Database/auth/storage: Supabase. AI: free models through OpenRouter. **Student-only app.**
+Database/auth/storage: Supabase. AI: Gemini first, Groq fallback, OpenRouter free pool last (any OpenAI-compatible provider: one line in `src/lib/env.ts`). **Student-only app.**
 
 ## Setup
 
 1. Create a Supabase project. In **SQL Editor** run, in order:
-   `supabase/migrations/20261210000000_init.sql`, then `supabase/migrations/20261210010000_features_security.sql`.
+   the four files in `supabase/migrations/` in name order (init → features_security → game → friends).
 2. Supabase → Authentication → URL Configuration: Site URL = your Vercel URL.
 3. Supabase → Authentication → Email Templates: point links at OUR domain so users never see the provider:
    - Confirm signup: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup&next=/setup`
@@ -30,12 +30,12 @@ Database/auth/storage: Supabase. AI: free models through OpenRouter. **Student-o
 - Photos: type checked by file bytes (JPG/PNG/WEBP, max 5 MB), stored privately per user, and **deleted right after they're read**.
 - Security headers: CSP, HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy; `X-Powered-By` removed.
 
-## Keeping OpenRouter calls low
+## Keeping AI calls low
 
 All AI goes through `withAI` (`src/lib/ai/guard.ts`):
 1. **Cache:** same feature + same input → saved answer, no call (scans by photo hash, diary by text+date, summaries/flashcards by note hash, chat by message).
 2. **Allowance:** `AI_DAILY_LIMIT` calls per user per day (default 40) and `AI_MIN_GAP_SECONDS` between calls (default 4).
-3. **Max 2 HTTP calls per request:** one try, plus either one repair (bad JSON) or one fallback model (busy).
+3. **Max 3 HTTP calls per request:** tries, repairs (bad JSON) and fallbacks to the next provider (busy, down, bad key) together. Providers without a key are skipped.
 4. Tonight's plan, grades, progress and goals use plain rules: **no AI at all**.
 
 `GET /api/me` returns `ai.usedToday` / `ai.dailyLimit` for the UI.
@@ -50,6 +50,18 @@ All AI goes through `withAI` (`src/lib/ai/guard.ts`):
 | `POST /api/auth/logout` | n/a | |
 | `POST /api/auth/forgot` | `{ email }` | same reply whether or not the account exists |
 | `POST /api/auth/reset` | `{ password }` | after opening the reset link |
+| `POST /api/auth/google` | `{ credential, nonce }` | Google ID token from Google's own button + the raw nonce; returns `{ profile, next }` (`/setup` on first login) |
+| `GET /auth/oauth?provider=discord&next=/home` | link, not fetch | **Continue with Discord**: use a plain `<a href>` |
+| `GET /auth/callback` | from Discord | sets the session; first login goes to `/setup` |
+
+**Google login** never redirects through Supabase, so Google's screen says *GrindPal*, not the database address:
+1. Google Cloud Console → OAuth consent screen: app name **GrindPal**, logo, your email.
+2. Credentials → OAuth client ID (Web). **Authorized JavaScript origins:** `http://localhost:3000` and your deployed site. Put the Client ID in `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
+3. Supabase → Authentication → Sign In / Providers → Google: enable it and add the same Client ID under **Client IDs** (no secret needed for this flow).
+4. Page side: load `https://accounts.google.com/gsi/client`, make a random nonce, pass `sha256(nonce)` (hex) to `google.accounts.id.initialize({ client_id, nonce, callback })`, then POST `{ credential, nonce }` (raw nonce) here.
+
+**Discord login:** discord.com/developers/applications → New Application (name it GrindPal: that's what Discord's screen shows) → OAuth2 → add Supabase's Discord callback URL as a redirect → paste Client ID + Secret into Supabase → Providers → Discord. Then Supabase → Authentication → URL Configuration → add `http://localhost:3000/auth/callback` and `https://<site>/auth/callback` to **Redirect URLs**.
+New Google/Discord users get the nickname "Student" (real names are not copied: hackathon privacy rule) and pick a nickname in `/setup`.
 | `GET /api/me` · `PATCH /api/me` | `{ nickname, grade, timezone, study_start, large_text, high_contrast, reduce_motion, theme }` | profile + **accessibility settings** |
 
 ### Setup: scan syllabus & timetable
@@ -91,6 +103,23 @@ All AI goes through `withAI` (`src/lib/ai/guard.ts`):
 | `GET /api/grades?nextWeight=1` · `POST /api/grades` · `PATCH/DELETE /api/grades/:id` | **Grade Tracker**: current weighted grade, predicted grade (trend line), score needed on the next assessment to hit `target_percent` |
 | `GET/POST /api/goals` · `PATCH/DELETE /api/goals/:id` | kinds: tasks, study_minutes, quiz_score, custom; progress computed live |
 | `GET/POST /api/focus` · `POST /api/focus/:id/stop` | **Focus mode**: server-timed sessions feed Progress and goals |
+
+## Game layer (keeps it fun; all rules, no AI)
+
+XP and coins are written only by database triggers/functions (each thing pays once), so they can't be faked.
+Quest done 20+ XP (+50% on time) · focus 2 XP/min · quiz 10/correct (15 hard) · flashcard 2 · manual study log 1/min (max 120/day).
+Level L needs 50×(L−1)×L XP.
+
+| Route | Notes |
+|---|---|
+| `GET /api/game` | level, coins, streak (+freezes), companion mood + line (vibe: formal/fun/brainrot), per-subject study time + mastery, `nextUp` (what to study next, with reasons), 3 daily missions, exam bosses (exams from the diary become bosses; subject XP = damage), achievements, recent XP, weekly recap |
+| `POST /api/game/missions/claim` `{ key }` · `POST /api/game/bosses/claim` `{ examId }` | re-checked on the server |
+| `GET/POST /api/game/shop` `{ item }` · `POST /api/game/equip` `{ slot, item }` | cosmetics + streak freezes only |
+| `GET /api/study` · `POST /api/study/log` `{ subjectId, minutes, note? }` | study time per subject; log time studied without the timer |
+| `GET/POST /api/friends` `{ code }` · `POST /api/friends/:id` `{ accept }` · `DELETE /api/friends/:id` | add by friend code |
+| `GET /api/leaderboard?days=1\|7\|30` | me + friends: points, homework done, study minutes, homework per subject. Friends see totals only. |
+
+Companions: Kai, Mochi, Volt, Sora (original characters). Set with `PATCH /api/me` `{ companion, companion_name, vibe }`.
 
 ## Guide rules → where they're handled
 

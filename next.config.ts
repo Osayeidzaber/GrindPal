@@ -2,14 +2,17 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
 
-// The browser may only talk to our own origin: no database, AI or third-party endpoints.
+// The browser may only talk to our own origin, plus Google's sign-in button (GIS).
+// No database or AI endpoints.
+const GSI = "https://accounts.google.com/gsi/";
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline' ${GSI}client${isDev ? " 'unsafe-eval'" : ""}`,
+  `style-src 'self' 'unsafe-inline' ${GSI}style`,
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  `connect-src 'self' ${GSI}`,
+  `frame-src ${GSI}`,
   "media-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

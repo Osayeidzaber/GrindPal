@@ -31,12 +31,19 @@ export type Profile = {
   high_contrast: boolean;
   reduce_motion: boolean;
   theme: string;
+  companion: string;
+  companion_name: string | null;
+  vibe: string;
+  equipped_skin: string | null;
+  equipped_theme: string | null;
+  equipped_title: string | null;
+  friend_code: string;
 };
 
 export async function getProfile(db: DB, userId: string): Promise<Profile> {
   const { data } = await db
     .from("profiles")
-    .select("id, nickname, grade, timezone, study_start, onboarded, large_text, high_contrast, reduce_motion, theme")
+    .select("id, nickname, grade, timezone, study_start, onboarded, large_text, high_contrast, reduce_motion, theme, companion, companion_name, vibe, equipped_skin, equipped_theme, equipped_title, friend_code")
     .eq("id", userId)
     .single();
   if (!data) throw new HttpError(404, "Profile not found.");
@@ -103,7 +110,8 @@ export const sha256 = (s: string | Buffer) => createHash("sha256").update(s).dig
 export const hashed = (s: string) => sha256(hashSalt() + s.toLowerCase());
 
 export function clientIp(request: Request): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
+  // x-real-ip is set by the host (Vercel); x-forwarded-for can carry client-supplied values first.
+  return request.headers.get("x-real-ip") || request.headers.get("x-forwarded-for")?.split(",").pop()?.trim() || "unknown";
 }
 
 /**

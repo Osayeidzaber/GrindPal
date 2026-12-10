@@ -1,0 +1,73 @@
+"use client";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+
+/** Moves a white pill under the selected child, so it slides (and can change course mid-move). */
+export function useSlidingPill(selector: string, deps: unknown[]) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState<{ left: number; width: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current?.querySelector<HTMLElement>(selector);
+    setBox(el ? { left: el.offsetLeft, width: el.offsetWidth } : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return { ref, pill: box ? <span aria-hidden className="gp-pill-bg" style={box} /> : null };
+}
+
+export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+  const { ref, pill } = useSlidingPill('[aria-selected="true"]', [value]);
+  return (
+    <div ref={ref} role="tablist" aria-label={label} className="gp-seg">
+      {pill}
+      {options.map((o) => (
+        <button key={o.value} type="button" role="tab" aria-selected={o.value === value} onClick={() => onChange(o.value)}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export const Skeleton = ({ h = 56, w = "100%" }: { h?: number; w?: number | string }) => <div className="gp-skel" style={{ height: h, width: w }} />;
+
+export function Rows({ n = 3, h = 56 }: { n?: number; h?: number }) {
+  return (
+    <div className="gp-stack" aria-busy="true" aria-label="Loading">
+      {Array.from({ length: n }, (_, i) => (
+        <Skeleton key={i} h={h} />
+      ))}
+    </div>
+  );
+}
+
+export const ErrorNote = ({ children }: { children: ReactNode }) => (children ? <p role="alert" className="gp-error">{children}</p> : null);
+
+export function Ring({ percent, size = 120, stroke = 12, color = "var(--mint)", children }: { percent: number; size?: number; stroke?: number; color?: string; children?: ReactNode }) {
+  const p = Math.max(0, Math.min(100, percent));
+  return (
+    <div style={{ width: size, height: size, borderRadius: "50%", background: `conic-gradient(${color} 0 ${p}%, var(--raised) ${p}% 100%)`, display: "grid", placeItems: "center", flex: "none", transition: "background .4s" }}>
+      <div style={{ width: size - stroke * 2, height: size - stroke * 2, borderRadius: "50%", background: "var(--surface)", display: "grid", placeItems: "center", textAlign: "center" }}>{children}</div>
+    </div>
+  );
+}
+
+export const Dot = ({ color }: { color?: string | null }) => <span className="gp-dot" style={{ background: color ?? "var(--dim)" }} />;
+
+export function Bar({ percent, color = "var(--mint)" }: { percent: number; color?: string }) {
+  return (
+    <div className="gp-bar" role="progressbar" aria-valuenow={Math.round(percent)} aria-valuemin={0} aria-valuemax={100}>
+      <div style={{ width: `${Math.max(0, Math.min(100, percent))}%`, background: color }} />
+    </div>
+  );
+}
+
+export function PageHead({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) {
+  return (
+    <header style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, flexWrap: "wrap" }}>
+      <div className="gp-stack" style={{ gap: 6 }}>
+        <h1 style={{ fontSize: 40, fontWeight: 650 }}>{title}</h1>
+        {sub && <p className="gp-dim">{sub}</p>}
+      </div>
+      {children}
+    </header>
+  );
+}
