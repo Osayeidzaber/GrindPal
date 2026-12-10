@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "logo-concepts.html"
+        ],
+        "createdAt": "2026-12-10T07:32:59.836Z",
+        "reason": "user-supplied brand palette (Indigo #5003C0 / Purple #8E1EA2) pasted in chat; concepts must use it"
+      }
+    ]
+  }
+}

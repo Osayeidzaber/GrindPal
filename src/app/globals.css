@@ -1,26 +1,37 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* GrindPal brand palette: bg-primary, text-ink, border-border, bg-success-soft, ... */
+@theme {
+  --color-primary: #5003c0;
+  --color-secondary: #8e1ea2;
+  --color-accent: #d552a3;
+  --color-mint: #98e8de;
+
+  --color-background: #faf8ff;
+  --color-surface: #ffffff;
+  --color-subtle: #f1edfa;
+  --color-border: #e2dcf0;
+  --color-muted: #6b6385;
+  --color-body: #2e2547;
+  --color-ink: #1a1033;
+
+  --color-success: #0f8a6e;
+  --color-success-soft: #98e8de;
+  --color-warning: #b45309;
+  --color-warning-soft: #fef3c7;
+  --color-error: #dc2626;
+  --color-error-soft: #fee2e2;
+  --color-info: #5003c0;
+  --color-info-soft: #ede5fc;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-brand: var(--font-nunito);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-background);
+  color: var(--color-body);
 }

@@ -1,0 +1,131 @@
+import "server-only";
+import { createHash } from "node:crypto";
+import { z } from "zod";
+import { unstable_rethrow } from "next/navigation";
+import { createClient, type DB } from "@/lib/supabase/server";
+import { AIError } from "@/lib/ai/openrouter";
+import { hashSalt } from "@/lib/env";
+
+export class HttpError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+/** The signed-in user and a database client acting as them (Row Level Security enforced). */
+export async function requireUser() {
+  const db = await createClient();
+  const { data, error } = await db.auth.getUser();
+  if (error || !data.user) throw new HttpError(401, "Please log in.");
+  return { db, user: data.user };
+}
+
+export type Profile = {
+  id: string;
+  nickname: string;
+  grade: number | null;
+  role: "student" | "parent" | "teacher";
+  timezone: string;
+  study_start: string;
+  onboarded: boolean;
+  large_text: boolean;
+  high_contrast: boolean;
+  reduce_motion: boolean;
+  theme: string;
+};
+
+export async function getProfile(db: DB, userId: string): Promise<Profile> {
+  const { data } = await db
+    .from("profiles")
+    .select("id, nickname, grade, role, timezone, study_start, onboarded, large_text, high_contrast, reduce_motion, theme")
+    .eq("id", userId)
+    .single();
+  if (!data) throw new HttpError(404, "Profile not found.");
+  return data as Profile;
+}
+
+/** Students only (e.g. a parent account can't create homework for itself). */
+export async function requireStudent() {
+  const ctx = await requireUser();
+  const profile = await getProfile(ctx.db, ctx.user.id);
+  if (profile.role !== "student") throw new HttpError(403, "This is for student accounts.");
+  return { ...ctx, profile };
+}
+
+export async function parseBody<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
+  const len = Number(request.headers.get("content-length") ?? 0);
+  if (len > 100_000) throw new HttpError(413, "Request is too large.");
+  let raw: unknown;
+  try {
+    raw = await request.json();
+  } catch {
+    throw new HttpError(400, "Request body must be JSON.");
+  }
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) {
+    throw new HttpError(400, parsed.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; "));
+  }
+  return parsed.data;
+}
+
+export const uuid = z.uuid();
+export function idParam(id: string): string {
+  if (!uuid.safeParse(id).success) throw new HttpError(400, "Bad id.");
+  return id;
+}
+
+/** Wrap a route handler: consistent JSON errors, never leaks internal/database details. */
+export function route<Args extends unknown[]>(fn: (...args: Args) => Promise<Response>) {
+  return async (...args: Args): Promise<Response> => {
+    try {
+      const res = await fn(...args);
+      res.headers.set("Cache-Control", "private, no-store");
+      return res;
+    } catch (e) {
+      unstable_rethrow(e); // let Next.js internal signals through
+      if (e instanceof HttpError || e instanceof AIError) {
+        return Response.json({ error: e.message }, { status: e.status, headers: { "Cache-Control": "no-store" } });
+      }
+      console.error("[api]", e);
+      return Response.json({ error: "Something went wrong. Please try again." }, { status: 500 });
+    }
+  };
+}
+
+/** Throw a generic error on a database error (details go to the server log only). */
+export function check<T>(result: { data: T; error: unknown }, what: string): T {
+  if (result.error) {
+    console.error(`[db] could not ${what}`, result.error);
+    throw new HttpError(500, `Could not ${what}.`);
+  }
+  return result.data;
+}
+
+export const sha256 = (s: string | Buffer) => createHash("sha256").update(s).digest("hex");
+export const hashed = (s: string) => sha256(hashSalt() + s.toLowerCase());
+
+export function clientIp(request: Request): string {
+  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
+}
+
+/**
+ * Foreign keys don't check ownership: make sure every referenced row (subject, task, note…) is the user's own,
+ * so nobody can attach data to someone else's records.
+ */
+export async function assertOwned(db: DB, table: string, userId: string, ids: (string | null | undefined)[]) {
+  const unique = [...new Set(ids.filter((x): x is string => Boolean(x)))];
+  if (!unique.length) return;
+  const { data, error } = await db.from(table).select("id").eq("user_id", userId).in("id", unique);
+  if (error) throw new HttpError(500, "Could not check your data.");
+  if ((data ?? []).length !== unique.length) throw new HttpError(400, "Some linked items were not found.");
+}
+
+/** Fixed-window rate limit stored in the database (works across Vercel instances). */
+export async function rateLimit(db: DB, key: string, max: number, windowSeconds: number) {
+  const { data, error } = await db.rpc("hit_rate_limit", { p_key: key, p_max: max, p_window_seconds: windowSeconds });
+  if (error) {
+    console.error("[rate-limit]", error);
+    return; // fail open rather than locking everyone out
+  }
+  if (data === false) throw new HttpError(429, "Too many attempts. Please wait a few minutes and try again.");
+}

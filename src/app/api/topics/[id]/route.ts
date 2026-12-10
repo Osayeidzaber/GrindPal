@@ -1,0 +1,26 @@
+import { z } from "zod";
+import type { NextRequest } from "next/server";
+import { check, HttpError, idParam, parseBody, requireStudent, route } from "@/lib/api";
+
+const Patch = z
+  .object({ status: z.enum(["not_started", "in_progress", "covered"]), title: z.string().trim().min(1).max(200), position: z.number().int().min(0).max(1000) })
+  .partial()
+  .strict();
+
+/** Mark a syllabus topic covered / in progress, or rename it. */
+export const PATCH = route(async (request: NextRequest, ctx: RouteContext<"/api/topics/[id]">) => {
+  const id = idParam((await ctx.params).id);
+  const { db, user } = await requireStudent();
+  const body = await parseBody(request, Patch);
+  const topic = check(await db.from("syllabus_topics").update(body).eq("id", id).eq("user_id", user.id).select().maybeSingle(), "update the topic");
+  if (!topic) throw new HttpError(404, "Topic not found.");
+  return Response.json({ topic });
+});
+
+export const DELETE = route(async (_request: NextRequest, ctx: RouteContext<"/api/topics/[id]">) => {
+  const id = idParam((await ctx.params).id);
+  const { db, user } = await requireStudent();
+  const rows = check(await db.from("syllabus_topics").delete().eq("id", id).eq("user_id", user.id).select("id"), "delete the topic");
+  if (!rows?.length) throw new HttpError(404, "Topic not found.");
+  return Response.json({ ok: true });
+});
