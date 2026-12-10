@@ -1,11 +1,9 @@
 -- GrindPal: initial schema
 -- Every table is owned by one user (user_id = auth.uid()) and protected by Row Level Security.
--- Parents/teachers linked to a student can READ that student's data (never write).
 
 create extension if not exists "pgcrypto";
 
 -- ───────────────────────── Enums ─────────────────────────
-create type public.user_role     as enum ('student', 'parent', 'teacher');
 create type public.task_type     as enum ('homework', 'test', 'project', 'revision', 'other');
 create type public.task_status   as enum ('todo', 'in_progress', 'done');
 create type public.topic_status  as enum ('not_started', 'in_progress', 'covered');
@@ -27,7 +25,6 @@ create table public.profiles (
   id          uuid primary key references auth.users (id) on delete cascade,
   nickname    text not null default 'Student' check (char_length(nickname) between 1 and 40),
   grade       smallint check (grade between 1 and 13),
-  role        public.user_role not null default 'student',
   timezone    text not null default 'Asia/Dhaka',
   study_start time not null default '19:00',   -- when "tonight" starts
   onboarded   boolean not null default false,
@@ -41,12 +38,11 @@ create trigger profiles_updated before update on public.profiles
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  insert into public.profiles (id, nickname, grade, role)
+  insert into public.profiles (id, nickname, grade)
   values (
     new.id,
-    coalesce(nullif(new.raw_user_meta_data ->> 'nickname', ''), 'Student'),
-    nullif(new.raw_user_meta_data ->> 'grade', '')::smallint,
-    coalesce(nullif(new.raw_user_meta_data ->> 'role', ''), 'student')::public.user_role
+    left(coalesce(nullif(new.raw_user_meta_data ->> 'nickname', ''), 'Student'), 40),
+    nullif(new.raw_user_meta_data ->> 'grade', '')::smallint
   );
   return new;
 end $$;
@@ -54,44 +50,11 @@ end $$;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
 
--- ───────────────────────── Guardian links (parent / teacher view) ─────────────────────────
-create table public.guardian_links (
-  guardian_id uuid not null references public.profiles (id) on delete cascade,
-  student_id  uuid not null references public.profiles (id) on delete cascade,
-  created_at  timestamptz not null default now(),
-  primary key (guardian_id, student_id),
-  check (guardian_id <> student_id)
-);
-
--- Student shares a short code; guardian redeems it.
-create table public.invite_codes (
-  code        text primary key default upper(substr(encode(gen_random_bytes(6), 'hex'), 1, 8)),
-  student_id  uuid not null references public.profiles (id) on delete cascade,
-  expires_at  timestamptz not null default now() + interval '7 days',
-  created_at  timestamptz not null default now()
-);
-
--- true if the current user may read `owner`'s data
+-- true if the current user owns the row (single-user app: each student sees only their own data)
 create or replace function public.can_read(owner uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select owner = auth.uid()
-      or exists (select 1 from public.guardian_links g
-                 where g.guardian_id = auth.uid() and g.student_id = owner);
+returns boolean language sql stable as $$
+  select owner = auth.uid();
 $$;
-
--- Guardian redeems a code
-create or replace function public.redeem_invite(p_code text)
-returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_student uuid;
-begin
-  select student_id into v_student from public.invite_codes
-   where code = upper(p_code) and expires_at > now();
-  if v_student is null then raise exception 'Invalid or expired code'; end if;
-  insert into public.guardian_links (guardian_id, student_id)
-  values (auth.uid(), v_student) on conflict do nothing;
-  delete from public.invite_codes where code = upper(p_code);
-  return v_student;
-end $$;
 
 -- ───────────────────────── Subjects, timetable, syllabus ─────────────────────────
 create table public.subjects (
@@ -166,7 +129,7 @@ create table public.tasks (
   planned_for    date,               -- the night the student plans to do it
   est_minutes    smallint check (est_minutes between 1 and 600),
   priority       smallint not null default 2 check (priority between 1 and 3),  -- 1 = high
-  source         text not null default 'manual' check (source in ('manual', 'ai', 'teacher')),
+  source         text not null default 'manual' check (source in ('manual', 'ai')),
   position       integer not null default 0,
   completed_at   timestamptz,
   created_at     timestamptz not null default now(),
@@ -257,8 +220,6 @@ create index focus_user_time on public.focus_sessions (user_id, started_at desc)
 
 -- ───────────────────────── Row Level Security ─────────────────────────
 alter table public.profiles        enable row level security;
-alter table public.guardian_links  enable row level security;
-alter table public.invite_codes    enable row level security;
 alter table public.subjects        enable row level security;
 alter table public.timetable_slots enable row level security;
 alter table public.syllabus_topics enable row level security;
@@ -272,27 +233,17 @@ alter table public.quiz_attempts   enable row level security;
 alter table public.focus_sessions  enable row level security;
 
 -- profiles
-create policy "read own or linked profile" on public.profiles for select using (public.can_read(id)
-  or exists (select 1 from public.guardian_links g where g.student_id = auth.uid() and g.guardian_id = profiles.id));
+create policy "read own profile" on public.profiles for select using (id = auth.uid());
 create policy "update own profile" on public.profiles for update using (id = auth.uid()) with check (id = auth.uid());
 
--- guardian links: both sides can see; student can remove a guardian
-create policy "see own links" on public.guardian_links for select
-  using (guardian_id = auth.uid() or student_id = auth.uid());
-create policy "student removes link" on public.guardian_links for delete using (student_id = auth.uid());
-
--- invite codes: student manages own
-create policy "student manages codes" on public.invite_codes for all
-  using (student_id = auth.uid()) with check (student_id = auth.uid());
-
--- Owner full access + guardian read access, for every user-owned table
+-- Owner-only access for every user-owned table
 do $$
 declare t text;
 begin
   foreach t in array array['subjects','timetable_slots','syllabus_topics','uploads','diary_entries',
                            'tasks','exams','goals','quizzes','quiz_attempts','focus_sessions']
   loop
-    execute format('create policy "owner or guardian reads" on public.%I for select using (public.can_read(user_id))', t);
+    execute format('create policy "owner reads" on public.%I for select using (public.can_read(user_id))', t);
     execute format('create policy "owner inserts" on public.%I for insert with check (user_id = auth.uid())', t);
     execute format('create policy "owner updates" on public.%I for update using (user_id = auth.uid()) with check (user_id = auth.uid())', t);
     execute format('create policy "owner deletes" on public.%I for delete using (user_id = auth.uid())', t);
@@ -342,7 +293,7 @@ begin
 end $$;
 
 revoke execute on function public.submit_quiz(uuid, jsonb, integer) from anon;
--- Scores can only be written by submit_quiz, so parents/teachers see real results.
+-- Scores can only be written by submit_quiz, so Progress shows real results.
 revoke insert, update on public.quiz_attempts from anon, authenticated;
 revoke execute on function public.quiz_questions_public(uuid) from anon;
 

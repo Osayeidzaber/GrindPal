@@ -36,7 +36,7 @@ const Body = z
   .partial()
   .strict();
 
-/** Update profile + accessibility settings (role can't be changed here). */
+/** Update profile + accessibility settings. */
 export const PATCH = route(async (request: Request) => {
   const { db, user } = await requireUser();
   const body = await parseBody(request, Body);

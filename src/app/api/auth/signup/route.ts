@@ -8,7 +8,6 @@ const Body = z.object({
   password: z.string().min(8, "Password needs at least 8 characters").max(72),
   nickname: z.string().trim().min(1).max(40),
   grade: z.number().int().min(1).max(13).optional(),
-  role: z.enum(["student", "parent", "teacher"]).default("student"),
 });
 
 export const POST = route(async (request: Request) => {
@@ -20,7 +19,7 @@ export const POST = route(async (request: Request) => {
     email: body.email,
     password: body.password,
     options: {
-      data: { nickname: body.nickname, grade: body.grade ?? null, role: body.role },
+      data: { nickname: body.nickname, grade: body.grade ?? null },
       emailRedirectTo: `${siteUrl()}/auth/confirm?next=/setup`,
     },
   });

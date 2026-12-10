@@ -9,7 +9,7 @@ const Body = z.object({
   exams: z.array(z.object({ title: z.string().trim().min(1).max(200), subject_id: z.uuid().nullable().optional(), exam_date: isoDate })).max(20).default([]),
 });
 
-const SELECT = "id, title, notes, type, status, due_date, planned_for, est_minutes, priority, source, position, completed_at, parent_task_id, subject_id, assigned_by, created_at, subjects(name, color)";
+const SELECT = "id, title, notes, type, status, due_date, planned_for, est_minutes, priority, source, position, completed_at, parent_task_id, subject_id, created_at, subjects(name, color)";
 
 /** List tasks. Filters: ?status=todo|in_progress|done|open &subject=<id> &from=YYYY-MM-DD &to=YYYY-MM-DD */
 export const GET = route(async (request: NextRequest) => {

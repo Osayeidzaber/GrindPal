@@ -24,7 +24,6 @@ export type Profile = {
   id: string;
   nickname: string;
   grade: number | null;
-  role: "student" | "parent" | "teacher";
   timezone: string;
   study_start: string;
   onboarded: boolean;
@@ -37,18 +36,17 @@ export type Profile = {
 export async function getProfile(db: DB, userId: string): Promise<Profile> {
   const { data } = await db
     .from("profiles")
-    .select("id, nickname, grade, role, timezone, study_start, onboarded, large_text, high_contrast, reduce_motion, theme")
+    .select("id, nickname, grade, timezone, study_start, onboarded, large_text, high_contrast, reduce_motion, theme")
     .eq("id", userId)
     .single();
   if (!data) throw new HttpError(404, "Profile not found.");
   return data as Profile;
 }
 
-/** Students only (e.g. a parent account can't create homework for itself). */
+/** Signed-in student with their profile. */
 export async function requireStudent() {
   const ctx = await requireUser();
   const profile = await getProfile(ctx.db, ctx.user.id);
-  if (profile.role !== "student") throw new HttpError(403, "This is for student accounts.");
   return { ...ctx, profile };
 }
 

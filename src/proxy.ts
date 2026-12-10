@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // App pages that need a signed-in user. (API routes check auth themselves and return 401.)
-const PROTECTED = ["/home", "/diary", "/schedule", "/goals", "/exam", "/focus", "/learn", "/grades", "/progress", "/setup", "/settings", "/guardian"];
+const PROTECTED = ["/home", "/diary", "/schedule", "/goals", "/exam", "/focus", "/learn", "/grades", "/progress", "/setup", "/settings"];
 const AUTH_PAGES = ["/login", "/signup"];
 const SESSION_COOKIE = "gp_session";
 

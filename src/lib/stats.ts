@@ -3,8 +3,7 @@ import { check } from "@/lib/api";
 import { addDays, daysBetween, isoDateInTz } from "@/lib/schedule";
 import type { DB } from "@/lib/supabase/server";
 
-// Shared numbers for the student's Progress page and the parent/teacher view.
-// Every query filters by user_id explicitly (a guardian can read several students).
+// Numbers for the Progress page and Grade Tracker. Every query filters by user_id explicitly.
 
 export function letterGrade(percent: number): string {
   if (percent >= 90) return "A*";
@@ -75,7 +74,7 @@ export async function gradeSummary(db: DB, userId: string, nextWeight = 1) {
   });
 }
 
-/** Charts + numbers for the Progress page / guardian view. */
+/** Charts + numbers for the Progress page. */
 export async function progressStats(db: DB, userId: string, timeZone: string, days = 14) {
   const today = isoDateInTz(new Date(), timeZone);
   const from = addDays(today, -(days - 1));

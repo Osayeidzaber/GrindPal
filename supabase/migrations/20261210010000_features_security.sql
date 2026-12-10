@@ -1,4 +1,4 @@
--- GrindPal: guide features (notes, flashcards, grade tracker, settings, teacher tasks)
+-- GrindPal: guide features (notes, flashcards, grade tracker, settings)
 -- plus AI quotas, AI cache and rate limiting.
 
 -- ───────────────────────── Settings / accessibility (Level 3) ─────────────────────────
@@ -94,45 +94,6 @@ end $$;
 revoke execute on function public.start_focus(uuid, uuid) from anon;
 revoke execute on function public.stop_focus(uuid) from anon;
 
--- ───────────────────────── Teacher / parent assigned tasks (Level 3) ─────────────────────────
-alter table public.tasks add column assigned_by uuid references public.profiles (id) on delete set null;
-
-create or replace function public.assign_task(
-  p_student uuid, p_title text, p_due date, p_type public.task_type default 'homework', p_notes text default null)
-returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_id uuid;
-begin
-  if not exists (select 1 from public.profiles where id = auth.uid() and role in ('teacher', 'parent')) then
-    raise exception 'Only teachers or parents can assign tasks';
-  end if;
-  if not exists (select 1 from public.guardian_links where guardian_id = auth.uid() and student_id = p_student) then
-    raise exception 'Not linked to this student';
-  end if;
-  insert into public.tasks (user_id, title, due_date, planned_for, type, notes, source, assigned_by)
-  values (p_student, left(p_title, 200), p_due, greatest(current_date, p_due - 1), p_type, left(p_notes, 2000), 'teacher', auth.uid())
-  returning id into v_id;
-  return v_id;
-end $$;
-revoke execute on function public.assign_task(uuid, text, date, public.task_type, text) from anon;
-
--- Only parents/teachers can redeem a student's code.
-create or replace function public.redeem_invite(p_code text)
-returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_student uuid;
-begin
-  if not exists (select 1 from public.profiles where id = auth.uid() and role in ('teacher', 'parent')) then
-    raise exception 'Only parent or teacher accounts can link to a student';
-  end if;
-  select student_id into v_student from public.invite_codes
-   where code = upper(p_code) and expires_at > now();
-  if v_student is null then raise exception 'Invalid or expired code'; end if;
-  insert into public.guardian_links (guardian_id, student_id)
-  values (auth.uid(), v_student) on conflict do nothing;
-  delete from public.invite_codes where code = upper(p_code);
-  return v_student;
-end $$;
-revoke execute on function public.redeem_invite(text) from anon;
-
 -- ───────────────────────── AI quota (keeps OpenRouter calls low) ─────────────────────────
 create table public.ai_usage (
   user_id uuid not null references public.profiles (id) on delete cascade,
@@ -213,7 +174,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['notes', 'flashcards', 'assessments'] loop
-    execute format('create policy "owner or guardian reads" on public.%I for select using (public.can_read(user_id))', t);
+    execute format('create policy "owner reads" on public.%I for select using (public.can_read(user_id))', t);
     execute format('create policy "owner inserts" on public.%I for insert with check (user_id = auth.uid())', t);
     execute format('create policy "owner updates" on public.%I for update using (user_id = auth.uid()) with check (user_id = auth.uid())', t);
     execute format('create policy "owner deletes" on public.%I for delete using (user_id = auth.uid())', t);
