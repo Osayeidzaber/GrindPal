@@ -1,4 +1,5 @@
 "use client";
+import FuseButton from "@/components/rb/FuseButton";
 import { Pal } from "@/components/gp/pal";
 import { useEffect, useRef, useState } from "react";
 import { api, fmtMin, useApi } from "@/lib/client";
@@ -360,7 +361,9 @@ export default function FocusPage() {
             ) : (
               <div style={{ display: "flex", gap: 10 }}>
                 <button type="button" className="gp-btn" style={{ flex: 1, minHeight: 54 }} disabled={busy} onClick={pause}>Pause</button>
-                <button type="button" className="gp-btn gp-primary" style={{ flex: 1, minHeight: 54 }} disabled={busy} onClick={stop}>{busy ? "Saving…" : "Finish"}</button>
+                <span style={{ flex: 1, display: "grid" }}>
+                  <FuseButton label={busy ? "Saving…" : "Finish early"} undoLabel="Undo" doneLabel="Saved" commitOn="fuseEnd" undoWindow={3000} pauseOnHover={false} color="#15101b" background="#a6e3d3" fuseColor="#5003C0" size="lg" radius={999} disabled={busy} onFuseEnd={() => void stop()} />
+                </span>
               </div>
             )
           ) : paused ? (

@@ -4,6 +4,8 @@ import { NextResponse, type NextRequest } from "next/server";
 // App pages that need a signed-in user. (API routes check auth themselves and return 401.)
 const PROTECTED = ["/dashboard", "/diary", "/schedule", "/subjects", "/tonight", "/goals", "/exam", "/focus", "/learn", "/grades", "/progress", "/friends", "/setup", "/settings"];
 const AUTH_PAGES = ["/login", "/signup"];
+// Parent/teacher area. Students are sent away from it; adults are kept inside it.
+const FAMILY = "/family";
 const SESSION_COOKIE = "gp_session";
 
 /** Block cross-site form/fetch posts to the API (CSRF). Browsers always send Origin on these. */
@@ -58,8 +60,17 @@ export async function proxy(request: NextRequest) {
     return res;
   };
 
-  if (!signedIn && PROTECTED.some((p) => path === p || path.startsWith(p + "/"))) return redirect("/login");
-  if (signedIn && AUTH_PAGES.includes(path)) return redirect("/dashboard");
+  const under = (p: string) => path === p || path.startsWith(p + "/");
+  if (!signedIn && (PROTECTED.some(under) || under(FAMILY))) return redirect("/login");
+  if (signedIn) {
+    // Routing hint only: the database role (profiles.role) is what the API and RLS functions enforce.
+    const meta = (data?.claims as { user_metadata?: { role?: string } } | undefined)?.user_metadata;
+    const adult = meta?.role === "parent" || meta?.role === "teacher";
+    const home = adult ? FAMILY : "/dashboard";
+    if (AUTH_PAGES.includes(path)) return redirect(home);
+    if (adult && PROTECTED.some(under)) return redirect(FAMILY);
+    if (!adult && under(FAMILY)) return redirect("/dashboard");
+  }
 
   return response;
 }

@@ -1,0 +1,130 @@
+"use client";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { fmtMin, useApi } from "@/lib/client";
+import { Pal, type PalState } from "./pal";
+
+type Progress = {
+  today: string;
+  daily: { date: string; studyMinutes: number; tasksDone: number }[];
+  bySubject: { subject: { id: string; name: string; color: string }; studyMinutes: number; tasksDone: number }[];
+  quizScores: { date: string; percent: number }[];
+  totals: { studyMinutesThisWeek: number; tasksDoneThisWeek: number; streakDays: number };
+};
+type Slide = { key: string; bg: string; pal: PalState; kicker: string; big: string; line: string };
+
+const wd = (s: string) => new Date(`${s}T12:00:00`).toLocaleDateString("en", { weekday: "long" });
+const SLIDE_MS = 5000;
+
+/** Builds the story from the last 14 days. Plain rules: every line is a real number from your data. */
+function slidesFrom(p: Progress): Slide[] {
+  const week = p.daily.slice(-7);
+  const prev = p.daily.slice(-14, -7);
+  const mins = week.reduce((s, d) => s + d.studyMinutes, 0);
+  const before = prev.reduce((s, d) => s + d.studyMinutes, 0);
+  const best = [...week].sort((a, b) => b.studyMinutes - a.studyMinutes)[0];
+  const top = [...p.bySubject].sort((a, b) => b.studyMinutes - a.studyMinutes)[0];
+  const quiet = p.bySubject.filter((s) => s.studyMinutes === 0);
+  const quizzes = p.quizScores.filter((q) => week.some((d) => d.date === q.date));
+  const avg = quizzes.length ? Math.round(quizzes.reduce((s, q) => s + q.percent, 0) / quizzes.length) : null;
+  const done = week.reduce((s, d) => s + d.tasksDone, 0);
+  const active = week.filter((d) => d.studyMinutes || d.tasksDone).length;
+
+  const out: Slide[] = [
+    {
+      key: "time", bg: "oklch(0.42 0.17 315)", pal: mins >= before ? "hyped" : "focus", kicker: "Your week in focus",
+      big: fmtMin(mins),
+      line: before ? (mins >= before ? `${fmtMin(mins - before)} more than the week before. That's momentum.` : `${fmtMin(before - mins)} less than last week. Fresh week, fresh start.`) : mins ? "Every minute here was timed for real, not guessed." : "No focus sessions yet. One 25-minute session gets this started.",
+    },
+  ];
+  if (best && best.studyMinutes) out.push({ key: "best", bg: "oklch(0.45 0.12 250)", pal: "proud", kicker: "Your best day", big: wd(best.date), line: `${fmtMin(best.studyMinutes)} of focus${best.tasksDone ? ` and ${best.tasksDone} thing${best.tasksDone > 1 ? "s" : ""} ticked off` : ""}.` });
+  if (top && top.studyMinutes) out.push({ key: "top", bg: top.subject.color, pal: "grind", kicker: "Most time went to", big: top.subject.name, line: `${fmtMin(top.studyMinutes)} in 2 weeks.${quiet.length ? ` ${quiet[0].subject.name} got none, worth a session?` : " Nothing left out."}` });
+  out.push({ key: "done", bg: "oklch(0.5 0.1 170)", pal: done ? "done" : "sleepy", kicker: "Homework done", big: String(done), line: `${active} active day${active === 1 ? "" : "s"} out of 7 · ${p.totals.streakDays}-day streak.` });
+  if (avg !== null) out.push({ key: "quiz", bg: "oklch(0.5 0.15 350)", pal: avg >= 70 ? "celebrate" : "thinking", kicker: "Practice quizzes", big: `${avg}%`, line: `Average across ${quizzes.length} quiz${quizzes.length > 1 ? "zes" : ""} this week.` });
+  out.push({
+    key: "end", bg: "oklch(0.3 0.08 300)", pal: "love", kicker: "Next week",
+    big: quiet[0] ? `Start with ${quiet[0].subject.name}` : mins < 120 ? "Aim for 20 a day" : "Keep the rhythm",
+    line: quiet[0] ? "It's had the least time. One 25-minute session moves it." : mins < 120 ? "Twenty minutes a day beats one panicked night." : "Same time, same place. Habits do the heavy lifting.",
+  });
+  return out;
+}
+
+export function WeekReview() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="gp-btn rv-open" onClick={() => setOpen(true)}>
+        <span aria-hidden className="rv-spark">✦</span> Your week in review
+      </button>
+      {open && createPortal(<Story onClose={() => setOpen(false)} />, document.body)}
+    </>
+  );
+}
+
+function Story({ onClose }: { onClose: () => void }) {
+  const { data, error } = useApi<Progress>("/api/progress?days=14");
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const reduce = useReducedMotion();
+  const slides = data ? slidesFrom(data) : [];
+  const n = slides.length;
+
+  const next = useCallback(() => (i < n - 1 ? setI(i + 1) : onClose()), [i, n, onClose]);
+  const back = useCallback(() => setI((x) => Math.max(0, x - 1)), []);
+
+  useEffect(() => {
+    if (!n || paused) return;
+    const t = setTimeout(next, SLIDE_MS);
+    return () => clearTimeout(t);
+  }, [i, n, paused, next]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowRight" || e.key === " ") next();
+      if (e.key === "ArrowLeft") back();
+    };
+    window.addEventListener("keydown", key);
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", key);
+      document.documentElement.style.overflow = "";
+    };
+  }, [next, back, onClose]);
+
+  const s = slides[i];
+  return (
+    <motion.div className="gp rv" role="dialog" aria-modal="true" aria-label="Your week in review"
+      initial={{ opacity: 0, scale: reduce ? 1 : 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 320, damping: 32 }}>
+      <div className="rv-bars" aria-hidden>
+        {slides.map((x, k) => (
+          <span key={x.key}>
+            <i key={`${x.key}-${i}`} data-state={k < i ? "done" : k === i ? (paused ? "paused" : "run") : undefined} style={{ animationDuration: `${SLIDE_MS}ms` }} />
+          </span>
+        ))}
+      </div>
+      <button type="button" className="rv-close" aria-label="Close" onClick={onClose}>✕</button>
+
+      {!data ? (
+        <p className="rv-load">{error ?? "Adding up your week…"}</p>
+      ) : (
+        <AnimatePresence mode="wait">
+          <motion.div key={s.key} className="rv-slide" style={{ "--rv": s.bg } as React.CSSProperties}
+            initial={{ opacity: 0, y: reduce ? 0 : 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduce ? 0 : -16 }}
+            transition={{ type: "spring", stiffness: 300, damping: 30 }}>
+            <Pal state={s.pal} size={120} />
+            <span className="rv-kicker">{s.kicker}</span>
+            <motion.b className="rv-big" initial={{ scale: reduce ? 1 : 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 22, delay: 0.08 }}>{s.big}</motion.b>
+            <p className="rv-line">{s.line}</p>
+          </motion.div>
+        </AnimatePresence>
+      )}
+
+      {/* Tap zones like a story: left third goes back, the rest goes forward. Hold to pause. */}
+      <button type="button" className="rv-zone rv-left" aria-label="Previous" onClick={back}
+        onPointerDown={() => setPaused(true)} onPointerUp={() => setPaused(false)} onPointerLeave={() => setPaused(false)} />
+      <button type="button" className="rv-zone rv-right" aria-label="Next" onClick={next}
+        onPointerDown={() => setPaused(true)} onPointerUp={() => setPaused(false)} onPointerLeave={() => setPaused(false)} />
+    </motion.div>
+  );
+}

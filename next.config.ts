@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
+// Local prod test over plain http: skip the https-only headers, or browsers
+// upgrade localhost asset URLs to https and CSS/JS fail to load.
+const forceHttps = !isDev && process.env.LOCAL_HTTP !== "1";
 
 // The browser may only talk to our own origin, plus Google's sign-in button (GIS).
 // No database or AI endpoints.
@@ -18,7 +21,7 @@ const csp = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  ...(isDev ? [] : ["upgrade-insecure-requests"]),
+  ...(forceHttps ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 
 const securityHeaders = [
@@ -27,7 +30,9 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=()" },
-  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+  ...(forceHttps
+    ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }]
+    : []),
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ];
 

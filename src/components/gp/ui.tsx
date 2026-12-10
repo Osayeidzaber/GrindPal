@@ -1,4 +1,5 @@
 "use client";
+import RubberSegment from "@/components/rb/RubberSegment";
 import { startTransition, useLayoutEffect, useRef, useState, ViewTransition, type ReactNode } from "react";
 
 /** Moves a white pill under the selected child, so it slides (and can change course mid-move). */
@@ -6,24 +7,42 @@ export function useSlidingPill(selector: string, deps: unknown[]) {
   const ref = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<{ left: number; width: number } | null>(null);
   useLayoutEffect(() => {
-    const el = ref.current?.querySelector<HTMLElement>(selector);
-    setBox(el ? { left: el.offsetLeft, width: el.offsetWidth } : null);
+    const root = ref.current;
+    if (!root) return;
+    // Re-measure whenever the bar or its items change size (scroll-shrink, fonts, rotation),
+    // so the pill never sits under the wrong item.
+    const measure = () => {
+      const el = root.querySelector<HTMLElement>(selector);
+      setBox((prev) => {
+        const next = el ? { left: el.offsetLeft, width: el.offsetWidth } : null;
+        return prev && next && prev.left === next.left && prev.width === next.width ? prev : next;
+      });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(root);
+    root.querySelectorAll(":scope > a, :scope > button").forEach((n) => ro.observe(n));
+    return () => ro.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
   return { ref, pill: box ? <span aria-hidden className="gp-pill-bg" style={box} /> : null };
 }
 
+/** Segmented control: React Bits RubberSegment (stretchy, draggable thumb) themed to GrindPal. */
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
-  const { ref, pill } = useSlidingPill('[aria-selected="true"]', [value]);
   return (
-    <div ref={ref} role="tablist" aria-label={label} className="gp-seg">
-      {pill}
-      {options.map((o) => (
-        <button key={o.value} type="button" role="tab" aria-selected={o.value === value} onClick={() => startTransition(() => onChange(o.value))}>
-          {o.label}
-        </button>
-      ))}
-    </div>
+    <RubberSegment
+      aria-label={label}
+      items={options.map((o) => ({ value: o.value, label: o.label }))}
+      value={value}
+      onChange={(v) => startTransition(() => onChange(v as T))}
+      trackColor="var(--raised)"
+      thumbColor="#fff"
+      textColor="var(--dim)"
+      activeTextColor="var(--ink)"
+      radius={999}
+      draggable
+    />
   );
 }
 
@@ -64,8 +83,8 @@ export function PageHead({ title, sub, children }: { title: string; sub?: string
   return (
     <header style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, flexWrap: "wrap" }}>
       <div className="gp-stack" style={{ gap: 6 }}>
-        <h1 style={{ fontSize: 40, fontWeight: 650 }}>{title}</h1>
-        {sub && <p className="gp-dim">{sub}</p>}
+        <h1 className="gp-display">{title}</h1>
+        {sub && <p className="gp-dim" style={{ maxWidth: "62ch", lineHeight: 1.5 }}>{sub}</p>}
       </div>
       {children}
     </header>

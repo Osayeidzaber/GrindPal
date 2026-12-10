@@ -20,8 +20,11 @@ export async function requireUser() {
   return { db, user: data.user };
 }
 
+export type Role = "student" | "parent" | "teacher";
+
 export type Profile = {
   id: string;
+  role: Role;
   nickname: string;
   grade: number | null;
   timezone: string;
@@ -41,7 +44,7 @@ export type Profile = {
 };
 
 const PROFILE_COLS =
-  "id, nickname, grade, timezone, study_start, onboarded, large_text, high_contrast, reduce_motion, theme, companion, companion_name, vibe, equipped_skin, equipped_theme, equipped_title, friend_code";
+  "id, role, nickname, grade, timezone, study_start, onboarded, large_text, high_contrast, reduce_motion, theme, companion, companion_name, vibe, equipped_skin, equipped_theme, equipped_title, friend_code";
 
 export async function getProfile(db: DB, userId: string): Promise<Profile> {
   const load = () => db.from("profiles").select(PROFILE_COLS).eq("id", userId).maybeSingle();
@@ -57,10 +60,19 @@ export async function getProfile(db: DB, userId: string): Promise<Profile> {
   return data as Profile;
 }
 
-/** Signed-in student with their profile. */
+/** Signed-in STUDENT with their profile. Parent/teacher accounts are refused: they only use /api/family. */
 export async function requireStudent() {
   const ctx = await requireUser();
   const profile = await getProfile(ctx.db, ctx.user.id);
+  if (profile.role !== "student") throw new HttpError(403, "This is for student accounts.");
+  return { ...ctx, profile };
+}
+
+/** Signed-in parent or teacher. They see linked students only through guardian_* database functions. */
+export async function requireGuardian() {
+  const ctx = await requireUser();
+  const profile = await getProfile(ctx.db, ctx.user.id);
+  if (profile.role !== "parent" && profile.role !== "teacher") throw new HttpError(403, "This is for parent and teacher accounts.");
   return { ...ctx, profile };
 }
 

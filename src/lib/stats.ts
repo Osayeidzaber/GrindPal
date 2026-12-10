@@ -2,34 +2,11 @@ import "server-only";
 import { check } from "@/lib/api";
 import { addDays, daysBetween, isoDateInTz } from "@/lib/schedule";
 import type { DB } from "@/lib/supabase/server";
+import { letterGrade, predictNext } from "@/lib/grade-math";
+
+export { letterGrade, predictNext };
 
 // Numbers for the Progress page and Grade Tracker. Every query filters by user_id explicitly.
-
-export function letterGrade(percent: number): string {
-  if (percent >= 90) return "A*";
-  if (percent >= 80) return "A";
-  if (percent >= 70) return "B";
-  if (percent >= 60) return "C";
-  if (percent >= 50) return "D";
-  if (percent >= 40) return "E";
-  return "U";
-}
-
-/** Least-squares line through (0, y0), (1, y1)…; returns the value predicted at x = n. */
-function predictNext(values: number[]): number | null {
-  const n = values.length;
-  if (n < 2) return null;
-  const xMean = (n - 1) / 2;
-  const yMean = values.reduce((a, b) => a + b, 0) / n;
-  let num = 0;
-  let den = 0;
-  values.forEach((y, x) => {
-    num += (x - xMean) * (y - yMean);
-    den += (x - xMean) ** 2;
-  });
-  const slope = den ? num / den : 0;
-  return Math.max(0, Math.min(100, yMean + slope * (n - xMean)));
-}
 
 type Assessment = { id: string; subject_id: string; name: string; score: number; max_score: number; weight: number; taken_on: string };
 

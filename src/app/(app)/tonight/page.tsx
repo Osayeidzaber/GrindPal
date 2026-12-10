@@ -228,7 +228,7 @@ function Run({ item, onDone, onError }: { item: Item; onDone: (minutes: number) 
           Welcome back. You were away {away} min, and the timer kept going.
         </p>
       )}
-      <div style={{ display: "flex", alignItems: "center", gap: 28, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 28, flexWrap: "wrap" }}>
         <Ring percent={session ? 100 - (100 * left) / (goal * 60) : 0} size={168} stroke={12}>
           <span className="gp-big" style={{ fontSize: "clamp(28px, 8vw, 40px)", lineHeight: 1.1 }} role="timer">
             {String(Math.floor(left / 60)).padStart(2, "0")}:{String(left % 60).padStart(2, "0")}
@@ -340,7 +340,7 @@ function Recall({ item, date, onNext }: { item: Item; date: string; onNext: () =
       )}
 
       <label className="gp-label">
-        Close your notes. Write the 3 things from {subject} you&apos;re most likely to forget.
+        Close your notes. Write the 3 things from {item.subject ? subject : "this task"} you&apos;re most likely to forget.
         <textarea className="gp-input" style={{ minHeight: 110 }} maxLength={600} value={text} onChange={(e) => setText(e.target.value)} placeholder={"1.\n2.\n3."} />
       </label>
 

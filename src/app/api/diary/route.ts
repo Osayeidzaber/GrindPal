@@ -90,7 +90,7 @@ export const POST = route(async (request: Request) => {
     if (d.kind === "date") return { due: d.date, reason: `Due ${dayName(d.date)} ${d.date} as written.` };
     if (d.kind === "in_days") {
       const due = addDays(today, d.days);
-      return { due, reason: `Due in ${d.days} day(s): ${dayName(due)} ${due}.` };
+      return { due, reason: `Due in ${d.days} ${(d.days) === 1 ? "day" : "days"}: ${dayName(due)} ${due}.` };
     }
     if (d.kind === "weekday") {
       const idx = dayIndex(d.day);
@@ -151,8 +151,8 @@ export const POST = route(async (request: Request) => {
       found: tasks.length + exams.length,
       notUnderstood: data.not_understood,
       summary: data.not_understood.length
-        ? `Found ${tasks.length + exams.length} item(s). ${data.not_understood.length} line(s) weren't clear: check them below.`
-        : `Found ${tasks.length + exams.length} item(s).`,
+        ? `Found ${tasks.length + exams.length} ${(tasks.length + exams.length) === 1 ? "item" : "items"}. ${data.not_understood.length} ${(data.not_understood.length) === 1 ? "line" : "lines"} weren't clear: check them below.`
+        : `Found ${tasks.length + exams.length} ${(tasks.length + exams.length) === 1 ? "item" : "items"}.`,
     },
     cached,
     disclaimer: AI_DISCLAIMER,

@@ -229,6 +229,7 @@ The design canvas (all variants, including the rejected ones) is the claude.ai a
 | Ask Pal chat panel in the top bar | `src/components/gp/buddy.tsx` → `/api/explain` | yes |
 | Progress: grades, predicted grade with method shown, need-on-next, SVG charts | `/progress` | no |
 | Settings: large text, high contrast, reduce motion, homework start time | `/settings`, `src/components/gp/prefs.ts` | no |
+| Parent & teacher accounts: role picked at signup; student makes a one-time 8-letter code (24 h) in Settings; adult enters it on `/family`. Adults see linked students' focus time, homework counts, grades + predictions, tests, quiz average via `guardian_student_view()` (checks the link; no table access). Either side can unlink | `/family`, `/family/[id]`, `/api/family`, `/api/link-code`, `/api/guardians`, `20261213000000_guardian_links.sql` | no |
 | Demo data | `supabase/seed/demo.sql` (sign up demo@grindpal.test first) | – |
 
 Rule self-checks: `node --experimental-strip-types --no-warnings src/lib/<name>.check.ts` for exam-plan, tonight, nudges.

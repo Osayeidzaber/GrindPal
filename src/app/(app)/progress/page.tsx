@@ -4,10 +4,12 @@ import { api, fmtMin, useApi } from "@/lib/client";
 import { CountUp } from "@/components/gp/motion";
 import { Dot, ErrorNote, PageHead, Rows, Segmented, Swap } from "@/components/gp/ui";
 import { Select } from "@/components/gp/select";
+import { WhatIf } from "@/components/gp/what-if";
+import { WeekReview } from "@/components/gp/review";
 
 type Grade = {
   subject: { id: string; name: string; color: string };
-  assessments: { id: string; name: string; percent: number; taken_on: string | null }[];
+  assessments: { id: string; name: string; percent: number; weight: number; taken_on: string | null }[];
   currentPercent: number | null;
   currentGrade: string | null;
   predictedPercent: number | null;
@@ -29,7 +31,10 @@ export default function ProgressPage() {
   return (
     <>
       <PageHead title="Progress" sub="Your marks, predicted grades and study time.">
-        <Segmented label="Show" value={tab} onChange={setTab} options={[{ value: "grades", label: "Grades" }, { value: "habits", label: "Study habits" }]} />
+        <div className="rv-head">
+          <WeekReview />
+          <Segmented label="Show" value={tab} onChange={setTab} options={[{ value: "grades", label: "Grades" }, { value: "habits", label: "Study habits" }]} />
+        </div>
       </PageHead>
       <Swap k={tab}>{tab === "grades" ? <Grades /> : <Habits />}</Swap>
     </>
@@ -113,6 +118,7 @@ function Grades() {
                     )}
                   </div>
                   <Spark points={s.assessments.map((a) => a.percent)} color={s.subject.color} label={`${s.subject.name} marks`} />
+                  <WhatIf marks={s.assessments.map((a) => ({ percent: Number(a.percent), weight: Number(a.weight) }))} target={s.targetPercent} color={s.subject.color} />
                   <span className="gp-note">{s.method}</span>
                 </>
               )}

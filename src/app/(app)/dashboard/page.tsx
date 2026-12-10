@@ -1,6 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import StarBorder from "@/components/rb/StarBorder";
+import StatusMark from "@/components/rb/StatusMark";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Reveal, RevealItem } from "@/components/gp/reveal";
 import { Pal } from "@/components/gp/pal";
 import { api, fmtMin, useApi } from "@/lib/client";
 import { nudges } from "@/lib/nudges";
@@ -8,6 +12,7 @@ import { addDaysIso } from "@/lib/tonight";
 import { CountUp, useSpark } from "@/components/gp/motion";
 import { Bar, Dot, ErrorNote, Rows, Skeleton } from "@/components/gp/ui";
 import { SubjectTime } from "@/components/gp/subject-time";
+import { PackBag } from "@/components/gp/bag";
 
 type Subj = { id: string; name: string; color: string } | null;
 type Item = { kind: "task" | "revision"; taskId?: string; examId?: string; title: string; subject: Subj; minutes: number; reason: string };
@@ -30,8 +35,6 @@ export default function Home() {
   const subjects = useApi<Subjects>("/api/subjects");
   const open = useApi<{ tasks: { due_date: string | null }[] }>("/api/tasks?status=open");
   const [done, setDone] = useState<Set<string>>(new Set());
-  const [undo, setUndo] = useState<Item | null>(null);
-  const undoTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [err, setErr] = useState<string | null>(null);
   const [allSubj, setAllSubj] = useState(false);
   const [editSubj, setEditSubj] = useState<string | null>(null);
@@ -50,9 +53,7 @@ export default function Home() {
     const id = item.taskId!;
     spark(el);
     mark(id, true);
-    setUndo(item);
-    clearTimeout(undoTimer.current);
-    undoTimer.current = setTimeout(() => setUndo(null), 4000);
+    toast.success(`Done: ${item.title.length > 32 ? item.title.slice(0, 32) + "…" : item.title}`, { action: { label: "Undo", onClick: () => revert(item) }, duration: 4500 });
     try {
       await api(`/api/tasks/${id}`, { method: "PATCH", body: { status: "done" } });
     } catch (e) {
@@ -60,10 +61,9 @@ export default function Home() {
       setErr((e as Error).message);
     }
   };
-  const revert = async () => {
-    if (!undo?.taskId) return;
-    const id = undo.taskId;
-    setUndo(null);
+  const revert = async (item: Item) => {
+    if (!item.taskId) return;
+    const id = item.taskId;
     mark(id, false);
     try {
       await api(`/api/tasks/${id}`, { method: "PATCH", body: { status: "todo" } });
@@ -95,15 +95,15 @@ export default function Home() {
   const hello = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
   return (
-    <div className="gp-grid" style={{ alignItems: "start" }}>
+    <Reveal className="gp-grid" style={{ alignItems: "start" }}>
       {/* Main column: the one thing to do now */}
-      <div className="gp-stack" style={{ gridColumn: "span 7", gap: 20 }}>
+      <RevealItem className="gp-stack" style={{ gridColumn: "span 7", gap: 20 }}>
         <header style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <span className="gp-sub">{date ? dayLabel(date, { weekday: "long", day: "numeric", month: "long" }) : " "}</span>
-            <h1 style={{ fontSize: 32, marginTop: 2 }}>
-              {hello}
-              {game.data ? `, ${game.data.player.nickname}` : ""}
+            <h1 className="gp-display" style={{ marginTop: 2 }}>
+              {/* Wait for real data: the built page would otherwise show the build-time greeting. */}
+              {date && game.data ? `${hello}, ${game.data.player.nickname}` : "\u00a0"}
             </h1>
           </div>
           <Pal state={next && next.daysLeft <= 3 ? "panic" : left.length ? "grind" : "done"} size={56} />
@@ -120,9 +120,9 @@ export default function Home() {
                 </div>
                 <p className="gp-dim" style={{ marginTop: 8 }}>About {fmtMin(minutesLeft)}. Start with 10 minutes on the first one.</p>
               </div>
-              <Link href="/tonight" transitionTypes={["gp-fwd"]} className="gp-btn gp-primary" style={{ minHeight: 54, fontSize: 16 }}>
-                Start tonight
-              </Link>
+              <StarBorder as={Link} href="/tonight" transitionTypes={["gp-fwd"]} backgroundColor="#a6e3d3" textColor="#15101b" borderColor="#a6e3d3" color="#ffffff" trailColor="#5003C0" theme="light" radius={999} style={{ minHeight: 54, fontSize: 16, fontWeight: 600, width: "100%", textDecoration: "none" }}>
+                <span style={{ color: "var(--ink)" }}>Start tonight</span>
+              </StarBorder>
             </>
           ) : (
             <>
@@ -165,8 +165,9 @@ export default function Home() {
                 return (
                   <label key={(i.taskId ?? i.examId) + i.title} style={{ opacity: isDone ? 0.55 : 1, transition: "opacity .3s", cursor: i.taskId ? "pointer" : undefined }}>
                     {i.taskId ? (
-                      <span style={{ position: "relative", display: "grid" }}>
-                        <input type="checkbox" className="gp-check" checked={isDone} disabled={isDone} onChange={(e) => tick(i, e.currentTarget.parentElement)} aria-label={`Done: ${i.title}`} />
+                      <span style={{ position: "relative", display: "grid", placeItems: "center", width: 30, height: 30, flex: "none" }}>
+                        <StatusMark status={isDone ? "done" : "pending"} size={28} color="#8b8a95" doneColor="#a6e3d3" />
+                        <input type="checkbox" checked={isDone} disabled={isDone} onChange={(e) => tick(i, e.currentTarget.parentElement)} aria-label={`Done: ${i.title}`} style={{ position: "absolute", inset: 0, margin: 0, opacity: 0, cursor: "pointer" }} />
                       </span>
                     ) : (
                       <Link href={`/exam/${i.examId}`} className="gp-tag" style={{ flex: "none" }}>
@@ -187,28 +188,12 @@ export default function Home() {
             </div>
           </>
         )}
-      </div>
+      </RevealItem>
 
       {/* Side column: context */}
-      <div className="gp-stack" style={{ gridColumn: "span 5", gap: 20 }}>
+      <RevealItem className="gp-stack" style={{ gridColumn: "span 5", gap: 20 }}>
         {classes.length > 0 && schoolDay && date && (
-          <>
-            <div className="gp-sec">
-              <h2>{schoolDay === addDaysIso(date, 1) ? "Tomorrow" : "Next school day"} · {dayLabel(schoolDay, { weekday: "long" })}</h2>
-              <Link href="/schedule" className="gp-sub" style={{ color: "var(--mint)" }}>Week</Link>
-            </div>
-            <div className="gp-chips">
-              {classes.map((c) => (
-                <span key={c.id + c.at} className="gp-chip">
-                  <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    <Dot color={c.color} />
-                    {c.name}
-                  </span>
-                  <small>{c.at}</small>
-                </span>
-              ))}
-            </div>
-          </>
+          <PackBag day={schoolDay} label={schoolDay === addDaysIso(date, 1) ? "tomorrow" : dayLabel(schoolDay, { weekday: "long" })} lessons={classes} />
         )}
 
         {exams.loading ? (
@@ -286,14 +271,8 @@ export default function Home() {
           </>
         )}
         {game.loading && <Rows n={3} h={44} />}
-      </div>
+      </RevealItem>
 
-      {undo && (
-        <div className="gp-toast" role="status">
-          Done: {undo.title.length > 24 ? undo.title.slice(0, 24) + "…" : undo.title}
-          <button type="button" onClick={revert}>Undo</button>
-        </div>
-      )}
-    </div>
+    </Reveal>
   );
 }

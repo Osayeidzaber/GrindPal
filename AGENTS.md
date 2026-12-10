@@ -20,7 +20,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 Start with `docs/PROJECT.md`, which covers what's built, the design system, the rejected designs and open tasks. Then read `docs/BACKEND.md` for every API.
 
-- **Users:** students only. No parent or teacher features. Don't drift from the hackathon brief "Your Smart Study Space".
+- **Users:** three roles in `profiles.role` (set at signup, locked by trigger): student, parent, teacher. Students link adults with a one-time code (`create_link_code` → `redeem_link_code`). Adults never get table access to student data: only `my_students()` and `guardian_student_view()`, which check the link. Student APIs use `requireStudent` (refuses adults); adult APIs live in `/api/family` with `requireGuardian`.
 - **Security is mandatory:**
   - The browser must never see Supabase: no client-side Supabase, no `NEXT_PUBLIC_SUPABASE_*`. Talk only to our own `/api/*` routes through `api()` / `useApi()` in `src/lib/client.ts`.
   - Every route uses `route()`, zod `parseBody` and `requireUser`/`requireStudent`.

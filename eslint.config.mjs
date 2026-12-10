@@ -5,6 +5,11 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  // Vendored React Bits components (shadcn @react-bits): they keep "latest value" refs in sync during render.
+  {
+    files: ["src/components/rb/**"],
+    rules: { "react-hooks/refs": "off", "react-hooks/set-state-in-effect": "off" },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

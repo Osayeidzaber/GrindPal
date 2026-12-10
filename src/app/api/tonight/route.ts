@@ -62,7 +62,7 @@ export const GET = route(async (request: NextRequest) => {
     const urgency = d === null ? "none" : d < 0 ? "overdue" : d <= 1 ? "due_soon" : "upcoming";
     const reason =
       d === null ? "No deadline, planned for tonight."
-      : d < 0 ? `Overdue by ${-d} day(s).`
+      : d < 0 ? `Overdue by ${-d} ${(-d) === 1 ? "day" : "days"}.`
       : d === 0 ? "Due today."
       : d === 1 ? `Due tomorrow (${dayName(t.due_date!)}).`
       : `Due ${dayName(t.due_date!)}, in ${d} days.`;
@@ -81,7 +81,7 @@ export const GET = route(async (request: NextRequest) => {
       end: addMinutes(clock, REVISION_MIN),
       minutes: REVISION_MIN,
       urgency: d <= 2 ? "due_soon" : "upcoming",
-      reason: d === 0 ? "Exam is today." : `Exam in ${d} day(s): a short quiz keeps it fresh.`,
+      reason: d === 0 ? "Exam is today." : `Exam in ${d} ${(d) === 1 ? "day" : "days"}: a short quiz keeps it fresh.`,
     });
     clock = addMinutes(clock, REVISION_MIN + BREAK_MIN);
   }

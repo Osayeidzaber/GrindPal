@@ -1,12 +1,16 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState, ViewTransition, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, ViewTransition, type ReactNode } from "react";
+import { MotionConfig } from "motion/react";
+import { Toaster } from "sonner";
 import { useApi } from "@/lib/client";
+import { MoreSheet } from "./sheet";
 import { applyPrefs } from "./prefs";
 import { Buddy } from "./buddy";
 import { useSlidingPill } from "./ui";
+import { useHomeworkReminder } from "./reminder";
 
 const NAV = [
   { href: "/dashboard", label: "Today" },
@@ -43,16 +47,7 @@ function TabBar({ path, current }: { path: string; current: number }) {
   const { ref: barRef, pill: barPill } = useSlidingPill('[aria-current="page"]', [path]);
   return (
     <>
-      {open && <div className="gp-more-scrim" onClick={() => setOpen(false)} aria-hidden />}
-      {open && (
-        <div className="gp-more" role="menu">
-          {[...rest, { href: "/settings", label: "Settings" }].map((n) => (
-            <Link key={n.href} href={n.href} role="menuitem" className="gp-btn" aria-current={path.startsWith(n.href) ? "page" : undefined} onClick={() => setOpen(false)}>
-              {n.label}
-            </Link>
-          ))}
-        </div>
-      )}
+      <MoreSheet open={open} onOpenChange={setOpen} items={[...rest, { href: "/settings", label: "Settings" }]} path={path} />
       <nav ref={barRef} className="gp-tabbar" aria-label="Main">
         {barPill}
         {TABS.map((href) => {
@@ -76,7 +71,8 @@ function TabBar({ path, current }: { path: string; current: number }) {
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   // Display preferences from the profile (large text, contrast, motion).
-  const me = useApi<{ profile: { large_text: boolean; high_contrast: boolean; reduce_motion: boolean } }>("/api/me");
+  const me = useApi<{ profile: { large_text: boolean; high_contrast: boolean; reduce_motion: boolean; study_start?: string } }>("/api/me");
+  useHomeworkReminder(me.data?.profile.study_start);
   useEffect(() => {
     if (me.data) applyPrefs(me.data.profile);
   }, [me.data]);
@@ -92,15 +88,42 @@ export function Shell({ children }: { children: ReactNode }) {
       if (Math.abs(y - last) > 6) html.toggleAttribute("data-down", y > last && y > 120);
       last = y;
     };
-    onScroll();
+    // New page: start with the full header and tab bar, not the previous page's scrolled state.
+    html.removeAttribute("data-down");
+    html.removeAttribute("data-scrolled");
+    const frame = requestAnimationFrame(onScroll);
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, [path]);
   const { ref, pill } = useSlidingPill('[aria-current="page"]', [path]);
+  const reduce = me.data?.profile.reduce_motion;
+  // Phone: pages outside the 4 main tabs get a Back button (history if we came from inside the app, else Today).
+  const router = useRouter();
+  const isTab = TABS.some((t) => path.startsWith(t));
+  const visits = useRef(0); // pages opened inside the app this session
+  useEffect(() => {
+    visits.current += 1;
+  }, [path]);
+  const goBack = () => {
+    if (visits.current > 1) router.back();
+    else router.push("/dashboard");
+  };
   return (
+    <MotionConfig reducedMotion={reduce ? "always" : "user"} transition={{ type: "spring", stiffness: 380, damping: 34 }}>
     <div className="gp">
       <div className="gp-top" style={{ viewTransitionName: "gp-header" }}>
-        <Link href="/dashboard" className="gp-logo" transitionTypes={["gp-back"]}>
+        {!isTab && (
+          <button type="button" className="gp-back" aria-label="Go back" onClick={goBack}>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+            <span>Back</span>
+          </button>
+        )}
+        <Link href="/dashboard" className={isTab ? "gp-logo" : "gp-logo gp-logo-sub"} transitionTypes={["gp-back"]}>
           <Image src="/pal/png/icon-256.png" alt="" width={36} height={36} style={{ borderRadius: 11 }} />
           <span>grindpal</span>
         </Link>
@@ -122,6 +145,8 @@ export function Shell({ children }: { children: ReactNode }) {
         <main className="gp-main">{children}</main>
       </ViewTransition>
       <TabBar path={path} current={current} />
+      <Toaster position="top-center" theme="dark" offset={16} mobileOffset={{ top: 12 }} toastOptions={{ className: "gp-sonner", duration: 2600 }} />
     </div>
+    </MotionConfig>
   );
 }

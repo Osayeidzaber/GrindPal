@@ -77,6 +77,70 @@ function ScanStep<T>({ kind, title, hint, onDone }: { kind: "timetable"; title: 
   );
 }
 
+/** No timetable photo: type subject names instead. Due dates then default to tomorrow until a timetable is scanned. */
+function TypeSubjects() {
+  const router = useRouter();
+  const [names, setNames] = useState<string[]>([]);
+  const [text, setText] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const add = () => {
+    const next = [...names];
+    for (const raw of text.split(/[,\n]/)) {
+      const t = raw.trim().slice(0, 60);
+      const n = t === t.toLowerCase() ? t.charAt(0).toUpperCase() + t.slice(1) : t; // "english" -> "English"
+      if (n && next.length < 30 && !next.some((x) => x.toLowerCase() === n.toLowerCase())) next.push(n);
+    }
+    setNames(next);
+    setText("");
+  };
+
+  const save = async () => {
+    setErr(null);
+    setSaving(true);
+    try {
+      await api("/api/setup", { body: { mode: "merge", subjects: names.map((name) => ({ name })), profile: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } } });
+      router.push("/dashboard");
+    } catch (e) {
+      setErr((e as Error).message);
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section className="gp-tile gp-stack" style={{ gap: 16, padding: 28 }}>
+      <h2 style={{ fontSize: 22 }}>No photo? Type your subjects</h2>
+      <p className="gp-dim">Add the subjects you study. You can scan your timetable later so due dates match your classes.</p>
+      <ErrorNote>{err}</ErrorNote>
+      <form
+        style={{ display: "flex", gap: 10 }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          add();
+        }}
+      >
+        <input className="gp-input" style={{ flex: 1, minWidth: 0 }} aria-label="Subject name" placeholder="e.g. Maths, Chemistry" maxLength={200} value={text} onChange={(e) => setText(e.target.value)} />
+        <button type="submit" className="gp-btn" disabled={!text.trim() || names.length >= 30}>Add</button>
+      </form>
+      {names.length > 0 && (
+        <ul style={{ display: "flex", flexWrap: "wrap", gap: 8, listStyle: "none", margin: 0, padding: 0 }}>
+          {names.map((n) => (
+            <li key={n}>
+              <button type="button" className="gp-btn" style={{ minHeight: 36, padding: "0 14px", fontSize: 14 }} aria-label={`Remove ${n}`} onClick={() => setNames(names.filter((x) => x !== n))}>
+                {n} <span aria-hidden className="gp-dim">×</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button type="button" className="gp-btn gp-primary" style={{ alignSelf: "flex-start" }} disabled={!names.length || saving} onClick={save}>
+        {saving ? "Saving…" : names.length ? `Save ${names.length} ${names.length === 1 ? "subject" : "subjects"}` : "Save subjects"}
+      </button>
+    </section>
+  );
+}
+
 export default function Setup() {
   const router = useRouter();
   const [err, setErr] = useState<string | null>(null);
@@ -110,7 +174,10 @@ export default function Setup() {
       {saving ? (
         <p className="gp-dim">Saving your subjects…</p>
       ) : (
-        <ScanStep<TT> kind="timetable" title="Your class timetable" hint="Take a straight, well-lit photo of the whole week. We use it to work out when homework is due. You can add topics to each subject later, as you reach them." onDone={(d) => d && finish(d)} />
+        <>
+          <ScanStep<TT> kind="timetable" title="Your class timetable" hint="Take a straight, well-lit photo of the whole week. We use it to work out when homework is due. You can add topics to each subject later, as you reach them." onDone={(d) => d && finish(d)} />
+          <TypeSubjects />
+        </>
       )}
     </div>
   );

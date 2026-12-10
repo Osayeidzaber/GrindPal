@@ -9,6 +9,8 @@ import { ErrorNote } from "./ui";
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
   const [f, setF] = useState({ email: "", password: "", nickname: "", grade: "" });
+  const [role, setRole] = useState<"student" | "parent" | "teacher">("student");
+  const adult = role !== "student";
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -21,13 +23,13 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     try {
       if (signup) {
         const r = await api<{ needsEmailConfirmation: boolean }>("/api/auth/signup", {
-          body: { email: f.email, password: f.password, nickname: f.nickname, grade: f.grade ? Number(f.grade) : undefined },
+          body: { email: f.email, password: f.password, nickname: f.nickname, grade: !adult && f.grade ? Number(f.grade) : undefined, role },
         });
         if (r.needsEmailConfirmation) return setSent(true);
-        router.push("/setup");
+        router.push(adult ? "/family" : "/setup");
       } else {
-        const r = await api<{ profile: { onboarded: boolean } }>("/api/auth/login", { body: { email: f.email, password: f.password } });
-        router.push(r.profile.onboarded ? "/dashboard" : "/setup");
+        const r = await api<{ profile: { onboarded: boolean; role: string } }>("/api/auth/login", { body: { email: f.email, password: f.password } });
+        router.push(r.profile.role !== "student" ? "/family" : r.profile.onboarded ? "/dashboard" : "/setup");
       }
     } catch (e) {
       setErr((e as Error).message);
@@ -46,25 +48,42 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <form className="gp-stack" style={{ width: "100%", maxWidth: 420, gap: 18 }} onSubmit={(e) => (e.preventDefault(), submit())}>
-      <h1 className="gp-big" style={{ fontSize: 44 }}>{signup ? "Make your study space" : "Welcome back"}</h1>
-      <p className="gp-dim">{signup ? "Use a nickname, not your real name. Don't reuse a password from another site." : "Log in to see tonight's plan."}</p>
+      <h1 className="gp-big" style={{ fontSize: 44 }}>{signup ? (adult ? "Follow a student's progress" : "Make your study space") : "Welcome back"}</h1>
+      {signup && (
+        <div className="au-role" role="radiogroup" aria-label="I am a">
+          {(["student", "parent", "teacher"] as const).map((r) => (
+            <button key={r} type="button" role="radio" aria-checked={role === r} className={role === r ? "on" : undefined} onClick={() => setRole(r)}>
+              {r === "student" ? "Student" : r === "parent" ? "Parent" : "Teacher"}
+            </button>
+          ))}
+        </div>
+      )}
+      <p className="gp-dim">
+        {!signup ? "Log in to see tonight's plan, or your students' progress."
+          : adult ? "After signing up, enter the link code your child or student makes in their GrindPal settings. You'll see their progress, never their notes."
+          : "Use a nickname, not your real name. Don't reuse a password from another site."}
+      </p>
       <ErrorNote>{err ?? (oauthFailed ? "Discord sign-in didn't work. Try again or use email." : null)}</ErrorNote>
+      {!adult && <>
       <GoogleButton onError={setErr} />
       <a href={`/auth/oauth?provider=discord&next=/dashboard`} className="gp-btn" style={{ minHeight: 52 }}>
         <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18a19.9 19.9 0 0 0 6 3l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-3c.5-5.1-.8-9.6-3.6-13.6ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>
         Continue with Discord
       </a>
       <div className="au-or">or with email</div>
+      </>}
       {signup && (
         <div style={{ display: "flex", gap: 12 }}>
-          <label className="gp-label" style={{ flex: 1 }}>
-            Nickname
+          <label className="gp-label" style={{ flex: 1, minWidth: 0 }}>
+            {adult ? (role === "teacher" ? "Name students know you by" : "Display name") : "Nickname"}
             <input className="gp-input" required maxLength={40} autoComplete="nickname" value={f.nickname} onChange={(e) => setF({ ...f, nickname: e.target.value })} />
           </label>
-          <label className="gp-label" style={{ width: 110 }}>
-            Grade
-            <input className="gp-input" type="number" min={1} max={13} value={f.grade} onChange={(e) => setF({ ...f, grade: e.target.value })} />
-          </label>
+          {!adult && (
+            <label className="gp-label" style={{ width: 110 }}>
+              Grade
+              <input className="gp-input" type="number" min={1} max={13} value={f.grade} onChange={(e) => setF({ ...f, grade: e.target.value })} />
+            </label>
+          )}
         </div>
       )}
       <label className="gp-label">

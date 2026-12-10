@@ -23,7 +23,7 @@ export function timetableReport(scan: TimetableScan): ScanReport {
 
   const read: string[] = [];
   if (classes.length) {
-    read.push(`${classes.length} classes across ${days.length} day(s): ${days.map((d) => DAY[d]).join(", ") || "none"}`);
+    read.push(`${classes.length} classes across ${days.length} ${(days.length) === 1 ? "day" : "days"}: ${days.map((d) => DAY[d]).join(", ") || "none"}`);
     read.push(`${subjects.length} subjects`);
   }
   const needsCheck = [

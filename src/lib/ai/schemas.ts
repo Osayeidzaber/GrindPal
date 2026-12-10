@@ -97,3 +97,15 @@ export type NoteSummary = z.infer<typeof noteSummary>;
 export const flashcardSet = z.object({
   cards: z.array(z.object({ front: z.string().min(1).max(300), back: z.string().min(1).max(600) })).min(1).max(20),
 });
+
+// ── Teach Pal: the student explains a topic; the AI marks the explanation ──
+export const teachFeedback = z.object({
+  score: z.number().int().min(0).max(100),
+  verdict: z.string().min(1).max(160),
+  gotRight: z.array(z.string().min(1).max(200)).max(5),
+  missing: z.array(z.string().min(1).max(200)).max(5),
+  wrong: z.array(z.object({ said: z.string().min(1).max(200), fix: z.string().min(1).max(300) })).max(4),
+  cards: z.array(z.object({ front: z.string().min(1).max(300), back: z.string().min(1).max(600) })).max(5),
+  followUp: z.string().min(1).max(200),
+});
+export type TeachFeedback = z.infer<typeof teachFeedback>;

@@ -4,6 +4,7 @@ import { Pal } from "@/components/gp/pal";
 import { useState } from "react";
 import { api } from "@/lib/client";
 import { ErrorNote, PageHead } from "@/components/gp/ui";
+import LatticeLoader from "@/components/rb/LatticeLoader";
 
 type DraftTask = { title: string; subject_id: string | null; subject: string | null; type: string; due_date: string | null; planned_for: string | null; est_minutes: number; status: string; source: string; reason: string };
 type DraftExam = { title: string; subject_id: string | null; subject: string | null; exam_date: string; reason: string };
@@ -104,9 +105,15 @@ export default function Diary() {
             Or type it
             <textarea className="gp-input" value={text} onChange={(e) => setText(e.target.value)} placeholder={"Physics: worksheet Q1-10\nEnglish: read ch. 4 by Wednesday\nPhysics test on Thursday"} maxLength={5000} />
           </label>
-          <button type="button" className="gp-btn gp-primary" style={{ minHeight: 54 }} disabled={busy !== "" || (!photo && !text.trim())} onClick={read}>
-            {busy === "read" ? "Reading your diary…" : "Read my diary"}
-          </button>
+          {busy === "read" ? (
+            <div className="gp-tile" role="status" aria-live="polite" style={{ display: "grid", placeItems: "center", minHeight: 120, padding: 20 }}>
+              <LatticeLoader label="Reading your diary…" pattern="ripple" color="var(--mint)" glow showTimer />
+            </div>
+          ) : (
+            <button type="button" className="gp-btn gp-primary" style={{ minHeight: 54 }} disabled={busy !== "" || (!photo && !text.trim())} onClick={read}>
+              Read my diary
+            </button>
+          )}
         </>
       ) : (
         <>

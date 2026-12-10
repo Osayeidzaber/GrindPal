@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { api, useApi } from "@/lib/client";
 import { ErrorNote, PageHead, Ring, Rows, Segmented, Swap } from "@/components/gp/ui";
 import { Select } from "@/components/gp/select";
+import { TeachPal } from "@/components/gp/teach";
+import { MemoryForecast } from "@/components/gp/memory";
 
 type Subjects = { subjects: { id: string; name: string; color: string; topics: { title: string }[] }[] };
 type Quiz = { quizId: string; mode: string; secondsPerQuestion: number; questions: { question: string; options: string[]; topic?: string }[]; disclaimer: string };
@@ -11,13 +13,13 @@ type Result = { score: number; total: number; percent: number; weakTopics: strin
 type Cards = { cards: { id: string; front: string; back: string }[] };
 
 export default function Learn() {
-  const [tab, setTab] = useState<"test" | "cards">("test");
+  const [tab, setTab] = useState<"test" | "cards" | "teach">("test");
   return (
     <>
-      <PageHead title="Study" sub="Practice tests on your topics, and flashcards that come back when you're about to forget them.">
-        <Segmented label="Study mode" value={tab} onChange={setTab} options={[{ value: "test", label: "Practice test" }, { value: "cards", label: "Flashcards" }]} />
+      <PageHead title="Study" sub="Practice tests, flashcards that come back before you forget, and Teach Pal: explain a topic and see exactly what you're missing.">
+        <Segmented label="Study mode" value={tab} onChange={setTab} options={[{ value: "test", label: "Practice test" }, { value: "cards", label: "Flashcards" }, { value: "teach", label: "Teach Pal" }]} />
       </PageHead>
-      <Swap k={tab}>{tab === "test" ? <Test /> : <Flashcards />}</Swap>
+      <Swap k={tab}>{tab === "test" ? <Test /> : tab === "cards" ? <Flashcards /> : <TeachPal />}</Swap>
     </>
   );
 }
@@ -186,9 +188,16 @@ function Flashcards() {
     }
   };
 
+  const rescue = () => {
+    const el = document.getElementById("fc-card");
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    el?.focus({ preventScroll: true });
+  };
+
   if (loading) return <Rows n={1} h={280} />;
   return (
     <div className="gp-stack" style={{ gap: 16, maxWidth: 720 }}>
+      <MemoryForecast onRescue={rescue} />
       <ErrorNote>{error || err}</ErrorNote>
       {!card ? (
         <div className="gp-stack" style={{ alignItems: "center", textAlign: "center", gap: 8, padding: "32px 0" }}>
@@ -199,7 +208,7 @@ function Flashcards() {
       ) : (
         <>
           <span className="gp-dim">{data!.cards.length} due today</span>
-          <button type="button" onClick={() => setFlip(!flip)} className="gp-tile" style={{ minHeight: 260, padding: 24, lineHeight: 1.35, display: "grid", placeItems: "center", textAlign: "center", cursor: "pointer", color: "var(--text)", font: "inherit", fontSize: "clamp(20px, 5.5vw, 26px)", fontWeight: 600, background: flip ? "var(--raised)" : "var(--surface)", transition: "background .25s" }} aria-label={flip ? "Show question" : "Show answer"}>
+          <button id="fc-card" type="button" onClick={() => setFlip(!flip)} className="gp-tile" style={{ minHeight: 260, padding: 24, lineHeight: 1.35, display: "grid", placeItems: "center", textAlign: "center", cursor: "pointer", color: "var(--text)", font: "inherit", fontSize: "clamp(20px, 5.5vw, 26px)", fontWeight: 600, background: flip ? "var(--raised)" : "var(--surface)", transition: "background .25s" }} aria-label={flip ? "Show question" : "Show answer"}>
             {flip ? card.back : card.front}
           </button>
           {flip ? (

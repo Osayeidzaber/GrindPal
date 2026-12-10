@@ -1,9 +1,13 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { toast } from "sonner";
 import { api, useApi } from "@/lib/client";
 import { ErrorNote, PageHead, Rows } from "@/components/gp/ui";
 import { applyPrefs } from "@/components/gp/prefs";
+import SquishSwitch from "@/components/rb/SquishSwitch";
+import { ReminderToggle } from "@/components/gp/reminder";
+import { Guardians } from "@/components/gp/guardians";
 
 type Me = { profile: { nickname: string; study_start: string; large_text: boolean; high_contrast: boolean; reduce_motion: boolean } };
 type Prefs = Pick<Me["profile"], "large_text" | "high_contrast" | "reduce_motion">;
@@ -17,7 +21,6 @@ const TOGGLES: { key: keyof Prefs; label: string; hint: string }[] = [
 export default function Settings() {
   const { data, error, loading, setData } = useApi<Me>("/api/me");
   const [err, setErr] = useState<string | null>(null);
-  const [saved, setSaved] = useState("");
   const router = useRouter();
   const logout = async () => {
     await api("/api/auth/logout", { method: "POST" }).catch(() => {});
@@ -33,7 +36,7 @@ export default function Settings() {
     setErr(null);
     try {
       await api("/api/me", { method: "PATCH", body: patch });
-      setSaved("Saved.");
+      toast.success("Saved");
     } catch (e) {
       setData(before);
       applyPrefs(before.profile);
@@ -52,13 +55,13 @@ export default function Settings() {
         <section className="gp-tile gp-stack" style={{ gridColumn: "span 7" }}>
           <h2 className="gp-title">Display</h2>
           {TOGGLES.map((t) => (
-            <label key={t.key} className="gp-row" style={{ cursor: "pointer" }}>
-              <span style={{ flex: 1 }}>
+            <div key={t.key} className="gp-row">
+              <span style={{ flex: 1 }} id={`pref-${t.key}`}>
                 <b>{t.label}</b>
                 <span className="gp-dim" style={{ display: "block", fontSize: 13 }}>{t.hint}</span>
               </span>
-              <input type="checkbox" role="switch" className="gp-check" checked={p[t.key]} onChange={(e) => save({ [t.key]: e.target.checked })} />
-            </label>
+              <SquishSwitch ariaLabel={t.label} checked={p[t.key]} onChange={(v) => save({ [t.key]: v })} trackColor="#3b3a44" trackOnColor="#a6e3d3" thumbColor="#d8d6e0" thumbOnColor="#15101b" />
+            </div>
           ))}
         </section>
         <section className="gp-tile gp-stack" style={{ gridColumn: "span 5" }}>
@@ -68,9 +71,10 @@ export default function Settings() {
             Homework starts at
             <input type="time" className="gp-input" value={p.study_start.slice(0, 5)} onChange={(e) => e.target.value && save({ study_start: e.target.value })} />
           </label>
+          <ReminderToggle />
         </section>
       </div>
-      {saved && <span role="status" className="gp-note">{saved}</span>}
+      <Guardians />
       <section className="gp-tile" style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
         <span style={{ flex: 1 }}>
           <b>Account</b>

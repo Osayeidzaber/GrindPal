@@ -103,7 +103,7 @@ export async function loadGame(db: DB, profile: Profile) {
       const behind = s.weeklyTarget ? Math.max(0, (s.weeklyTarget - s.minutesWeek) / s.weeklyTarget) : 0;
       const score = (examDays !== null && examDays <= 14 ? (15 - examDays) * 5 : 0) + (100 - s.mastery) * 0.5 + overdueHere * 15 + behind * 30;
       const reasons = [
-        examDays !== null && examDays <= 14 ? `${exam!.title} in ${examDays} day(s)` : null,
+        examDays !== null && examDays <= 14 ? `${exam!.title} in ${examDays} ${(examDays) === 1 ? "day" : "days"}` : null,
         overdueHere ? `${overdueHere} overdue task(s)` : null,
         behind > 0.3 ? `only ${s.minutesWeek} of ${s.weeklyTarget} min this week` : null,
         s.mastery < 50 ? `mastery ${s.mastery}%` : null,

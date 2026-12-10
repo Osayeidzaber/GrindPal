@@ -55,7 +55,16 @@ export const POST = route(async (request: Request) => {
     if (!note) throw new HttpError(404, "Note not found.");
     notes = `${note.title}\n${note.content}`.slice(0, 6000);
   }
-  if (!topics.length && !notes) throw new HttpError(400, "Pick at least one topic or a note.");
+  // No topics added yet: quiz on the subject itself, or ("Any subject") on all of the student's subjects.
+  if (!topics.length && !notes) {
+    if (body.subjectId) topics = [`core ${subjectName} for this level`];
+    else {
+      const subs = check(await db.from("subjects").select("name").eq("user_id", user.id).order("position").limit(8), "load subjects") ?? [];
+      topics = subs.map((s) => `core ${s.name}`);
+      if (topics.length) subjectName = "Mixed";
+    }
+  }
+  if (!topics.length && !notes) throw new HttpError(400, "Add your subjects in Setup first, then try again.");
 
   const level = profile.grade ? `Grade ${profile.grade}` : "secondary school";
   const difficulty =

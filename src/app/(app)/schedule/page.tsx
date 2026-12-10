@@ -3,7 +3,9 @@ import Link from "next/link";
 import { Pal } from "@/components/gp/pal";
 import { startTransition, useState } from "react";
 import { useApi } from "@/lib/client";
-import { Dot, ErrorNote, PageHead, Rows, Swap, useSlidingPill } from "@/components/gp/ui";
+import { WeekLoad } from "@/components/gp/week-load";
+import { HomeworkCalendar } from "@/components/gp/calendar";
+import { Dot, ErrorNote, PageHead, Rows, Segmented, Swap, useSlidingPill } from "@/components/gp/ui";
 
 type Slot = { id: string; day_of_week: number; start_time: string; end_time: string | null; room: string | null };
 type Subjects = { subjects: { id: string; name: string; color: string; slots: Slot[] }[] };
@@ -19,6 +21,7 @@ export default function Schedule() {
   const tasks = useApi<Tasks>("/api/tasks?status=open");
   const exams = useApi<Exams>("/api/exams");
   const [pick, setPick] = useState<string | null>(null);
+  const [view, setView] = useState<"day" | "month">("day");
   const { ref, pill } = useSlidingPill('[aria-selected="true"]', [pick, !!subs.data]);
 
   // Dates only after data loads: they must come from the browser, not the prerender.
@@ -54,9 +57,12 @@ export default function Schedule() {
   return (
     <>
       <PageHead title="Planner" sub={selDate.toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" })}>
-        <Link href="/setup" className="gp-btn" style={{ minHeight: 40 }}>Rescan timetable</Link>
+        <Link href="/setup" className="gp-btn" style={{ minHeight: 40 }}>{all.some((s) => s.slots.length) ? "Rescan timetable" : "Scan timetable"}</Link>
       </PageHead>
       <ErrorNote>{subs.error || tasks.error}</ErrorNote>
+      <WeekLoad onChanged={tasks.reload} />
+      <Segmented label="View" value={view} onChange={setView} options={[{ value: "day", label: "Day" }, { value: "month", label: "Homework calendar" }]} />
+      {view === "month" ? <HomeworkCalendar subjects={all} /> : <>
 
       <div ref={ref} role="tablist" aria-label="Day" className="gp-seg gp-days">
         {pill}
@@ -120,6 +126,7 @@ export default function Schedule() {
           )}
         </div>
       </Swap>
+      </>}
     </>
   );
 }

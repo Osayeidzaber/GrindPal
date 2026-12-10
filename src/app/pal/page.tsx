@@ -1,8 +1,10 @@
 import "../(app)/app.css";
+import { notFound } from "next/navigation";
 import { Pal, PAL_STATES } from "@/components/gp/pal";
 
-// Every Pal state on one page, for picking the right one while building screens.
+// Every Pal state on one page, for picking the right one while building screens. Dev only.
 export default function PalStates() {
+  if (process.env.NODE_ENV === "production") notFound();
   return (
     <main className="gp" style={{ minHeight: "100vh", padding: 40 }}>
       <h1 className="gp-big" style={{ fontSize: 40, marginBottom: 24 }}>Pal states</h1>
