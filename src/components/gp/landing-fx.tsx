@@ -15,11 +15,11 @@ export function SpecularCta({ href, children }: { href: string; children: ReactN
   );
 }
 
-/** Slow purple heat shimmer behind the hero demo; sits under the content. */
+/** Slow purple + hot-pink heat shimmer behind the hero demo; sits under the content. */
 export function StageHeat() {
   return (
     <div aria-hidden style={{ position: "absolute", inset: 0, zIndex: -1, pointerEvents: "none" }}>
-      <Heatwave colors={["#2a0a5e", "#5003C0", "#8E1EA2"]} backgroundColor="transparent" source="bottom" speed={0.35} opacity={0.55} heat={0.6} grain={0} mouseInteraction={false} />
+      <Heatwave colors={["#2a0a5e", "#5003C0", "#8E1EA2", "#c81e78"]} backgroundColor="transparent" source="bottom" speed={0.42} opacity={0.62} heat={0.65} grain={0} mouseInteraction={false} />
     </div>
   );
 }

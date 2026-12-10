@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { api, useApi } from "@/lib/client";
 import { ErrorNote, PageHead, Rows } from "@/components/gp/ui";
-import { applyPrefs } from "@/components/gp/prefs";
+import { applyPrefs, clearPrefs } from "@/components/gp/prefs";
 import SquishSwitch from "@/components/rb/SquishSwitch";
 import { ReminderToggle } from "@/components/gp/reminder";
 import { Guardians } from "@/components/gp/guardians";
@@ -24,6 +24,7 @@ export default function Settings() {
   const router = useRouter();
   const logout = async () => {
     await api("/api/auth/logout", { method: "POST" }).catch(() => {});
+    clearPrefs();
     router.push("/login");
   };
 

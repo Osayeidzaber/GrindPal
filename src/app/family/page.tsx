@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { api, fmtMin, useApi } from "@/lib/client";
 import { ErrorNote, Rows } from "@/components/gp/ui";
+import CodeSlots from "@/components/rb/CodeSlots";
 
 type Student = {
   link_id: string; student_id: string; nickname: string; grade: number | null; linked_at: string;
@@ -48,10 +49,10 @@ export default function Family() {
       </section>
 
       <form className="gp-tile fm-link" onSubmit={link}>
-        <label className="gp-label fm-code">
+        <div className="gp-label fm-code">
           Link a {teacher ? "student" : "child"}
-          <input className="gp-input" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="8-letter code, e.g. K7QM3XPA" maxLength={12} autoCapitalize="characters" autoComplete="off" spellCheck={false} inputMode="text" />
-        </label>
+          <CodeSlots length={8} mode="alphanumeric" value={code} onChange={setCode} ariaLabel="8-letter link code" status={ok ? "success" : err ? "error" : "idle"} />
+        </div>
         <button className="gp-btn gp-primary" disabled={busy || code.replace(/\s/g, "").length < 8}>{busy ? "Linking…" : "Link"}</button>
         <p className="gp-note fm-hint">The student makes the code in GrindPal → Settings → Parents and teachers. It works once and expires after 24 hours.</p>
         {ok && <p role="status" className="fm-ok">{ok}</p>}

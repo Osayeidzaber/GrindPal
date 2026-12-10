@@ -25,13 +25,16 @@ type Task = {
 export const GET = route(async (request: NextRequest) => {
   const { db: supabase, user } = await requireStudent();
   const profile = await getProfile(supabase, user.id);
-  const today = request.nextUrl.searchParams.get("date") ?? isoDateInTz(new Date(), profile.timezone);
+  // The date query param feeds PostgREST filters — accept only a plain YYYY-MM-DD.
+  const requested = request.nextUrl.searchParams.get("date");
+  const today = requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : isoDateInTz(new Date(), profile.timezone);
   const horizon = addDays(today, 3);
 
   const [tasksRes, examsRes] = await Promise.all([
     supabase
       .from("tasks")
       .select("id, title, type, status, due_date, planned_for, est_minutes, priority, subject_id, subjects(name, color)")
+      .eq("user_id", user.id)
       .neq("status", "done")
       .is("parent_task_id", null)
       .or(`due_date.lte.${horizon},planned_for.lte.${today}`)
@@ -39,6 +42,7 @@ export const GET = route(async (request: NextRequest) => {
     supabase
       .from("exams")
       .select("id, title, exam_date, subject_id, subjects(name, color)")
+      .eq("user_id", user.id)
       .gte("exam_date", today)
       .lte("exam_date", addDays(today, 7))
       .order("exam_date"),

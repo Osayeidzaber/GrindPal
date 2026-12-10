@@ -32,15 +32,22 @@ export const POST = route(async (_request: NextRequest, ctx: RouteContext<"/api/
   const topics = check(await q.limit(40), "load topics") ?? [];
   if (!topics.length) throw new HttpError(400, "Add this subject's syllabus first (Setup → syllabus photo) so we know the topics.");
 
-  // Recent quiz mistakes in this subject.
-  const attempts = exam.subject_id
-    ? (check(await db.from("quiz_attempts").select("answers, quizzes!inner(subject_id, questions)").eq("user_id", user.id).eq("quizzes.subject_id", exam.subject_id).order("created_at", { ascending: false }).limit(10), "load quiz results") ?? [])
-    : [];
+  // Recent quiz mistakes in this subject. quizzes.questions is not selectable (answer protection),
+  // so the topic/answer-index pairs come from the quiz_question_meta RPC instead.
   const wrong = wrongByTopic(
-    attempts.map((a) => {
-      const quiz = a.quizzes as unknown as { questions: { answer_index: number; topic?: string }[] };
-      return { answers: a.answers as (number | null)[], questions: quiz.questions };
-    }),
+    exam.subject_id
+      ? await (async () => {
+          const quizIds = check(await db.from("quizzes").select("id").eq("user_id", user.id).eq("subject_id", exam.subject_id).order("created_at", { ascending: false }).limit(10), "load quizzes") ?? [];
+          if (!quizIds.length) return [];
+          const attempts = check(await db.from("quiz_attempts").select("quiz_id, answers").eq("user_id", user.id).in("quiz_id", quizIds.map((q) => q.id)), "load quiz results") ?? [];
+          return Promise.all(
+            attempts.map(async (a) => {
+              const { data: meta } = await db.rpc("quiz_question_meta", { p_quiz: a.quiz_id });
+              return { answers: a.answers as (number | null)[], questions: (meta ?? []) as { answer_index: number; topic?: string }[] };
+            }),
+          );
+        })()
+      : [],
   );
   const ranked = rankTopics(topics.map((t) => ({ title: t.title, status: t.status as TopicIn["status"], wrong: wrong.get(t.title) ?? 0 })));
 

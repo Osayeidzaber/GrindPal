@@ -63,22 +63,22 @@ type Settings = {
 };
 
 const ROOT =
-  "relative isolate m-0 inline-flex items-center justify-center gap-2 rounded-[var(--star-border-radius)] border-0 px-6 py-3.5 font-medium leading-tight no-underline [background:var(--star-border-surface)] text-[color:var(--star-border-text)] [-webkit-tap-highlight-color:transparent] before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-[inherit] before:shadow-[inset_0_0_0_var(--star-border-thickness)_var(--star-border-track)] before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[color:var(--star-border-track)] disabled:cursor-not-allowed disabled:opacity-50";
+  "relative isolate m-0 inline-flex min-h-[46px] items-center justify-center gap-2 rounded-[var(--star-border-radius)] border-0 px-6 py-3 font-semibold leading-tight no-underline [background:var(--star-border-surface)] text-[color:var(--star-border-text)] [-webkit-tap-highlight-color:transparent] transition-transform duration-150 active:scale-[0.98] before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-[inherit] before:shadow-[inset_0_0_0_var(--star-border-thickness)_var(--star-border-track)] before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--mint,#a6e3d3)] disabled:cursor-not-allowed disabled:opacity-50";
 
 const LIGHT = 'pointer-events-none absolute top-[-48px] left-[-48px] -z-1 h-[calc(100%+96px)] w-[calc(100%+96px)]';
 
 const THEMES: Record<StarBorderTheme, Palette> = {
   dark: {
-    surface: '#0c0c0f',
-    text: '#fafafa',
-    track: 'rgba(255, 255, 255, 0.1)',
-    light: '#ffffff'
+    surface: '#17161d',
+    text: '#f5f4f8',
+    track: 'rgba(255, 255, 255, 0.09)',
+    light: '#a6e3d3'
   },
   light: {
-    surface: '#ffffff',
-    text: '#18181b',
-    track: 'rgba(24, 24, 27, 0.12)',
-    light: '#18181b'
+    surface: '#a6e3d3',
+    text: '#15101b',
+    track: 'rgba(166, 227, 211, 0.92)',
+    light: '#ffffff'
   }
 };
 
@@ -101,11 +101,18 @@ const rgba = (rgb: Rgb, alpha: number) =>
 
 let colorContext: CanvasRenderingContext2D | null = null;
 
-const toRgb = (color: string): Rgb => {
+const toRgb = (color: string, host?: HTMLElement | null): Rgb => {
   colorContext = colorContext ?? document.createElement('canvas').getContext('2d');
   if (!colorContext) return WHITE;
+  const varMatch = color.trim().match(/^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/);
+  const resolved =
+    varMatch && host
+      ? getComputedStyle(host).getPropertyValue(varMatch[1]).trim() || varMatch[2]?.trim() || color
+      : varMatch && varMatch[2]
+        ? varMatch[2].trim()
+        : color;
   colorContext.fillStyle = '#000000';
-  colorContext.fillStyle = color;
+  colorContext.fillStyle = resolved;
   const value = String(colorContext.fillStyle);
   if (value.startsWith('#')) {
     const hex = parseInt(value.slice(1, 7), 16);
@@ -201,9 +208,9 @@ const StarBorder = <T extends React.ElementType = 'button'>({
   style,
   color,
   trailColor,
-  duration = 4,
-  thickness = 1,
-  radius = 12,
+  duration = 4.2,
+  thickness = 1.25,
+  radius = 999,
   trailLength = 0.3,
   stars = 1,
   glow = 0.6,
@@ -248,7 +255,9 @@ const StarBorder = <T extends React.ElementType = 'button'>({
     const ctx = canvas?.getContext('2d');
     if (!root || !canvas || !ctx) return undefined;
 
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduce =
+      (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false) ||
+      document.documentElement.classList.contains('gp-reduce');
     const point: Point = { x: 0, y: 0, nx: 0, ny: -1 };
     const state = {
       width: 0,
@@ -486,8 +495,8 @@ const StarBorder = <T extends React.ElementType = 'button'>({
       const key = `${s.color}|${s.trailColor}`;
       if (key !== colors.key) {
         colors.key = key;
-        colors.head = toRgb(s.color);
-        colors.tail = toRgb(s.trailColor);
+        colors.head = toRgb(s.color, root);
+        colors.tail = toRgb(s.trailColor, root);
       }
 
       const shape = shapeFor(s);

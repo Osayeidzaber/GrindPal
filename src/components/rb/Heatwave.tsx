@@ -7,7 +7,7 @@ const MAX_WAVES = 3;
 const MAX_RENDER_DIM = 2400;
 const INTRO_SECONDS = 3.4;
 const WAVE_SECONDS = 2.8;
-const DEFAULT_COLORS = ['#4a3a9c', '#8eb2ea', '#6e8c3c', '#d6f2ef', '#f2d48c'];
+const DEFAULT_COLORS = ['#2a0a5e', '#5003c0', '#8e1ea2', '#c81e78', '#a6e3d3'];
 
 export type HeatwaveSource = 'bottom' | 'top' | 'left' | 'right' | 'center';
 
@@ -282,8 +282,8 @@ const Heatwave = ({
   fill = 0.3,
   haze = 0.25,
   shimmer = 0,
-  speed = 1,
-  grain = 0.25,
+  speed = 0.45,
+  grain = 0.04,
   fade = 0,
   opacity = 1,
   intro = true,
@@ -351,7 +351,9 @@ const Heatwave = ({
     probe.width = 1;
     probe.height = 1;
     const probeContext = probe.getContext('2d', { willReadFrequently: true });
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduce =
+      (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false) ||
+      document.documentElement.classList.contains('gp-reduce');
     const colorData = new Float32Array(MAX_COLORS * 3);
     const waveData = new Float32Array(MAX_WAVES * 2);
     const background = [0, 0, 0, 0];

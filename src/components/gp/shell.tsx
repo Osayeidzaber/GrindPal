@@ -1,11 +1,11 @@
 "use client";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, ViewTransition, type ReactNode } from "react";
 import { MotionConfig } from "motion/react";
 import { Toaster } from "sonner";
 import { useApi } from "@/lib/client";
+import { BrandLogo } from "./brand";
 import { MoreSheet } from "./sheet";
 import { applyPrefs } from "./prefs";
 import { Buddy } from "./buddy";
@@ -123,10 +123,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <span>Back</span>
           </button>
         )}
-        <Link href="/dashboard" className={isTab ? "gp-logo" : "gp-logo gp-logo-sub"} transitionTypes={["gp-back"]}>
-          <Image src="/pal/png/icon-256.png" alt="" width={36} height={36} style={{ borderRadius: 11 }} />
-          <span>grindpal</span>
-        </Link>
+        <BrandLogo href="/dashboard" className={isTab ? undefined : "gp-logo-sub"} transitionTypes={["gp-back"]} />
         <span className="gp-top-title" aria-hidden>{title}</span>
         <nav ref={ref} aria-label="Main" className="gp-nav">
           {pill}

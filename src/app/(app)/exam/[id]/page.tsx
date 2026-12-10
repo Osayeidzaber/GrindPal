@@ -5,6 +5,8 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { ErrorNote, Rows } from "@/components/gp/ui";
+import LatticeLoader from "@/components/rb/LatticeLoader";
+import StatusMark from "@/components/rb/StatusMark";
 
 type Ranked = { title: string; status: string; wrong: number; score: number; reason: string };
 type Plan = {
@@ -44,9 +46,10 @@ export default function ExamPlan() {
   if (!data)
     return (
       <div className="gp-stack" style={{ gap: 16 }}>
-        <p className="gp-dim" style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <Image src="/pal/thinking.svg" alt="" width={48} height={48} /> Working out where to start…
-        </p>
+        <div className="gp-tile" role="status" aria-live="polite" style={{ display: "flex", alignItems: "center", gap: 14, padding: 18 }}>
+          <Image src="/pal/thinking.svg" alt="" width={48} height={48} />
+          <LatticeLoader label="Working out where to start…" pattern="orbit" />
+        </div>
         <Rows n={3} h={90} />
       </div>
     );
@@ -78,6 +81,14 @@ export default function ExamPlan() {
             const [label, color] = rag(r);
             return (
               <div key={r.title} className="gp-row" style={{ minHeight: 48 }}>
+                <StatusMark
+                  status={label === "Green" ? "done" : label === "Amber" ? "running" : "failed"}
+                  progress={label === "Amber" ? 0.5 : undefined}
+                  color={color}
+                  doneColor={color}
+                  errorColor={color}
+                  size={18}
+                />
                 <span className="gp-sub" style={{ color, fontWeight: 650, minWidth: 48 }}>{label}</span>
                 <span style={{ flex: 1 }}>{r.title}</span>
                 <span className="gp-dim" style={{ fontSize: 12 }}>{r.reason}</span>

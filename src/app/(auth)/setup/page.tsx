@@ -3,6 +3,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/client";
 import { ErrorNote } from "@/components/gp/ui";
+import LatticeLoader from "@/components/rb/LatticeLoader";
+import StatusMark from "@/components/rb/StatusMark";
 
 type Report = { status: "complete" | "check" | "retake"; summary: string; read: string[]; notRead: { what: string; why: string }[]; needsCheck: string[] };
 type TT = { classes: { subject: string; day: number | string; start: string; end?: string | null; room?: string | null }[] };
@@ -37,20 +39,36 @@ function ScanStep<T>({ kind, title, hint, onDone }: { kind: "timetable"; title: 
       <p className="gp-dim">{hint}</p>
       <ErrorNote>{err}</ErrorNote>
       {!res ? (
-        <label className="gp-btn gp-primary" style={{ alignSelf: "flex-start", position: "relative" }} aria-disabled={busy}>
-          {busy ? "Reading the photo…" : "Choose a photo"}
-          <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" disabled={busy} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} onChange={(e) => e.target.files?.[0] && scan(e.target.files[0])} />
-        </label>
+        busy ? (
+          <div className="gp-row" role="status" aria-live="polite" style={{ minHeight: 68, justifyContent: "center" }}>
+            <LatticeLoader label="Reading your timetable…" pattern="sweep" grid={4} />
+          </div>
+        ) : (
+          <label className="gp-btn gp-primary" style={{ alignSelf: "flex-start", position: "relative" }} aria-disabled={busy}>
+            Choose a photo
+            <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" disabled={busy} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} onChange={(e) => e.target.files?.[0] && scan(e.target.files[0])} />
+          </label>
+        )
       ) : (
         <>
           <div className="gp-row" style={{ background: STATUS[res.report.status][1], color: "var(--ink)", fontWeight: 600 }}>
-            {STATUS[res.report.status][0]}: {res.report.summary}
+            <StatusMark
+              status={res.report.status === "complete" ? "done" : res.report.status === "retake" ? "failed" : "running"}
+              color="var(--ink)"
+              doneColor="var(--ink)"
+              errorColor="var(--ink)"
+              size={20}
+            />
+            <span>{STATUS[res.report.status][0]}: {res.report.summary}</span>
           </div>
           <div className="gp-grid">
             <div className="gp-stack" style={{ gridColumn: "span 6" }}>
               <b>What we read</b>
               {res.report.read.map((r) => (
-                <span key={r} style={{ fontSize: 14 }}>{r}</span>
+                <span key={r} style={{ fontSize: 14, display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  <StatusMark status="done" size={16} />
+                  {r}
+                </span>
               ))}
             </div>
             <div className="gp-stack" style={{ gridColumn: "span 6" }}>
@@ -172,7 +190,9 @@ export default function Setup() {
       </div>
       <ErrorNote>{err}</ErrorNote>
       {saving ? (
-        <p className="gp-dim">Saving your subjects…</p>
+        <div className="gp-tile" role="status" aria-live="polite" style={{ display: "grid", placeItems: "center", minHeight: 120 }}>
+          <LatticeLoader label="Setting up your study space…" pattern="orbit" />
+        </div>
       ) : (
         <>
           <ScanStep<TT> kind="timetable" title="Your class timetable" hint="Take a straight, well-lit photo of the whole week. We use it to work out when homework is due. You can add topics to each subject later, as you reach them." onDone={(d) => d && finish(d)} />

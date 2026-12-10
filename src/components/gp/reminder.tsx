@@ -48,7 +48,7 @@ export function useHomeworkReminder(studyStart: string | undefined) {
     at.setHours(h, m, 0, 0);
     const wait = at.getTime() - Date.now();
     if (wait <= 0) return;
-    const t = setTimeout(() => new Notification("GrindPal", { body: "Homework time. Start with just 10 minutes.", icon: "/pal/png/icon-256.png" }), wait);
+    const t = setTimeout(() => new Notification("GrindPal", { body: "Homework time. Start with just 10 minutes.", icon: "/pal/png/grind-256.png" }), wait);
     return () => clearTimeout(t);
   }, [studyStart]);
 }

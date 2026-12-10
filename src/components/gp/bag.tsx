@@ -3,6 +3,7 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { useApi } from "@/lib/client";
+import SpringCheck from "@/components/rb/SpringCheck";
 
 type Lesson = { id: string; name: string; color: string; at: string };
 type Task = { id: string; title: string; status: string; subject_id: string | null; type: string };
@@ -74,34 +75,79 @@ export function PackBag({ day, label, lessons }: { day: string; label: string; l
           const hw = due.filter((t) => t.subject_id === l.id);
           return (
             <li key={l.id}>
-              <Row id={`book:${l.id}`} on={ticked.has(`book:${l.id}`)} toggle={toggle}>
-                <i style={{ background: l.color }} /><span><b>{l.name}</b> book &amp; notes</span><small>{l.at}</small>
+              <Row
+                id={`book:${l.id}`}
+                on={ticked.has(`book:${l.id}`)}
+                toggle={toggle}
+                dotColor={l.color}
+                trailing={<small>{l.at}</small>}
+              >
+                <b>{l.name}</b> book &amp; notes
               </Row>
               {hw.map((t) => (
-                <Row key={t.id} id={`hw:${t.id}`} on={ticked.has(`hw:${t.id}`)} toggle={toggle} sub>
-                  <span>Hand in: {t.title}</span>
-                  {t.status !== "done" && <em>not done</em>}
+                <Row
+                  key={t.id}
+                  id={`hw:${t.id}`}
+                  on={ticked.has(`hw:${t.id}`)}
+                  toggle={toggle}
+                  sub
+                  trailing={t.status !== "done" ? <em>not done</em> : undefined}
+                >
+                  Hand in: {t.title}
                 </Row>
               ))}
             </li>
           );
         })}
         {due.filter((t) => !unique.some((l) => l.id === t.subject_id)).map((t) => (
-          <li key={t.id}><Row id={`hw:${t.id}`} on={ticked.has(`hw:${t.id}`)} toggle={toggle}><span>Hand in: {t.title}</span>{t.status !== "done" && <em>not done</em>}</Row></li>
+          <li key={t.id}>
+            <Row id={`hw:${t.id}`} on={ticked.has(`hw:${t.id}`)} toggle={toggle} trailing={t.status !== "done" ? <em>not done</em> : undefined}>
+              Hand in: {t.title}
+            </Row>
+          </li>
         ))}
         {extras.map((e) => (
-          <li key={e}><Row id={`x:${e}`} on={ticked.has(`x:${e}`)} toggle={toggle}><span>{e}</span></Row></li>
+          <li key={e}><Row id={`x:${e}`} on={ticked.has(`x:${e}`)} toggle={toggle}>{e}</Row></li>
         ))}
       </ul>
     </section>
   );
 }
 
-function Row({ id, on, toggle, sub, children }: { id: string; on: boolean; toggle: (id: string) => void; sub?: boolean; children: React.ReactNode }) {
+function Row({
+  id,
+  on,
+  toggle,
+  sub,
+  dotColor,
+  trailing,
+  children,
+}: {
+  id: string;
+  on: boolean;
+  toggle: (id: string) => void;
+  sub?: boolean;
+  dotColor?: string;
+  trailing?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
-    <label className="bag-row" data-sub={sub || undefined} data-on={on || undefined}>
-      <input type="checkbox" className="gp-check" checked={on} onChange={() => toggle(id)} />
-      {children}
-    </label>
+    <div className="bag-row" data-sub={sub || undefined} style={{ opacity: 1 }}>
+      <SpringCheck
+        className="w-full"
+        checked={on}
+        onChange={() => toggle(id)}
+        boxSize={sub ? 20 : 22}
+        fontSize={sub ? 13.5 : 14}
+        color={sub ? "var(--dim)" : "var(--text)"}
+        label={
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            {dotColor && <i style={{ width: 8, height: 8, borderRadius: "50%", background: dotColor, flex: "none" }} />}
+            <span>{children}</span>
+          </span>
+        }
+        trailing={trailing}
+      />
+    </div>
   );
 }

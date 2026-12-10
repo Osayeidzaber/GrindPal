@@ -6,6 +6,9 @@ import { ErrorNote, PageHead, Ring, Rows, Segmented, Swap } from "@/components/g
 import { Select } from "@/components/gp/select";
 import { TeachPal } from "@/components/gp/teach";
 import { MemoryForecast } from "@/components/gp/memory";
+import FlipCard from "@/components/rb/FlipCard";
+import LatticeLoader from "@/components/rb/LatticeLoader";
+import StatusMark from "@/components/rb/StatusMark";
 
 type Subjects = { subjects: { id: string; name: string; color: string; topics: { title: string }[] }[] };
 type Quiz = { quizId: string; mode: string; secondsPerQuestion: number; questions: { question: string; options: string[]; topic?: string }[]; disclaimer: string };
@@ -95,7 +98,7 @@ function Test() {
           {result.review.map((r, i) => (
             <details key={i} style={{ display: "block" }}>
               <summary style={{ cursor: "pointer", display: "flex", gap: 10, alignItems: "center", minHeight: 36 }}>
-                <span aria-label={r.correct ? "Right" : "Wrong"} style={{ width: 8, height: 8, borderRadius: 8, flex: "none", background: r.correct ? "var(--mint)" : "var(--pink)" }} />
+                <StatusMark status={r.correct ? "done" : "failed"} size={20} errorColor="var(--pink)" />
                 <span style={{ flex: 1 }}>{r.question}</span>
               </summary>
               <p style={{ marginTop: 10, fontSize: 14 }}>
@@ -164,9 +167,15 @@ function Test() {
           <Segmented label="Questions" value={String(cfg.count)} onChange={(n) => setCfg({ ...cfg, count: Number(n) })} options={["5", "10", "15"].map((n) => ({ value: n, label: n }))} />
         </div>
       </div>
-      <button type="button" className="gp-btn gp-primary" style={{ minHeight: 54 }} disabled={busy} onClick={start}>
-        {busy ? "Writing your questions…" : "Start test"}
-      </button>
+      {busy ? (
+        <div className="gp-tile" role="status" aria-live="polite" style={{ display: "grid", placeItems: "center", minHeight: 92, padding: 18 }}>
+          <LatticeLoader label="Writing your questions…" pattern="orbit" />
+        </div>
+      ) : (
+        <button type="button" className="gp-btn gp-primary" style={{ minHeight: 54 }} onClick={start}>
+          Start test
+        </button>
+      )}
     </div>
   );
 }
@@ -208,16 +217,42 @@ function Flashcards() {
       ) : (
         <>
           <span className="gp-dim">{data!.cards.length} due today</span>
-          <button id="fc-card" type="button" onClick={() => setFlip(!flip)} className="gp-tile" style={{ minHeight: 260, padding: 24, lineHeight: 1.35, display: "grid", placeItems: "center", textAlign: "center", cursor: "pointer", color: "var(--text)", font: "inherit", fontSize: "clamp(20px, 5.5vw, 26px)", fontWeight: 600, background: flip ? "var(--raised)" : "var(--surface)", transition: "background .25s" }} aria-label={flip ? "Show question" : "Show answer"}>
-            {flip ? card.back : card.front}
-          </button>
+          <div id="fc-card">
+            <FlipCard
+              key={card.id}
+              flipped={flip}
+              onFlipChange={setFlip}
+              width="100%"
+              height={260}
+              radius={20}
+              ariaLabel={flip ? "Flashcard answer — tap or drag to show question" : "Flashcard question — tap or drag to show answer"}
+              front={
+                <div style={{ height: "100%", padding: 28, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", textAlign: "center", gap: 12 }}>
+                  <span className="gp-tag">Question</span>
+                  <div style={{ fontSize: "clamp(20px, 5.2vw, 26px)", fontWeight: 600, lineHeight: 1.35, maxWidth: "34ch", overflowY: "auto" }}>
+                    {card.front}
+                  </div>
+                  <span className="gp-note">Tap or drag to flip</span>
+                </div>
+              }
+              back={
+                <div style={{ height: "100%", padding: 28, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", textAlign: "center", gap: 12 }}>
+                  <span className="gp-tag" style={{ background: "oklch(0.88 0.08 180 / .16)", color: "var(--mint)" }}>Answer</span>
+                  <div style={{ fontSize: "clamp(19px, 4.8vw, 24px)", fontWeight: 600, lineHeight: 1.4, maxWidth: "38ch", overflowY: "auto" }}>
+                    {card.back}
+                  </div>
+                  <span className="gp-note">How well did you remember?</span>
+                </div>
+              }
+            />
+          </div>
           {flip ? (
             <div style={{ display: "flex", gap: 10 }}>
               <button type="button" className="gp-btn" style={{ flex: 1, minHeight: 54 }} onClick={() => answer("forgot")}>Forgot</button>
               <button type="button" className="gp-btn gp-primary" style={{ flex: 1, minHeight: 54 }} onClick={() => answer("knew")}>Knew it</button>
             </div>
           ) : (
-            <span className="gp-note">Tap the card to see the answer.</span>
+            <span className="gp-note">Pull it from memory first, then flip the card.</span>
           )}
         </>
       )}

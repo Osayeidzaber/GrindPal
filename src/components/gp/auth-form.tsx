@@ -5,17 +5,26 @@ import { useState } from "react";
 import { api } from "@/lib/client";
 import { GoogleButton } from "./google-button";
 import { ErrorNote } from "./ui";
+import RubberSegment from "@/components/rb/RubberSegment";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
+  const params = useSearchParams();
+  const initialRole = params.get("role");
   const [f, setF] = useState({ email: "", password: "", nickname: "", grade: "" });
-  const [role, setRole] = useState<"student" | "parent" | "teacher">("student");
+  const [role, setRole] = useState<"student" | "parent" | "teacher">(
+    initialRole === "parent" || initialRole === "teacher" ? initialRole : "student",
+  );
   const adult = role !== "student";
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const signup = mode === "signup";
-  const oauthFailed = useSearchParams().get("error") === "oauth";
+  const oauthFailed = params.get("error") === "oauth";
+  const linkFailed = params.get("error") === "link";
+  // proxy.ts sends signed-out visitors to /login?next=<page>. Only same-site paths are honoured (no open redirect).
+  const rawNext = params.get("next");
+  const next = rawNext && /^\/(?![/\\])[\w\-./]*$/.test(rawNext) && !rawNext.startsWith("/family") && !rawNext.startsWith("/api") ? rawNext : null;
 
   const submit = async () => {
     setErr(null);
@@ -29,7 +38,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         router.push(adult ? "/family" : "/setup");
       } else {
         const r = await api<{ profile: { onboarded: boolean; role: string } }>("/api/auth/login", { body: { email: f.email, password: f.password } });
-        router.push(r.profile.role !== "student" ? "/family" : r.profile.onboarded ? "/dashboard" : "/setup");
+        router.push(r.profile.role !== "student" ? "/family" : !r.profile.onboarded ? "/setup" : next ?? "/dashboard");
       }
     } catch (e) {
       setErr((e as Error).message);
@@ -50,23 +59,33 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     <form className="gp-stack" style={{ width: "100%", maxWidth: 420, gap: 18 }} onSubmit={(e) => (e.preventDefault(), submit())}>
       <h1 className="gp-big" style={{ fontSize: 44 }}>{signup ? (adult ? "Follow a student's progress" : "Make your study space") : "Welcome back"}</h1>
       {signup && (
-        <div className="au-role" role="radiogroup" aria-label="I am a">
-          {(["student", "parent", "teacher"] as const).map((r) => (
-            <button key={r} type="button" role="radio" aria-checked={role === r} className={role === r ? "on" : undefined} onClick={() => setRole(r)}>
-              {r === "student" ? "Student" : r === "parent" ? "Parent" : "Teacher"}
-            </button>
-          ))}
-        </div>
+        <RubberSegment
+          aria-label="I am a"
+          className="w-full"
+          size="md"
+          equalSlots
+          trackColor="var(--surface)"
+          thumbColor="var(--mint)"
+          textColor="var(--dim)"
+          activeTextColor="var(--ink)"
+          items={[
+            { value: "student", label: "Student" },
+            { value: "parent", label: "Parent" },
+            { value: "teacher", label: "Teacher" },
+          ]}
+          value={role}
+          onChange={(v) => setRole(v as "student" | "parent" | "teacher")}
+        />
       )}
       <p className="gp-dim">
         {!signup ? "Log in to see tonight's plan, or your students' progress."
           : adult ? "After signing up, enter the link code your child or student makes in their GrindPal settings. You'll see their progress, never their notes."
           : "Use a nickname, not your real name. Don't reuse a password from another site."}
       </p>
-      <ErrorNote>{err ?? (oauthFailed ? "Discord sign-in didn't work. Try again or use email." : null)}</ErrorNote>
+      <ErrorNote>{err ?? (oauthFailed ? "Discord sign-in didn't work. Try again or use email." : linkFailed ? "That link didn't work. It may have been used already or expired — request a new one." : null)}</ErrorNote>
       {!adult && <>
       <GoogleButton onError={setErr} />
-      <a href={`/auth/oauth?provider=discord&next=/dashboard`} className="gp-btn" style={{ minHeight: 52 }}>
+      <a href={`/auth/oauth?provider=discord&next=${encodeURIComponent(next ?? "/dashboard")}`} className="gp-btn" style={{ minHeight: 52 }}>
         <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18a19.9 19.9 0 0 0 6 3l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-3c.5-5.1-.8-9.6-3.6-13.6ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>
         Continue with Discord
       </a>
@@ -93,6 +112,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       <label className="gp-label">
         Password
         <input className="gp-input" type="password" required minLength={8} maxLength={72} autoComplete={signup ? "new-password" : "current-password"} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+        {!signup && <Link href="/forgot" style={{ fontSize: 14 }}>Forgot your password?</Link>}
       </label>
       <button className="gp-btn gp-primary" disabled={busy} style={{ minHeight: 54, fontSize: 16 }}>
         {busy ? "One moment…" : signup ? "Create account" : "Log in"}

@@ -35,3 +35,6 @@ body {
   background: var(--color-background);
   color: var(--color-body);
 }
+
+/* Wordmark: "Pal" in hot pink */
+.gp-logo-pal { color: #ff2d95; font-weight: inherit; }

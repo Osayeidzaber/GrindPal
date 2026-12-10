@@ -50,7 +50,7 @@ export async function loadGame(db: DB, profile: Profile) {
   const diaryDays = new Set((check(diaryR, "load diary") ?? []).map((d) => d.entry_date as string));
 
   const day = (ts: string) => isoDateInTz(new Date(ts), tz);
-  const hour = (ts: string) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", hour12: false }).format(new Date(ts)));
+  const hour = (ts: string) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", hour12: false }).format(new Date(ts))) % 24; // en-GB can render midnight as "24"
 
   // ── XP, level, coins ──
   const totalXp = xpEvents.reduce((s, e) => s + e.xp, 0);
@@ -104,7 +104,7 @@ export async function loadGame(db: DB, profile: Profile) {
       const score = (examDays !== null && examDays <= 14 ? (15 - examDays) * 5 : 0) + (100 - s.mastery) * 0.5 + overdueHere * 15 + behind * 30;
       const reasons = [
         examDays !== null && examDays <= 14 ? `${exam!.title} in ${examDays} ${(examDays) === 1 ? "day" : "days"}` : null,
-        overdueHere ? `${overdueHere} overdue task(s)` : null,
+        overdueHere ? `${overdueHere} overdue ${overdueHere === 1 ? "task" : "tasks"}` : null,
         behind > 0.3 ? `only ${s.minutesWeek} of ${s.weeklyTarget} min this week` : null,
         s.mastery < 50 ? `mastery ${s.mastery}%` : null,
       ].filter(Boolean) as string[];

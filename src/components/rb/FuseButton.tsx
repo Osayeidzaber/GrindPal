@@ -48,21 +48,21 @@ interface Latest {
 const LINE: Keyframe[] = [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }];
 const OUTLINE: Keyframe[] = [{ strokeDashoffset: 0 }, { strokeDashoffset: -1 }];
 const SIZES: Record<FuseSize, { height: number; font: number; icon: number; px: number }> = {
-  sm: { height: 36, font: 13, icon: 14, px: 16 },
-  md: { height: 44, font: 14, icon: 15, px: 20 },
-  lg: { height: 52, font: 15, icon: 17, px: 24 }
+  sm: { height: 38, font: 13, icon: 14, px: 16 },
+  md: { height: 46, font: 14, icon: 16, px: 20 },
+  lg: { height: 54, font: 15, icon: 17, px: 24 }
 };
 
 const FuseButton: React.FC<FuseButtonProps> = ({
-  label = 'Archive',
+  label = 'Remove',
   undoLabel = 'Undo',
-  doneLabel = 'Archived',
+  doneLabel = 'Done',
   icon,
-  color = '#f5f5f5',
-  background = '#27272a',
-  fuseColor = '#f5a524',
+  color = 'var(--ink, #15101b)',
+  background = 'var(--mint, #a6e3d3)',
+  fuseColor = '#5003c0',
   size = 'md',
-  radius = 22,
+  radius = 999,
   undoWindow = 4000,
   fuse = 'outline',
   fuseThickness = 1.5,
@@ -169,7 +169,6 @@ const FuseButton: React.FC<FuseButtonProps> = ({
       document.removeEventListener('visibilitychange', onVisibility);
       anim.current?.cancel();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -183,7 +182,6 @@ const FuseButton: React.FC<FuseButtonProps> = ({
     if (pauseOnHover) return;
     pause.current.hover = false;
     syncPlayState();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pauseOnHover]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLSpanElement>) => {
@@ -229,7 +227,7 @@ const FuseButton: React.FC<FuseButtonProps> = ({
     <span
       ref={rootRef}
       tabIndex={-1}
-      className={`group relative inline-grid h-[var(--fb-h)] grid-cols-[minmax(0,1fr)] isolate touch-manipulation select-none overflow-hidden rounded-[var(--fb-radius)] font-medium leading-none tracking-[0.01em] outline-none [font-family:inherit] [font-size:var(--fb-fs)] [background:var(--fb-bg)] [color:var(--fb-ink)] [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent] [transition:transform_160ms_var(--fb-ease-out)] data-[pressed]:[transform:scale(var(--fb-press))] motion-reduce:data-[pressed]:[transform:none] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-solid has-[:focus-visible]:outline-offset-[3px] has-[:focus-visible]:[outline-color:color-mix(in_srgb,var(--fb-ink)_60%,transparent)] data-[phase=idle]:has-[.fb-idle:disabled]:opacity-[0.55] contrast-more:[box-shadow:inset_0_0_0_1px_color-mix(in_srgb,var(--fb-ink)_40%,transparent)]${className ? ` ${className}` : ''}`}
+      className={`group relative inline-grid h-[var(--fb-h)] grid-cols-[minmax(0,1fr)] isolate touch-manipulation select-none overflow-hidden rounded-[var(--fb-radius)] font-semibold leading-none tracking-[0.01em] outline-none [font-family:inherit] [font-size:var(--fb-fs)] [background:var(--fb-bg)] [color:var(--fb-ink)] [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent] [transition:transform_160ms_var(--fb-ease-out)] data-[pressed]:[transform:scale(var(--fb-press))] motion-reduce:data-[pressed]:[transform:none] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-solid has-[:focus-visible]:outline-offset-[2px] has-[:focus-visible]:[outline-color:var(--mint,#a6e3d3)] data-[phase=idle]:has-[.fb-idle:disabled]:opacity-[0.55] contrast-more:[box-shadow:inset_0_0_0_1px_color-mix(in_srgb,var(--fb-ink)_40%,transparent)]${className ? ` ${className}` : ''}`}
       data-phase={phase}
       data-fuse={fuse}
       data-instant={instant ? '' : undefined}

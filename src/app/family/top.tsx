@@ -1,21 +1,19 @@
 "use client";
-import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { BrandLogo } from "@/components/gp/brand";
+import { clearPrefs } from "@/components/gp/prefs";
 import { api } from "@/lib/client";
 
 export function FamilyTop() {
   const router = useRouter();
   const logout = async () => {
     await api("/api/auth/logout", { method: "POST" }).catch(() => {});
+    clearPrefs();
     router.push("/login");
   };
   return (
     <header className="gp-top fm-top">
-      <Link href="/family" className="gp-logo">
-        <Image src="/pal/png/icon-256.png" alt="" width={32} height={32} style={{ borderRadius: 10 }} />
-        grindpal
-      </Link>
+      <BrandLogo href="/family" />
       <span className="fm-tag">Parent &amp; teacher</span>
       <button type="button" className="gp-btn fm-out" onClick={logout}>Log out</button>
     </header>

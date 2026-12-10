@@ -1,19 +1,18 @@
 import "./(app)/app.css";
 import "./landing.css";
-import Image from "next/image";
 import Link from "next/link";
+import { BrandLogo } from "@/components/gp/brand";
 import { Pal } from "@/components/gp/pal";
-import { DiaryPage, Plan } from "@/components/gp/demo";
-import { Appear, SpecularCta, StageHeat } from "@/components/gp/landing-fx";
+import { Plan } from "@/components/gp/demo";
+import { HeroStage } from "@/components/gp/hero-stage";
+import { Appear, SpecularCta } from "@/components/gp/landing-fx";
+import { FlashDemo, LiveTimer, VibeDemo, WeekDemo, WhatIfDemo } from "@/components/gp/landing-demos";
 
 export default function Landing() {
   return (
     <div className="gp lp">
       <header className="gp-top">
-        <Link href="/" className="gp-logo">
-          <Image src="/pal/png/icon-256.png" alt="" width={36} height={36} style={{ borderRadius: 11 }} />
-          grindpal
-        </Link>
+        <BrandLogo href="/" />
         <nav className="lp-nav">
           <Link href="/login" className="gp-btn">Log in</Link>
           <Link href="/signup" className="gp-btn gp-primary lp-nav-cta">Scan my diary</Link>
@@ -34,19 +33,13 @@ export default function Landing() {
             <p className="lp-sub">Free, for students only. Make an account, then snap your first page.</p>
             <p className="lp-chip"><span aria-hidden>✓</span> Photos are deleted as soon as they&apos;re read</p>
           </div>
-          <div className="lp-stage" aria-label="A diary page becoming tonight's plan" role="img">
-            <StageHeat />
-            <DiaryPage />
-            <span className="lp-arrow" aria-hidden>→</span>
-            <Plan />
-            <div className="lp-pal"><Pal state="grind" size={88} /></div>
-          </div>
+          <HeroStage />
         </section>
 
         <section className="lp-section">
           <h2 className="lp-h2">From bag to bed.</h2>
           <ol className="lp-evening">
-            <li className="lp-show">
+            <li id="diary-scan" className="lp-show">
               <Appear className="lp-show-grid">
               <div className="lp-show-text">
                 <span className="lp-time">4:30 · Get home</span>
@@ -56,7 +49,7 @@ export default function Landing() {
               <div className="lp-show-art"><Plan title="Check what Pal read" confirm /></div>
               </Appear>
             </li>
-            <li className="lp-show lp-show-flip">
+            <li id="timetable" className="lp-show lp-show-flip">
               <Appear className="lp-show-grid">
               <div className="lp-show-text">
                 <span className="lp-time">Once · Set up</span>
@@ -73,24 +66,19 @@ export default function Landing() {
               </div>
               </Appear>
             </li>
-            <li className="lp-show">
+            <li id="focus-timer" className="lp-show">
               <Appear className="lp-show-grid">
               <div className="lp-show-text">
                 <span className="lp-time">7:00 · Work through tonight</span>
                 <h3>A focus timer that keeps counting</h3>
-                <p className="gp-dim">Tick tasks off and run 25-minute sessions per subject. Close the tab and your time is still counted.</p>
+                <p className="gp-dim">Tick tasks off and run 25-minute sessions per subject. Close the tab and your time is still counted. Hit Start to try it.</p>
               </div>
               <div className="lp-show-art">
-                <div className="lp-timer">
-                  <span className="gp-dim">Maths · ex 4B</span>
-                  <b>18:42</b>
-                  <span className="lp-bar"><i style={{ width: "25%" }} /></span>
-                  <span className="gp-dim">1h 05m on Maths this week</span>
-                </div>
+                <LiveTimer />
               </div>
               </Appear>
             </li>
-            <li className="lp-show lp-show-flip">
+            <li id="practice" className="lp-show lp-show-flip">
               <Appear className="lp-show-grid">
               <div className="lp-show-text">
                 <span className="lp-time">Before exams</span>
@@ -98,15 +86,33 @@ export default function Landing() {
                 <p className="gp-dim">Timed tests with explanations, and flashcards that come back right before you&apos;d forget. Compare study time with friends, never your notes or grades.</p>
               </div>
               <div className="lp-show-art">
-                <div className="lp-card-q">
-                  <span className="gp-dim">Chem · ch 5 · 3 of 10</span>
-                  <b>What is the charge on a chloride ion?</b>
-                  <span className="lp-ans">1−</span>
-                </div>
+                <FlashDemo />
               </div>
               </Appear>
             </li>
           </ol>
+        </section>
+
+        <section className="lp-section" id="pal">
+          <h2 className="lp-h2">Pal says it how you would.</h2>
+          <p className="lp-lede">Pick a vibe and a situation. Same facts, different mouth. Pal&apos;s lines come from rules, not AI, so they&apos;re instant and never make things up.</p>
+          <Appear><VibeDemo /></Appear>
+        </section>
+
+        <section className="lp-section" id="crunch">
+          <h2 className="lp-h2">See the crunch before it hits.</h2>
+          <p className="lp-lede">Two real tools from inside the app. Try them: nothing here is saved.</p>
+          <Appear className="lp-bento">
+            <div className="gp-tile lp-bento-tile">
+              <h3>Smooth my week</h3>
+              <WeekDemo />
+            </div>
+            <div className="gp-tile lp-bento-tile">
+              <h3>What if my next mark is…</h3>
+              <p className="gp-dim">Drag it. Your grade, the trend and the gap to your target update live.</p>
+              <WhatIfDemo />
+            </div>
+          </Appear>
         </section>
 
         <section className="lp-cta">
@@ -115,7 +121,60 @@ export default function Landing() {
           <Link href="/signup" className="gp-btn gp-primary lp-btn-lg">Scan my diary</Link>
         </section>
       </main>
-      <footer className="gp-top gp-note lp-foot">GrindPal · made for the GlenTech hackathon</footer>
+      <footer className="lp-footer">
+        <div className="lp-footer-inner">
+          <div className="lp-footer-grid">
+            <div className="lp-footer-brand">
+              <BrandLogo href="/" />
+              <p className="gp-dim">
+                Snap your school diary, get tonight&apos;s plan, and stay on top of homework and exams without turning study into a chore.
+              </p>
+            </div>
+
+            <nav className="lp-footer-col" aria-label="How GrindPal works">
+              <h2 className="lp-footer-head">How it works</h2>
+              <ul>
+                <li><a href="#diary-scan">Diary scan &amp; review</a></li>
+                <li><a href="#timetable">Timetable due dates</a></li>
+                <li><a href="#focus-timer">Server-timed focus</a></li>
+                <li><a href="#practice">Practice tests &amp; flashcards</a></li>
+                <li><a href="#pal">Pal&apos;s vibes</a></li>
+                <li><a href="#crunch">Week crunch &amp; what-if</a></li>
+              </ul>
+            </nav>
+
+            <nav className="lp-footer-col" aria-label="Accounts">
+              <h2 className="lp-footer-head">Accounts</h2>
+              <ul>
+                <li><Link href="/signup">Student sign up</Link></li>
+                <li><Link href="/signup?role=parent">Parent portal</Link></li>
+                <li><Link href="/signup?role=teacher">Teacher portal</Link></li>
+                <li><Link href="/login">Log in</Link></li>
+              </ul>
+            </nav>
+
+            <div className="lp-footer-col">
+              <h2 className="lp-footer-head">Privacy &amp; safety</h2>
+              <ul className="lp-footer-facts">
+                <li>Photos deleted right after scan</li>
+                <li>Nicknames only, no real names</li>
+                <li>AI drafts checked before saving</li>
+                <li>One-time parent &amp; teacher codes</li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="lp-footer-bottom">
+            <span>
+              &copy; 2026 <b className="gp-foot-brand">Grind<span className="gp-logo-pal">Pal</span></b> · Built for the GlenTech &ldquo;Your Smart Study Space&rdquo; hackathon
+            </span>
+            <div className="lp-footer-links">
+              <Link href="/login">Log in</Link>
+              <Link href="/signup">Get started</Link>
+            </div>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

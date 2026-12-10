@@ -12,7 +12,7 @@ function required(name: string): string {
 export const dbUrl = () => required("SUPABASE_URL");
 export const dbKey = () => required("SUPABASE_PUBLISHABLE_KEY");
 /** Used to hash IPs/emails for rate limiting, so raw values are never stored. */
-export const hashSalt = () => process.env.HASH_SALT ?? "grindpal-dev-salt";
+export const hashSalt = () => required("HASH_SALT");
 
 /**
  * AI providers. All speak the OpenAI chat-completions format, so adding one is one line here.

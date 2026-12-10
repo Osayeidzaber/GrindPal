@@ -55,10 +55,10 @@ const WIPES: Record<string, string> = {
 const AnimatedContent = ({
   children,
   container,
-  distance = 100,
+  distance = 28,
   direction = 'vertical',
   reverse = false,
-  duration = 0.8,
+  duration = 0.55,
   ease = 'power3.out',
   initialOpacity = 0,
   animateOpacity = true,
@@ -67,7 +67,7 @@ const AnimatedContent = ({
   rotate = 0,
   tilt = 0,
   wipe = 'none',
-  threshold = 0.1,
+  threshold = 0.12,
   delay = 0,
   stagger = 0,
   staggerFrom = 'start',
@@ -95,7 +95,9 @@ const AnimatedContent = ({
     let scroller: Element | string | null = container || document.getElementById('snap-main-container') || null;
     if (typeof scroller === 'string') scroller = document.querySelector(scroller);
 
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduce =
+      (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false) ||
+      document.documentElement.classList.contains('gp-reduce');
 
     const ctx = gsap.context(() => {
       const targets: Element[] = stagger > 0 && el.children.length ? Array.from(el.children) : [el];

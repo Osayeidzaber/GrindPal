@@ -35,11 +35,14 @@
 .gp *:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
 .gp h1, .gp h2, .gp h3 { margin: 0; text-wrap: balance; letter-spacing: -0.02em; }
 .gp p { margin: 0; text-wrap: pretty; }
-.gp a:not(.gp-btn) { color: var(--mint); }
+.gp a:not(.gp-btn, .gp-logo) { color: var(--mint); }
 
 /* Layout */
 .gp-top { max-width: 1240px; margin: 0 auto; padding: 18px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-.gp-logo { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-family: var(--font-nunito), var(--font-geist-sans); font-weight: 900; font-size: 22px; }
+.gp-logo { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-family: var(--font-nunito), var(--font-geist-sans), sans-serif; font-weight: 900; font-size: 22px; letter-spacing: -0.02em; line-height: 1; }
+.gp-logo > span { display: inline-flex; align-items: baseline; white-space: nowrap; }
+.gp-logo-img { flex: none; object-fit: contain; }
+.gp-logo-pal { color: #ff2d95; font-weight: inherit; }
 .gp-logo i { width: 36px; height: 36px; border-radius: 11px; background: var(--mint); display: grid; place-items: center; }
 .gp-nav { position: relative; margin: 0 auto; display: flex; padding: 5px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); overflow-x: auto; max-width: 100%; scrollbar-width: none; }
 .gp-nav a { position: relative; z-index: 1; height: 42px; padding: 0 16px; border-radius: 999px; display: flex; align-items: center; gap: 8px; color: var(--dim); text-decoration: none; font-weight: 600; font-size: 14px; white-space: nowrap; transition: color .2s; }
@@ -179,7 +182,14 @@ html.gp-reduce .gp *, html.gp-reduce .gp *::before { animation: none !important;
 .gp-buddy-scrim.on { opacity: 1; pointer-events: auto; }
 
 /* Accessibility settings (profile: large_text, high_contrast, reduce_motion) */
-html.gp-large .gp { zoom: 1.15; }
+html.gp-large .gp { zoom: 1.15; min-height: calc(100dvh / 1.15); }
+/* Mid-width laptops: nine nav items + Ask Pal + Settings overflow, so the pill nav wrapped to a second row. Keep one row, tighten, let the nav scroll. */
+@media (min-width: 721px) and (max-width: 1180px) {
+  .gp-top:has(.gp-nav) { flex-wrap: nowrap; gap: 10px; }
+  .gp-top:has(.gp-nav) .gp-logo > span { display: none; }
+  .gp-top .gp-nav { min-width: 0; flex: 0 1 auto; }
+  .gp-nav a { padding: 0 10px; font-size: 13px; }
+}
 html.gp-contrast .gp { --bg: oklch(0.08 0 0); --surface: oklch(0.12 0 0); --raised: oklch(0.2 0 0); --line: oklch(0.75 0 0); --text: oklch(1 0 0); --dim: oklch(0.9 0 0); }
 html.gp-contrast .gp .gp-tile, html.gp-contrast .gp .gp-input, html.gp-contrast .gp .gp-btn { border-width: 2px; }
 
@@ -280,13 +290,13 @@ html.gp-contrast .gp .gp-tile, html.gp-contrast .gp .gp-input, html.gp-contrast 
 
 /* Undo toast (animated undo) */
 .gp-toast { position: fixed; left: 50%; bottom: 28px; z-index: 300; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 18px; border-radius: 999px; background: var(--text); color: var(--ink); font-weight: 600; font-size: 14px; box-shadow: var(--shadow); animation: gp-toast .28s var(--ease) both; }
-.gp-toast button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--ink); color: var(--text); font: 600 14px inherit; cursor: pointer; }
+.gp-toast button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--ink); color: var(--text); font: 600 14px var(--font-geist-sans), sans-serif; cursor: pointer; }
 @keyframes gp-toast { from { opacity: 0; transform: translate(-50%, 12px) scale(.96); } }
 
 /* Phone shell v2: floating pill tab bar that shrinks on scroll, title collapses into the top bar */
 .gp-top-title { display: none; }
 @media (max-width: 720px) {
-  .gp-top { position: sticky; top: 0; z-index: 120; background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: blur(16px); border-bottom: 1px solid transparent; transition: border-color .2s; }
+  .gp-top { position: sticky; top: 0; z-index: 120; background: var(--bg); border-bottom: 1px solid transparent; transition: border-color .2s; }
   html[data-scrolled] .gp-top { border-bottom-color: var(--line); }
   .gp-top-title { display: block; position: absolute; left: 50%; transform: translate(-50%, 6px); opacity: 0; font-weight: 650; font-size: 16px; pointer-events: none; transition: opacity .2s, transform .25s var(--ease); }
   html[data-scrolled] .gp-top-title { opacity: 1; transform: translate(-50%, 0); }
@@ -363,7 +373,7 @@ html.gp-contrast .gp .gp-tile, html.gp-contrast .gp .gp-input, html.gp-contrast 
 @media (hover: hover) { .gp-subtime-row:hover .gp-sub { color: var(--mint); } }
 .gp-subtime { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; padding-top: 6px; animation: gp-up .2s var(--ease) both; }
 .gp-stepper { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid var(--line); }
-.gp-stepper button { width: 38px; height: 38px; border: 0; border-radius: 999px; background: oklch(1 0 0 / .06); color: var(--text); font: 600 20px/1 inherit; cursor: pointer; }
+.gp-stepper button { width: 38px; height: 38px; border: 0; border-radius: 999px; background: oklch(1 0 0 / .06); color: var(--text); font: 600 20px/1 var(--font-geist-sans), sans-serif; cursor: pointer; }
 .gp-stepper button:active { transform: scale(.92); }
 .gp-stepper output { min-width: 72px; text-align: center; font-weight: 650; font-variant-numeric: tabular-nums; }
 

@@ -120,7 +120,7 @@ export default function Home() {
                 </div>
                 <p className="gp-dim" style={{ marginTop: 8 }}>About {fmtMin(minutesLeft)}. Start with 10 minutes on the first one.</p>
               </div>
-              <StarBorder as={Link} href="/tonight" transitionTypes={["gp-fwd"]} backgroundColor="#a6e3d3" textColor="#15101b" borderColor="#a6e3d3" color="#ffffff" trailColor="#5003C0" theme="light" radius={999} style={{ minHeight: 54, fontSize: 16, fontWeight: 600, width: "100%", textDecoration: "none" }}>
+              <StarBorder as={Link} href="/tonight" transitionTypes={["gp-fwd"]} theme="light" trailColor="#5003C0" style={{ minHeight: 54, fontSize: 16, width: "100%", textDecoration: "none" }}>
                 <span style={{ color: "var(--ink)" }}>Start tonight</span>
               </StarBorder>
             </>
@@ -132,9 +132,9 @@ export default function Home() {
                   {items.length ? "Nice. Anything new from school today?" : "Add what was set at school and we'll plan your evening."}
                 </p>
               </div>
-              <Link href="/diary" transitionTypes={["gp-fwd"]} className="gp-btn gp-primary" style={{ minHeight: 54, fontSize: 16 }}>
-                Add today&apos;s diary
-              </Link>
+              <StarBorder as={Link} href="/diary" transitionTypes={["gp-fwd"]} theme="light" trailColor="#5003C0" style={{ minHeight: 54, fontSize: 16, width: "100%", textDecoration: "none" }}>
+                <span style={{ color: "var(--ink)" }}>Add today&apos;s diary</span>
+              </StarBorder>
             </>
           )}
         </section>
@@ -166,7 +166,7 @@ export default function Home() {
                   <label key={(i.taskId ?? i.examId) + i.title} style={{ opacity: isDone ? 0.55 : 1, transition: "opacity .3s", cursor: i.taskId ? "pointer" : undefined }}>
                     {i.taskId ? (
                       <span style={{ position: "relative", display: "grid", placeItems: "center", width: 30, height: 30, flex: "none" }}>
-                        <StatusMark status={isDone ? "done" : "pending"} size={28} color="#8b8a95" doneColor="#a6e3d3" />
+                        <StatusMark status={isDone ? "done" : "pending"} size={26} />
                         <input type="checkbox" checked={isDone} disabled={isDone} onChange={(e) => tick(i, e.currentTarget.parentElement)} aria-label={`Done: ${i.title}`} style={{ position: "absolute", inset: 0, margin: 0, opacity: 0, cursor: "pointer" }} />
                       </span>
                     ) : (

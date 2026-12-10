@@ -6,6 +6,9 @@ import { api, fmtMin, useApi } from "@/lib/client";
 import { addDaysIso, pickToMove } from "@/lib/tonight";
 import { ErrorNote, Ring, Rows } from "@/components/gp/ui";
 import { useSpark } from "@/components/gp/motion";
+import LatticeLoader from "@/components/rb/LatticeLoader";
+import StarBorder from "@/components/rb/StarBorder";
+import StatusMark from "@/components/rb/StatusMark";
 
 type Subj = { id: string | null; name: string; color: string } | null;
 type Item = { kind: "task" | "revision"; taskId?: string; examId?: string; title: string; subject: Subj; minutes: number; dueDate?: string | null; reason: string };
@@ -81,8 +84,9 @@ export default function TonightMode() {
                   One at a time. Start with just 10 minutes; you can stop after that if you want.
                 </p>
                 <ol className="gp-stack" style={{ margin: 0, padding: 0, listStyle: "none", gap: 8 }}>
-                  {items.map((x) => (
+                  {items.map((x, idx) => (
                     <li key={(x.taskId ?? x.examId) + x.title} className="gp-row" style={{ minHeight: 48 }}>
+                      <StatusMark status={idx < i ? "done" : idx === i ? "running" : "pending"} progress={idx === i ? 0.25 : undefined} size={20} color="var(--mint)" />
                       <span style={{ flex: 1 }}>{x.title}</span>
                       <span className="gp-dim" style={{ fontSize: 13 }}>{x.minutes} min</span>
                     </li>
@@ -94,9 +98,9 @@ export default function TonightMode() {
                   </p>
                 )}
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                  <button type="button" className="gp-btn gp-primary" style={{ minHeight: 54, padding: "0 26px" }} onClick={() => setStep("run")}>
+                  <StarBorder theme="light" trailColor="#5003C0" style={{ minHeight: 54, padding: "0 28px", fontSize: 16 }} onClick={() => setStep("run")}>
                     Start
-                  </button>
+                  </StarBorder>
                   <button type="button" className="gp-btn" onClick={lighten}>
                     Too much tonight?
                   </button>
@@ -345,13 +349,17 @@ function Recall({ item, date, onNext }: { item: Item; date: string; onNext: () =
       </label>
 
       {!quiz ? (
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
           <button type="button" className="gp-btn gp-primary" disabled={busy} onClick={save}>
             {text.trim() ? "Save and continue" : "Skip and continue"}
           </button>
-          <button type="button" className="gp-btn" disabled={busy || !item.subject?.id} onClick={startQuiz}>
-            {busy ? "Writing questions…" : "Quick 3-question check (AI)"}
-          </button>
+          {busy ? (
+            <LatticeLoader label="Writing 3 questions…" pattern="dots" fontSize={13.5} />
+          ) : (
+            <button type="button" className="gp-btn" disabled={!item.subject?.id} onClick={startQuiz}>
+              Quick 3-question check (AI)
+            </button>
+          )}
         </div>
       ) : (
         <div className="gp-stack">

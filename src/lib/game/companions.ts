@@ -37,9 +37,9 @@ const LINES: Lines = {
     brainrot: ["{subject} is lowkey getting ignored. Lock in for 25.", "Time to lock in on {subject}. No cap, just 25 minutes."],
   },
   worried: {
-    formal: ["You have {n} overdue item(s). Let's clear the smallest one first.", "{n} task(s) are overdue. One at a time is enough."],
-    fun: ["Uh oh, {n} quest(s) went overdue. Let's rescue the easiest one!", "{n} overdue. Don't panic: smallest first."],
-    brainrot: ["{n} overdue tasks are giving villain arc. Let's fix the plot.", "Bro has {n} overdue quests. Small one first, we're not cooked yet."],
+    formal: ["You have {n} overdue {items}. Let's clear the smallest one first.", "You have {n} overdue {tasks}. One at a time is enough."],
+    fun: ["Uh oh, {n} {quests} {are} overdue. Let's rescue the easiest one!", "{n} overdue. Don't panic: smallest first."],
+    brainrot: ["{n} overdue {tasks} {are} giving villain arc. Let's fix the plot.", "Bro has {n} overdue {quests}. Small one first, we're not cooked yet."],
   },
   sleepy: {
     formal: ["No study logged today yet. Even 10 minutes counts.", "Quiet day so far. A short session keeps your streak."],
@@ -82,7 +82,15 @@ export function companionSay(opts: {
     : opts.minutesToday === 0 && opts.focusSubject ? "focused"
     : opts.minutesToday === 0 ? "sleepy"
     : "welcome";
-  const vars = { name: opts.nickname, n: mood === "worried" ? opts.overdue : opts.streak, subject: opts.focusSubject ?? "your weakest subject" };
+  const vars = {
+    name: opts.nickname,
+    n: mood === "worried" ? opts.overdue : opts.streak,
+    subject: opts.focusSubject ?? "your weakest subject",
+    items: opts.overdue === 1 ? "item" : "items",
+    tasks: opts.overdue === 1 ? "task" : "tasks",
+    quests: opts.overdue === 1 ? "quest" : "quests",
+    are: opts.overdue === 1 ? "is" : "are",
+  };
   return { mood, line: fill(pick(LINES[mood][opts.vibe], opts.date + mood), vars) };
 }
 

@@ -29,18 +29,29 @@ export function useSlidingPill(selector: string, deps: unknown[]) {
 }
 
 /** Segmented control: React Bits RubberSegment (stretchy, draggable thumb) themed to GrindPal. */
-export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+  size = "md",
+  className,
+}: {
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (v: T) => void;
+  label: string;
+  size?: "sm" | "md" | "lg";
+  className?: string;
+}) {
   return (
     <RubberSegment
       aria-label={label}
+      size={size}
+      className={className}
       items={options.map((o) => ({ value: o.value, label: o.label }))}
       value={value}
       onChange={(v) => startTransition(() => onChange(v as T))}
-      trackColor="var(--raised)"
-      thumbColor="#fff"
-      textColor="var(--dim)"
-      activeTextColor="var(--ink)"
-      radius={999}
       draggable
     />
   );

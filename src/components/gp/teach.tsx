@@ -6,6 +6,9 @@ import { api, useApi } from "@/lib/client";
 import { Pal, type PalState } from "./pal";
 import { Select } from "./select";
 import { ErrorNote, Ring } from "./ui";
+import LatticeLoader from "@/components/rb/LatticeLoader";
+import SpringCheck from "@/components/rb/SpringCheck";
+import StatusMark from "@/components/rb/StatusMark";
 
 type Topic = { id: string; title: string; status: "not_started" | "in_progress" | "covered" };
 type Subjects = { subjects: { id: string; name: string; color: string; topics: Topic[] }[] };
@@ -124,9 +127,13 @@ export function TeachPal() {
         </label>
         <div className="tp-foot">
           <span className="gp-note">{words} words{words > 0 && words < 40 ? " · aim for 40+" : ""}</span>
-          <button type="button" className="gp-btn gp-primary" disabled={busy || topic.trim().length < 2 || text.trim().length < 40} onClick={() => submit("rules")}>
-            {busy ? "Pal is reading…" : fb ? "Mark it again" : "Teach Pal"}
-          </button>
+          {busy ? (
+            <LatticeLoader label="Pal is reading…" pattern="spiral" fontSize={13.5} />
+          ) : (
+            <button type="button" className="gp-btn gp-primary" disabled={topic.trim().length < 2 || text.trim().length < 40} onClick={() => submit("rules")}>
+              {fb ? "Mark it again" : "Teach Pal"}
+            </button>
+          )}
         </div>
         <ErrorNote>{err}</ErrorNote>
       </section>
@@ -149,7 +156,12 @@ export function TeachPal() {
 
             {fb.checklist.length > 0 && (
               <ul className="tp-check" aria-label="A good explanation">
-                {fb.checklist.map((c) => <li key={c.label} data-ok={c.ok || undefined}>{c.ok ? "✓" : "○"} {c.label}</li>)}
+                {fb.checklist.map((c) => (
+                  <li key={c.label} data-ok={c.ok || undefined} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <StatusMark status={c.ok ? "done" : "pending"} size={16} />
+                    {c.label}
+                  </li>
+                ))}
               </ul>
             )}
 
@@ -175,12 +187,17 @@ export function TeachPal() {
                 <p className="gp-note">Untick any you don&apos;t want. Kept cards come back in Flashcards right before you&apos;d forget them.</p>
                 <ul className="tp-cards">
                   {fb.cards.map((c, i) => (
-                    <li key={i}>
-                      <label>
-                        <input type="checkbox" className="gp-check" checked={keep.has(i)} disabled={saved}
-                          onChange={(e) => setKeep((k) => { const n = new Set(k); if (e.target.checked) n.add(i); else n.delete(i); return n; })} />
-                        <span><b>{c.front}</b><small className="gp-dim">{c.back}</small></span>
-                      </label>
+                    <li key={i} style={{ padding: "8px 12px", borderRadius: 12, background: "var(--raised)" }}>
+                      <SpringCheck
+                        className="w-full"
+                        checked={keep.has(i)}
+                        disabled={saved}
+                        strike="none"
+                        doneOpacity={1}
+                        ariaLabel={`Keep flashcard: ${c.front}`}
+                        onChange={(checked) => setKeep((k) => { const n = new Set(k); if (checked) n.add(i); else n.delete(i); return n; })}
+                        label={<span style={{ display: "flex", flexDirection: "column", gap: 3 }}><b>{c.front}</b><small className="gp-dim">{c.back}</small></span>}
+                      />
                     </li>
                   ))}
                 </ul>

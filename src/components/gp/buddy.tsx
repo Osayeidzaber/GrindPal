@@ -2,6 +2,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
+import LatticeLoader from "@/components/rb/LatticeLoader";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -83,7 +84,11 @@ export function Buddy() {
           {msgs.map((m, i) => (
             <p key={i} className={`gp-msg ${m.role === "user" ? "me" : ""}`}>{m.content}</p>
           ))}
-          {busy && <p className="gp-msg gp-typing" aria-label="Pal is thinking"><span /><span /><span /></p>}
+          {busy && (
+            <div className="gp-msg" role="status" aria-label="Pal is thinking">
+              <LatticeLoader label="Pal is thinking…" pattern="dots" showTimer={false} fontSize={13.5} cellSize={5} />
+            </div>
+          )}
           <div ref={end} />
         </div>
         <form className="gp-buddy-compose" onSubmit={(e) => (e.preventDefault(), send())}>

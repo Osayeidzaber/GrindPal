@@ -11,10 +11,8 @@ export const POST = route(async (request: Request) => {
   await rateLimit(db, `login-email:${hashed(body.email)}`, 8, 900);
 
   const { data, error } = await db.auth.signInWithPassword({ email: body.email, password: body.password });
-  if (error || !data.user) {
-    if (error?.code === "email_not_confirmed") throw new HttpError(403, "Please confirm your email first.");
-    throw new HttpError(401, "Email or password is wrong.");
-  }
+  // One uniform failure: "email_not_confirmed" would let outsiders test which addresses have accounts.
+  if (error || !data.user) throw new HttpError(401, "Email or password is wrong. If the address is new, check your inbox for a confirmation link.");
   const profile = await getProfile(db, data.user.id);
   return Response.json({ ok: true, profile });
 });

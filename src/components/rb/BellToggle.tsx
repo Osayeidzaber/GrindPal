@@ -49,9 +49,9 @@ const SPRING_UI = { type: 'spring' as const, duration: 0.3, bounce: 0 };
 const SEG_EASE = 'cubic-bezier(0.77, 0, 0.175, 1)';
 const WARP = 0.6;
 const SIZES: Record<string, [number, number, number, number, number]> = {
-  sm: [36, 12.5, 14, 15, 8],
-  md: [44, 13.5, 16, 19, 9],
-  lg: [52, 15, 18, 23, 10]
+  sm: [38, 13, 15, 16, 8],
+  md: [46, 14, 17, 20, 9],
+  lg: [54, 15, 19, 24, 10]
 };
 const WOBBLE = { amplitude: 0.4, passes: 3, duration: 420 };
 const BELL_BODY = 'M6 16.5V10a6 6 0 0 1 12 0v6.5l1.6 2.3H4.4L6 16.5z';
@@ -74,16 +74,16 @@ const liveAngle = (el: Element) => {
 };
 
 const BellToggle: React.FC<BellToggleProps> = ({
-  offLabel = 'Notify me',
-  onLabel = "You'll be notified",
+  offLabel = 'Remind me',
+  onLabel = 'Reminder on',
   icon,
   label,
-  color = '#f5f5f5',
-  background = '#27272a',
-  onColor = '#18181b',
-  onBackground = '#f5f5f5',
+  color = 'var(--text, #f5f4f8)',
+  background = 'var(--raised, #2a2930)',
+  onColor = 'var(--ink, #15101b)',
+  onBackground = 'var(--mint, #a6e3d3)',
   size = 'md',
-  radius = 22,
+  radius = 999,
   ringAmplitude = 17,
   ringPasses = 5,
   ringDecay = 1,
@@ -93,8 +93,8 @@ const BellToggle: React.FC<BellToggleProps> = ({
   revealBounce = 0,
   count = 0,
   badge = true,
-  badgeColor = '#ef4444',
-  badgeTextColor = '#ffffff',
+  badgeColor = 'var(--pink, #e85da8)',
+  badgeTextColor = 'var(--ink, #15101b)',
   waves = true,
   clapper = false,
   pressed,
@@ -232,7 +232,7 @@ const BellToggle: React.FC<BellToggleProps> = ({
     >
       <button
         type="button"
-        className="m-0 inline-flex cursor-pointer touch-manipulation items-center border-0 leading-none font-medium tracking-[0.01em] whitespace-nowrap outline-none [-webkit-tap-highlight-color:transparent] [font-family:inherit] [grid-area:1/1] [gap:var(--bt-gap)] [height:var(--bt-h)] [padding:0_var(--bt-px)] [border-radius:var(--bt-radius)] [background:var(--bt-bg)] [color:var(--bt-color)] [font-size:var(--bt-fs)] [clip-path:inset(0_var(--bt-clip)_0_0_round_var(--bt-radius))] [transition:background-color_var(--bt-fade)_ease,color_var(--bt-fade)_ease] disabled:cursor-default group-data-[on=true]:[background:var(--bt-on-bg)] group-data-[on=true]:[color:var(--bt-on-color)] [@media(hover:hover)_and_(pointer:fine)]:enabled:hover:[background:color-mix(in_srgb,var(--bt-color)_6%,var(--bt-bg))] [@media(hover:hover)_and_(pointer:fine)]:group-data-[on=true]:enabled:hover:[background:color-mix(in_srgb,var(--bt-on-color)_6%,var(--bt-on-bg))]"
+        className="m-0 inline-flex cursor-pointer touch-manipulation items-center border-0 leading-none font-semibold tracking-[0.01em] whitespace-nowrap outline-none [-webkit-tap-highlight-color:transparent] [font-family:inherit] [grid-area:1/1] [gap:var(--bt-gap)] [height:var(--bt-h)] [padding:0_var(--bt-px)] [border-radius:var(--bt-radius)] [background:var(--bt-bg)] [color:var(--bt-color)] [font-size:var(--bt-fs)] [clip-path:inset(0_var(--bt-clip)_0_0_round_var(--bt-radius))] [transition:background-color_var(--bt-fade)_ease,color_var(--bt-fade)_ease] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--mint,#a6e3d3)] disabled:cursor-default group-data-[on=true]:[background:var(--bt-on-bg)] group-data-[on=true]:[color:var(--bt-on-color)] [@media(hover:hover)_and_(pointer:fine)]:enabled:hover:[background:color-mix(in_srgb,var(--bt-color)_6%,var(--bt-bg))] [@media(hover:hover)_and_(pointer:fine)]:group-data-[on=true]:enabled:hover:[background:color-mix(in_srgb,var(--bt-on-color)_6%,var(--bt-on-bg))]"
         aria-pressed={on}
         aria-label={label ?? offLabel}
         disabled={disabled}

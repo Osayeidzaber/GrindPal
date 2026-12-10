@@ -5,6 +5,7 @@ import { useState } from "react";
 import { api } from "@/lib/client";
 import { ErrorNote, PageHead } from "@/components/gp/ui";
 import LatticeLoader from "@/components/rb/LatticeLoader";
+import SpringCheck from "@/components/rb/SpringCheck";
 
 type DraftTask = { title: string; subject_id: string | null; subject: string | null; type: string; due_date: string | null; planned_for: string | null; est_minutes: number; status: string; source: string; reason: string };
 type DraftExam = { title: string; subject_id: string | null; subject: string | null; exam_date: string; reason: string };
@@ -133,13 +134,22 @@ export default function Diary() {
           ) : (
             <div className="gp-list">
               {rows.map((r, i) => (
-                <div key={i} style={{ alignItems: "flex-start", paddingTop: 14, paddingBottom: 14, opacity: keep[i] ? 1 : 0.5, transition: "opacity .2s" }}>
-                  <input type="checkbox" className="gp-check" checked={keep[i] ?? false} onChange={(e) => setKeep(keep.map((k, j) => (j === i ? e.target.checked : k)))} aria-label={`Add ${r.title}`} />
-                  <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>
-                    <b>{r.title}</b>
-                    <span className="gp-sub">{[r.exam ? "Exam" : null, r.subject, r.reason].filter(Boolean).join(" · ")}</span>
-                    <input type="date" className="gp-input" aria-label={r.exam ? "Exam date" : "Due date"} style={{ minHeight: 40, alignSelf: "flex-start" }} value={r.date} onChange={(e) => edit(i, e.target.value)} />
-                  </span>
+                <div key={i} style={{ flexDirection: "column", alignItems: "stretch", gap: 8, paddingTop: 14, paddingBottom: 14, opacity: keep[i] ? 1 : 0.5, transition: "opacity .2s" }}>
+                  <SpringCheck
+                    className="w-full"
+                    checked={keep[i] ?? false}
+                    onChange={(checked) => setKeep(keep.map((k, j) => (j === i ? checked : k)))}
+                    strike="none"
+                    doneOpacity={1}
+                    ariaLabel={`Add ${r.title}`}
+                    label={
+                      <span style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                        <b>{r.title}</b>
+                        <span className="gp-sub">{[r.exam ? "Exam" : null, r.subject, r.reason].filter(Boolean).join(" · ")}</span>
+                      </span>
+                    }
+                  />
+                  <input type="date" className="gp-input" aria-label={r.exam ? "Exam date" : "Due date"} style={{ minHeight: 40, alignSelf: "flex-start", marginLeft: 34 }} value={r.date} onChange={(e) => edit(i, e.target.value)} />
                 </div>
               ))}
             </div>

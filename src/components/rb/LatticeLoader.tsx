@@ -101,6 +101,10 @@ const STYLE = `
   .ll-mark { transform: none !important; }
   .ll-text { filter: none !important; }
 }
+html.gp-reduce .ll-run { --ll-peak: 0.7; }
+html.gp-reduce .ll-run > span { animation-delay: 0ms !important; animation-duration: 1400ms !important; }
+html.gp-reduce .ll-mark { transform: none !important; }
+html.gp-reduce .ll-text { filter: none !important; }
 `;
 const fmt = (ds: number) =>
   ds < 600 ? `${(ds / 10).toFixed(1)}s` : `${Math.floor(ds / 600)}m ${((ds % 600) / 10).toFixed(1)}s`;
@@ -117,15 +121,15 @@ const LatticeLoader: React.FC<LatticeLoaderProps> = ({
   pattern = 'orbit',
   grid = 3,
   shape = 'round',
-  color = 'currentColor',
-  doneColor = '#22c55e',
-  errorColor = '#ef4444',
+  color = 'var(--mint, #a6e3d3)',
+  doneColor = 'var(--mint, #a6e3d3)',
+  errorColor = 'var(--danger, #eb5757)',
   cellSize = 6,
   gap = 2,
   fontSize = 14,
   step = 90,
-  idleOpacity = 0.15,
-  glow = false,
+  idleOpacity = 0.18,
+  glow = true,
   glowColor = '',
   showTimer = true,
   elapsed,

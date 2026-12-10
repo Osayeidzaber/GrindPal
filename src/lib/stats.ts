@@ -21,7 +21,8 @@ export async function gradeSummary(db: DB, userId: string, nextWeight = 1) {
 
   return subjects.map((s) => {
     const mine = assessments.filter((a) => a.subject_id === s.id);
-    const percents = mine.map((a) => (100 * Number(a.score)) / Number(a.max_score));
+    // max_score 0 (legacy/seed rows) would make the percent Infinity or NaN and poison every average.
+    const percents = mine.map((a) => (Number(a.max_score) > 0 ? (100 * Number(a.score)) / Number(a.max_score) : 0));
     const totalWeight = mine.reduce((sum, a) => sum + Number(a.weight), 0);
     const weighted = totalWeight
       ? mine.reduce((sum, a, i) => sum + percents[i] * Number(a.weight), 0) / totalWeight
@@ -57,12 +58,17 @@ export async function progressStats(db: DB, userId: string, timeZone: string, da
   const from = addDays(today, -(days - 1));
   const weekStart = addDays(today, -6);
 
-  const [focusRes, doneRes, openRes, quizRes, subjectsRes] = await Promise.all([
+  const [focusRes, doneRes, openRes, quizRes, subjectsRes, histFocusRes, histDoneRes, logsRes, freezeRes] = await Promise.all([
     db.from("focus_sessions").select("started_at, minutes, subject_id").eq("user_id", userId).gte("started_at", `${from}T00:00:00Z`).not("ended_at", "is", null),
     db.from("tasks").select("completed_at, subject_id").eq("user_id", userId).eq("status", "done").gte("completed_at", `${from}T00:00:00Z`),
     db.from("tasks").select("id, due_date").eq("user_id", userId).neq("status", "done").is("parent_task_id", null),
     db.from("quiz_attempts").select("score, total, created_at, quizzes(subject_id, mode)").eq("user_id", userId).gte("created_at", `${addDays(today, -60)}T00:00:00Z`).order("created_at"),
     db.from("subjects").select("id, name, color").eq("user_id", userId),
+    // Streaks can outlive the chart window, so activity days come from a 365-day lookback.
+    db.from("focus_sessions").select("started_at").eq("user_id", userId).gte("started_at", `${addDays(today, -364)}T00:00:00Z`).not("ended_at", "is", null),
+    db.from("tasks").select("completed_at").eq("user_id", userId).eq("status", "done").gte("completed_at", `${addDays(today, -364)}T00:00:00Z`),
+    db.from("study_logs").select("studied_on").eq("user_id", userId).gte("studied_on", addDays(today, -364)),
+    db.from("streak_freezes_used").select("day").eq("user_id", userId).gte("day", addDays(today, -364)),
   ]);
   const focus = check(focusRes, "load focus time") ?? [];
   const done = check(doneRes, "load tasks") ?? [];
@@ -80,13 +86,26 @@ export async function progressStats(db: DB, userId: string, timeZone: string, da
     };
   });
 
-  // Streak: consecutive days (ending today or yesterday) with study time or a finished task
+  // Streak: consecutive days (ending today or yesterday) with study time, a finished task or a logged session.
+  // Same 365-day lookback the game page uses, so the two never disagree on long streaks.
+  const histFocus = check(histFocusRes, "load streak history") ?? [];
+  const histDone = check(histDoneRes, "load streak history") ?? [];
+  const logs = check(logsRes, "load streak history") ?? [];
+  const freezesUsed = new Set((check(freezeRes, "load streak freezes") ?? []).map((f) => String(f.day).slice(0, 10)));
+  const activeDays = new Set<string>([
+    ...histFocus.map((f) => day(f.started_at)),
+    ...histDone.filter((t) => t.completed_at).map((t) => day(t.completed_at!)),
+    ...logs.map((l) => String(l.studied_on).slice(0, 10)),
+  ]);
   let streak = 0;
-  for (let i = daily.length - 1; i >= 0; i--) {
-    const active = daily[i].studyMinutes > 0 || daily[i].tasksDone > 0;
-    if (active) streak++;
-    else if (i === daily.length - 1) continue; // today not started yet doesn't break it
+  let cursor = activeDays.has(today) ? today : addDays(today, -1);
+  let grace = !activeDays.has(today); // today not started yet doesn't break the streak
+  for (let i = 0; i < 365; i++) {
+    if (activeDays.has(cursor)) streak++;
+    else if (freezesUsed.has(cursor) || grace) streak++; // one gap allowed: today's, or a used freeze
     else break;
+    grace = false;
+    cursor = addDays(cursor, -1);
   }
 
   const bySubject = subjects.map((s) => ({

@@ -1,7 +1,6 @@
 import "../(app)/app.css";
 import "../landing.css";
-import Image from "next/image";
-import Link from "next/link";
+import { BrandLogo } from "@/components/gp/brand";
 import { Pal } from "@/components/gp/pal";
 import { DiaryPage, Plan } from "@/components/gp/demo";
 
@@ -9,10 +8,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="gp lp au">
       <aside className="au-side">
-        <Link href="/" className="gp-logo">
-          <Image src="/pal/png/icon-256.png" alt="" width={36} height={36} style={{ borderRadius: 11 }} />
-          grindpal
-        </Link>
+        <BrandLogo href="/" />
         <div className="au-pitch">
           <h2 className="lp-h2">Your school diary in. Tonight&apos;s plan out.</h2>
           <div className="au-demo" aria-hidden>
@@ -23,7 +19,10 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         </div>
         <p className="lp-chip"><span aria-hidden>✓</span> Photos are deleted as soon as they&apos;re read</p>
       </aside>
-      <main className="au-form">{children}</main>
+      <main className="au-form">
+        <BrandLogo href="/" className="au-mob-logo" />
+        {children}
+      </main>
     </div>
   );
 }

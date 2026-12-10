@@ -3,6 +3,8 @@ import { dayIndex } from "@/lib/schedule";
 
 const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+const pl = (n: number, one: string, many = `${one}s`) => (n === 1 ? one : many);
+
 export type ScanReport = {
   /** complete = looks fully read · check = read, but some parts need a look · retake = take the photo again */
   status: "complete" | "check" | "retake";
@@ -36,7 +38,7 @@ export function timetableReport(scan: TimetableScan): ScanReport {
       if (!days.includes(d)) needsCheck.push(`No classes found for ${DAY[d]}: was that column cut off or blurry?`);
     }
   }
-  if (noEnd) needsCheck.push(`${noEnd} class(es) have no end time.`);
+  if (noEnd) needsCheck.push(`${noEnd} ${pl(noEnd, "class", "classes")} ${noEnd === 1 ? "has" : "have"} no end time.`);
 
   const notRead = scan.not_read;
   const status =
@@ -44,13 +46,14 @@ export function timetableReport(scan: TimetableScan): ScanReport {
     : needsCheck.length || notRead.length || scan.image_quality === "partly_clear" ? "check"
     : "complete";
 
+  const checks = needsCheck.length + notRead.length;
   const summary =
     status === "retake"
       ? scan.image_quality === "not_a_match"
         ? "This doesn't look like a class timetable. Please take a photo of your timetable."
         : "Couldn't read enough of this photo. Try again in good light, flat, with the whole timetable in view."
       : status === "check"
-        ? `Read ${classes.length} classes. ${needsCheck.length + notRead.length} thing(s) need a quick check before saving.`
+        ? `Read ${classes.length} classes. ${checks} ${pl(checks, "thing")} ${checks === 1 ? "needs" : "need"} a quick check before saving.`
         : `Read all ${classes.length} classes. Have a quick look, then save.`;
 
   return { status, summary, read, notRead, needsCheck };
@@ -58,7 +61,7 @@ export function timetableReport(scan: TimetableScan): ScanReport {
 
 export function syllabusReport(scan: SyllabusScan): ScanReport {
   const topicCount = scan.subjects.reduce((n, s) => n + s.topics.length, 0);
-  const read = scan.subjects.map((s) => `${s.name}: ${s.topics.length} topic(s)`);
+  const read = scan.subjects.map((s) => `${s.name}: ${s.topics.length} ${pl(s.topics.length, "topic")}`);
   const needsCheck = scan.subjects.flatMap((s) => (s.unclear_topics ?? []).map((t) => `${s.name}: "${t}" was hard to read`));
   const empty = scan.subjects.filter((s) => s.topics.length === 0).map((s) => `${s.name}: no topics found`);
   needsCheck.push(...empty);
@@ -69,14 +72,16 @@ export function syllabusReport(scan: SyllabusScan): ScanReport {
     : needsCheck.length || notRead.length || scan.image_quality === "partly_clear" ? "check"
     : "complete";
 
+  const subs = scan.subjects.length;
+  const checks = needsCheck.length + notRead.length;
   const summary =
     status === "retake"
       ? scan.image_quality === "not_a_match"
         ? "This doesn't look like a syllabus page. Please take a photo of your syllabus."
         : "Couldn't read enough of this page. Try again in good light with the page flat."
       : status === "check"
-        ? `Read ${topicCount} topics in ${scan.subjects.length} subject(s). ${needsCheck.length + notRead.length} thing(s) need a check.`
-        : `Read ${topicCount} topics in ${scan.subjects.length} subject(s).`;
+        ? `Read ${topicCount} topics in ${subs} ${pl(subs, "subject")}. ${checks} ${pl(checks, "thing")} ${checks === 1 ? "needs" : "need"} a check.`
+        : `Read ${topicCount} topics in ${subs} ${pl(subs, "subject")}.`;
 
   return { status, summary, read, notRead, needsCheck };
 }

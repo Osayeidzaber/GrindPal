@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { NextRequest } from "next/server";
-import { check, HttpError, idParam, requireStudent, route, sha256 } from "@/lib/api";
+import { check, HttpError, idParam, parseBody, requireStudent, route, sha256 } from "@/lib/api";
 import { AI_DISCLAIMER, generateJson } from "@/lib/ai/openrouter";
 import { withAI } from "@/lib/ai/guard";
 import { flashcardSet } from "@/lib/ai/schemas";
@@ -13,9 +13,7 @@ const Body = z.object({ count: z.number().int().min(3).max(20).default(10) });
 export const POST = route(async (request: NextRequest, ctx: RouteContext<"/api/notes/[id]/flashcards">) => {
   const id = idParam((await ctx.params).id);
   const { db, user } = await requireStudent();
-  const parsed = Body.safeParse((await request.json().catch(() => ({}))) ?? {});
-  if (!parsed.success) throw new HttpError(400, "count must be 3 to 20.");
-  const { count } = parsed.data;
+  const { count } = await parseBody(request, Body);
   const note = check(await db.from("notes").select("id, title, content, subject_id").eq("id", id).eq("user_id", user.id).maybeSingle(), "load the note");
   if (!note) throw new HttpError(404, "Note not found.");
   if (note.content.trim().length < 80) throw new HttpError(400, "The note is too short to make flashcards from.");

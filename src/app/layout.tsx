@@ -28,8 +28,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${nunito.variable} h-full antialiased`}
     >
+      <head>
+        {/* Applies cached display prefs (gp-large/gp-contrast/gp-reduce) before first paint — mirrors gp/prefs.ts.
+            Must stay a plain script in <head>: next/script beforeInteractive runs after paint, and a body script gets React's hoist warning. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var p=JSON.parse(localStorage.getItem("gp_prefs")||"null");if(p){var c=document.documentElement.classList;p[0]&&c.add("gp-large");p[1]&&c.add("gp-contrast");p[2]&&c.add("gp-reduce")}}catch(e){}`,
+          }}
+        />
+      </head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

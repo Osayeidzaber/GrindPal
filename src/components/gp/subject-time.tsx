@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { api, fmtMin } from "@/lib/client";
 import { ErrorNote, Segmented } from "./ui";
+import ScrubField from "@/components/rb/ScrubField";
 
 // How the student feels about a subject sets a suggested weekly time: harder subjects get more.
 // Not stored: the chosen feeling is read back from the target when it matches a preset.
@@ -29,7 +30,6 @@ export function SubjectTime({ id, target, onSaved }: { id: string; target: numbe
       setBusy(false);
     }
   };
-  const step = (d: number) => setMin((m) => Math.min(3000, Math.max(0, m + d)));
   return (
     <div className="gp-subtime">
       <div className="gp-label">
@@ -38,11 +38,8 @@ export function SubjectTime({ id, target, onSaved }: { id: string; target: numbe
       </div>
       <div className="gp-label">
         Weekly time
-        <div className="gp-stepper">
-          <button type="button" aria-label="15 minutes less" onClick={() => step(-15)}>−</button>
-          <output aria-live="polite">{fmtMin(min)}</output>
-          <button type="button" aria-label="15 minutes more" onClick={() => step(15)}>+</button>
-        </div>
+        <ScrubField label="Weekly" suffix="min" value={min} min={0} max={600} step={15} sensitivity={3} size="md" onChange={setMin} />
+        <span className="gp-note">Drag sideways, or tap to type. Now {fmtMin(min)}.</span>
       </div>
       <ErrorNote>{err}</ErrorNote>
       <button type="button" className="gp-btn gp-primary" disabled={busy || min === target} onClick={save}>

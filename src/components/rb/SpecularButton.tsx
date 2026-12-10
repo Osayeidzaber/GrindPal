@@ -3,13 +3,13 @@
 import { useEffect, useRef, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
 
 const SIZES: Record<SpecularButtonSize, string> = {
-  sm: 'px-5 py-2.5 text-[0.875rem]',
-  md: 'px-7 py-3.5 text-[1rem]',
-  lg: 'px-[38px] py-[18px] text-[1.125rem]'
+  sm: 'min-h-[40px] px-5 py-2 text-[0.875rem]',
+  md: 'min-h-[46px] px-6 py-2.5 text-[0.9375rem]',
+  lg: 'min-h-[56px] px-8 py-3.5 text-[1.0625rem]'
 };
 
 const BUTTON =
-  'relative isolate m-0 inline-flex cursor-pointer items-center justify-center gap-[0.5em] border-0 [font-family:inherit] font-medium leading-none tracking-[0.01em] [color:var(--sb-text-color)] [border-radius:var(--sb-radius)] [background:color-mix(in_srgb,var(--sb-tint)_calc(var(--sb-tint-opacity)*100%),transparent)] shadow-[0_10px_24px_-14px_rgba(0,0,0,0.45)] [-webkit-backdrop-filter:blur(var(--sb-blur))] [backdrop-filter:blur(var(--sb-blur))] outline-none [-webkit-tap-highlight-color:transparent] transition-transform duration-250 ease-[cubic-bezier(0.2,0.8,0.2,1)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-[3px] focus-visible:[outline-color:color-mix(in_srgb,var(--sb-text-color)_55%,transparent)] disabled:cursor-default disabled:opacity-50 disabled:active:scale-100';
+  'relative isolate m-0 inline-flex cursor-pointer items-center justify-center gap-[0.5em] border-0 [font-family:inherit] font-semibold leading-none tracking-[-0.01em] [color:var(--sb-text-color)] [border-radius:var(--sb-radius)] [background:color-mix(in_srgb,var(--sb-tint)_calc(var(--sb-tint-opacity)*100%),transparent)] shadow-[0_10px_24px_-14px_rgba(0,0,0,0.45)] [-webkit-backdrop-filter:blur(var(--sb-blur))] [backdrop-filter:blur(var(--sb-blur))] outline-none [-webkit-tap-highlight-color:transparent] transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-[2px] focus-visible:[outline-color:var(--mint,#a6e3d3)] disabled:cursor-default disabled:opacity-50 disabled:active:scale-100';
 
 const PAD = 24;
 const TAU = Math.PI * 2;
@@ -216,21 +216,21 @@ const link = (gl: WebGL2RenderingContext) => {
 };
 
 const SpecularButton = ({
-  children = 'Get Started',
+  children = 'Scan my diary',
   size = 'lg',
-  radius = 18,
-  tint = '#ffffff',
-  tintOpacity = 0.04,
+  radius = 999,
+  tint = '#a6e3d3',
+  tintOpacity = 0.96,
   blur = 0,
-  textColor = '#f5f5f5',
+  textColor = '#15101b',
   lineColor = '#ffffff',
-  baseColor = '#525252',
-  intensity = 1,
+  baseColor = '#a6e3d3',
+  intensity = 0.85,
   idleIntensity = 0.35,
   shineSize = 10,
   shineFade = 34,
   thickness = 1.2,
-  glow = 1,
+  glow = 0.55,
   speed = 0.35,
   followMouse = true,
   proximity = 250,
@@ -289,7 +289,9 @@ const SpecularButton = ({
     gl.bindVertexArray(null);
 
     const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduce =
+      (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false) ||
+      document.documentElement.classList.contains('gp-reduce');
     const colors = new Map<string, number[]>();
     const view = { width: 1, height: 1, ratio: 1 };
     const pointer = { x: 0, y: 0, known: false };
@@ -301,11 +303,15 @@ const SpecularButton = ({
     const toRgb = (value: string): number[] => {
       const cached = colors.get(value);
       if (cached) return cached;
+      const varMatch = value.trim().match(/^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/);
+      const resolved = varMatch
+        ? getComputedStyle(button).getPropertyValue(varMatch[1]).trim() || varMatch[2]?.trim() || value
+        : value;
       let rgb = [1, 1, 1];
       if (probe) {
         probe.clearRect(0, 0, 1, 1);
         probe.fillStyle = '#000000';
-        probe.fillStyle = value;
+        probe.fillStyle = resolved;
         probe.fillRect(0, 0, 1, 1);
         const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
         rgb = [r / 255, g / 255, b / 255];

@@ -84,6 +84,12 @@ npm run dev                    # http://localhost:3000
 | `20261210010000_features_security.sql` | security hardening, `goal_progress` view (security_invoker), guide features |
 | `20261210020000_game.sql` | profile companion, vibe and equipped items; `subjects.weekly_minutes_target`; study_logs, xp_events (ledger), shop_items, inventory, purchases, streak freezes, achievements; reward triggers; `claim_reward`, `buy_item`, `use_streak_freeze`, `my_coins` |
 | `20261210030000_friends.sql` | `friend_code`, friendships, `send_friend_request`, `respond_friend_request`, `remove_friend`, `my_friends`, `friend_leaderboard(p_days)`, `friend_subject_board` |
+| `20261211000000_ensure_profile.sql` | `ensure_profile()` — creates the missing `handle_new_user` trigger's row for pre-trigger accounts |
+| `20261211010000_restore_grants.sql` | re-grants `authenticated` table access new Supabase projects drop, then re-applies every earlier restriction |
+| `20261212000000_focus_note.sql` | `focus_sessions.planned_minutes` / `note` columns + their UPDATE grants |
+| `20261213000000_guardian_links.sql` | `profiles.role` (+lock trigger), link codes, `guardian_student_view`, `my_students`, `create_link_code`, `redeem_link_code` |
+| `20261214000000_quiz_question_meta.sql` | `quiz_question_meta(p_quiz)`: topic + correct-index per question (exam plan needs it; `questions` stays unselectable) |
+| `20261214000100_streak_log_fixes.sql` | audit fixes: `use_streak_freeze` in the user's timezone + atomic spend; `reward_study_log` daily cap keyed to the user's date |
 
 **Game rules:**
 - The level formula is in `src/lib/game/levels.ts`: level L needs 50×(L−1)×L XP.
@@ -100,10 +106,16 @@ src/lib/supabase/            server-only Supabase client
 src/lib/ai/                  provider chain, generateJson, timetable/syllabus scan prompts
 src/lib/game/                levels, companions, loadGame
 src/lib/client.ts            BROWSER: api<T>() fetch wrapper (throws server's message), useApi() hook, fmtMin()
+src/components/gp/prefs.ts   display prefs: applies them and caches in gp_prefs (localStorage)
+                             — the boot script in src/app/layout.tsx replays the cache before first paint;
+                             logout (settings page, family/top.tsx) clears it so /login isn't left zoomed
 src/app/api/**               all JSON endpoints (see BACKEND.md)
 src/app/auth/{callback,oauth,confirm}  Discord OAuth + email confirm
 src/app/page.tsx             public landing page (/)
 src/app/landing.css          landing + auth split-screen styles
+src/components/gp/hero-stage.tsx   landing interactive diary→plan demo
+src/components/gp/landing-demos.tsx landing vibe/week/what-if/timer/flashcard demos
+src/components/gp/brand.tsx  shared GrindPal logo + wordmark
 src/app/(auth)/              /login, /signup, /setup (split-screen layout)
 src/app/(app)/               signed-in app with top nav: dashboard, diary, schedule, subjects, learn, focus, goals, friends
 src/app/(app)/app.css        the design system (all .gp-* classes)
@@ -117,8 +129,10 @@ public/pal/*.svg, png/       mascot: icon (logo), grind, focus, done, panic, sle
 
 | Route | What it does | APIs |
 |---|---|---|
-| `/` | Landing page: hero with the bobbing mascot and sample cards, 6 feature tiles, "How an evening goes", CTA | none |
+| `/` | Landing: interactive hero demo (diary→plan, 3 scenarios), "From bag to bed" with live timer/flashcard demos, Pal vibe picker, week/what-if bento, CTA, footer | none |
 | `/login`, `/signup` | Split screen: purple mascot panel on the left, form on the right (Discord + email). `?error=oauth` shows a message | `auth/login`, `auth/signup` |
+| `/forgot` | "Forgot your password?" → sends the reset email (uniform reply, no account oracle) | `auth/forgot` |
+| `/reset-password` | Reached from the reset email via `/auth/confirm?type=recovery`; new password + confirm, then routes by role/onboarding | `auth/reset`, `me` |
 | `/setup` | Step 1: timetable photo. Step 2: syllabus photo (skippable). Each scan shows what was read, what wasn't and why, and what to check, then Retake or Looks right | `uploads`, `scan`, `setup` |
 | `/dashboard` | Greeting and the mascot mood (panic if an exam is ≤3 days away, grind if work is left, done otherwise), tonight's plan with optimistic tick-off, exam countdown, streak, week minutes, study time by subject, "Study X next" | `tonight`, `game`, `exams`, `tasks/:id` |
 | `/diary` | Photo and/or typed diary, then AI reads it, then an editable review (untick items, change dates), then "Add N to my plan" | `uploads`, `diary`, `tasks` |
@@ -169,6 +183,23 @@ The design canvas (all variants, including the rejected ones) is the claude.ai a
   - All of it is turned off under `prefers-reduced-motion`.
 - **Touch targets** are at least 44px (buttons 46px, inputs 46px).
 
+### React Bits components (`src/components/rb/`)
+
+Fetched from `https://reactbits.dev/r/<Name>-TS-TW.json`, all re-themed to the tokens above (mint CTA, pill radius, ≥44px, mint focus rings, `.gp-reduce` honoured, not just the OS media query). Canvas-based ones (StarBorder, SpecularButton) resolve `var(--x)` colours in JS.
+
+| Component | Used in |
+|---|---|
+| FlipCard | Flashcards (`learn/page.tsx`) |
+| SpringCheck | Pack my bag (`bag.tsx`), Teach Pal gap cards (`teach.tsx`), Diary review rows |
+| CodeSlots | Parent/teacher link code (`family/page.tsx`) |
+| ScrubField | Weekly subject time (`subject-time.tsx`) |
+| LatticeLoader | Diary, Setup, Practice test, Teach Pal, Exam plan, Recall quiz, Ask Pal typing |
+| StatusMark | Quiz review, Teach checklist, Setup scan report, Tonight list, Exam topic RAG |
+| StarBorder | Dashboard CTAs, Tonight "Start" |
+| RubberSegment | `Segmented` in `ui.tsx` + signup role picker (`auth-form.tsx`) |
+| Heatwave / AnimatedContent / SquishSwitch / FuseButton / BellToggle | Tonight heat, page reveals, Settings toggles, reminder, focus timer |
+| ElasticSlider, SpotlightCard | Ready but unused (Goals target / quiz length; Friends / Subjects tiles) |
+
 ### Rules from the design videos (follow these)
 
 - **Avoid:**
@@ -210,7 +241,6 @@ The design canvas (all variants, including the rejected ones) is the claude.ai a
   - Notes and summaries (`/api/notes`), explain (`/api/explain`).
   - Grades (`/api/grades`), progress reports (`/api/progress`).
   - Settings (`/api/me` PATCH: companion, vibe, timezone).
-  - Forgot/reset password (`/api/auth/forgot`, `/api/auth/reset`).
 - [ ] `src/proxy.ts` PROTECTED still lists `/exam`, `/grades`, `/progress` and `/settings`, which don't have pages yet.
 - [ ] The browser tab icon is still `src/app/icon.svg`. Swap it for the mascot.
 - [ ] The phone app (a wrapper around the website) hasn't been started.
