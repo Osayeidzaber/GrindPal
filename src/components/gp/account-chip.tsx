@@ -1,0 +1,39 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { api, useApi } from "@/lib/client";
+import { Popover } from "@/components/cult/popover";
+import { clearPrefs } from "@/components/gp/prefs";
+
+type Me = { email: string | null; demo: boolean; profile: { nickname: string; role: string; companion: string } };
+
+/** Who's signed in, at a glance: initial, name, email. Tap for account actions. */
+export function AccountChip() {
+  const me = useApi<Me>("/api/me");
+  const router = useRouter();
+  if (!me.data) return <span className="ac ac-skel" aria-hidden />;
+  const { profile, email, demo } = me.data;
+  const out = async () => {
+    await api("/api/auth/logout", { method: "POST" }).catch(() => {});
+    clearPrefs();
+    router.replace("/login");
+  };
+  return (
+    <Popover align="right" label={
+      <span className="ac">
+        <span className="ac-av" aria-hidden>{profile.nickname.trim().charAt(0).toUpperCase() || "?"}</span>
+        <span className="ac-txt"><b>{profile.nickname}</b><small>{demo ? "Demo account" : email}</small></span>
+      </span>
+    }>
+      <div className="ac-card">
+        <span className="ac-av ac-av-lg" aria-hidden>{profile.nickname.trim().charAt(0).toUpperCase() || "?"}</span>
+        <b>{profile.nickname}</b>
+        <span className="gp-sub">{email}</span>
+        <span className="gp-sub">{profile.role.charAt(0).toUpperCase() + profile.role.slice(1)} account{demo ? " · demo, resets before judging" : ""}</span>
+      </div>
+      <div className="pv-row">
+        <button type="button" className="gp-btn" onClick={() => router.push("/settings")}>Settings</button>
+        <button type="button" className="gp-btn" onClick={out}>{demo ? "Leave demo" : "Log out"}</button>
+      </div>
+    </Popover>
+  );
+}

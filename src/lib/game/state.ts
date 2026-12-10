@@ -5,13 +5,18 @@ import { addDays, daysBetween, isoDateInTz } from "@/lib/schedule";
 import type { DB } from "@/lib/supabase/server";
 import { bossTaunt, COMPANIONS, companionSay, type CompanionKey, type Vibe } from "./companions";
 import { levelFromXp } from "./levels";
+import { claimSig } from "@/lib/game/claim";
 
 // One loader that computes the whole game state from real study data.
 // Everything here is plain rules (no AI), so it is instant, free and explainable.
 
 type XpEvent = { source: string; ref: string; xp: number; coins: number; label: string | null; subject_id: string | null; created_at: string };
 
-export async function loadGame(db: DB, profile: Profile) {
+/**
+ * `write: true` (only POST /api/game) also spends streak freezes for missed days and pays out newly earned
+ * achievements. Every other caller gets a read-only snapshot, so a GET never changes data (finding S4).
+ */
+export async function loadGame(db: DB, profile: Profile, { write = false }: { write?: boolean } = {}) {
   const uid = profile.id;
   const tz = profile.timezone;
   const today = isoDateInTz(new Date(), tz);
@@ -131,7 +136,7 @@ export async function loadGame(db: DB, profile: Profile) {
     } else break;
     cursor = addDays(cursor, -1);
   }
-  for (const d of freezesToSpend) await db.rpc("use_streak_freeze", { p_day: d });
+  if (write) for (const d of freezesToSpend) await db.rpc("use_streak_freeze", { p_day: d });
 
   // ── Today's numbers (missions) ──
   const todayEvents = xpEvents.filter((e) => day(e.created_at) === today);
@@ -217,8 +222,8 @@ export async function loadGame(db: DB, profile: Profile) {
   ];
   const newlyUnlocked: string[] = [];
   for (const a of ACH) {
-    if (a.ok && !unlocked.has(a.key)) {
-      const { data } = await db.rpc("claim_reward", { p_source: "achievement", p_ref: a.key, p_xp: 100, p_coins: 25, p_label: `Achievement: ${a.title}` });
+    if (write && a.ok && !unlocked.has(a.key)) {
+      const { data } = await db.rpc("claim_reward", { p_source: "achievement", p_ref: a.key, p_xp: 100, p_coins: 25, p_label: `Achievement: ${a.title}`, p_sig: claimSig(uid, "achievement", a.key, 100, 25) });
       if (data) {
         unlocked.add(a.key);
         newlyUnlocked.push(a.key);

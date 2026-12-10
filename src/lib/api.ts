@@ -87,7 +87,11 @@ export async function parseBody<T>(request: Request, schema: z.ZodType<T>): Prom
   }
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
-    throw new HttpError(400, parsed.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; "));
+    // Our own schema messages ("date as YYYY-MM-DD") read fine; zod's defaults ("Invalid input: expected…") don't.
+    const i = parsed.error.issues[0];
+    const field = String(i.path.at(-1) ?? "request").replace(/_/g, " ");
+    const own = !/^(Invalid|Too (small|big)|Unrecognized|Expected)/.test(i.message);
+    throw new HttpError(400, own ? `${field}: ${i.message}` : `Check the ${field} field.`);
   }
   return parsed.data;
 }

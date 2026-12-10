@@ -37,13 +37,13 @@ export default function TonightMode() {
   const lighten = async () => {
     const pick = pickToMove(items, addDaysIso(data.date, 1));
     if (!pick.length) return setMoved(["Nothing can move: everything left is due by tomorrow."]);
-    try {
-      await Promise.all(pick.map((p) => api(`/api/tasks/${p.taskId}`, { method: "PATCH", body: { planned_for: addDaysIso(data.date, 1) } })));
-      setData({ ...data, items: items.filter((x) => !pick.includes(x)) });
-      setMoved(pick.map((p) => `${p.title} → tomorrow`));
-    } catch (e) {
-      setErr((e as Error).message);
-    }
+    // Each move stands alone: only the ones the server accepted leave tonight's list.
+    const results = await Promise.allSettled(pick.map((p) => api(`/api/tasks/${p.taskId}`, { method: "PATCH", body: { planned_for: addDaysIso(data.date, 1) } })));
+    const ok = pick.filter((_, k) => results[k].status === "fulfilled");
+    setData({ ...data, items: items.filter((x) => !ok.includes(x)) });
+    setMoved(ok.map((p) => `${p.title} → tomorrow`));
+    const failed = results.find((r): r is PromiseRejectedResult => r.status === "rejected");
+    if (failed) setErr(`${pick.length - ok.length} couldn't move: ${(failed.reason as Error).message}`);
   };
 
   const next = () => {
@@ -98,7 +98,7 @@ export default function TonightMode() {
                   </p>
                 )}
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                  <StarBorder theme="light" trailColor="#5003C0" style={{ minHeight: 54, padding: "0 28px", fontSize: 16 }} onClick={() => setStep("run")}>
+                  <StarBorder theme="light" trailColor="#ffffff" style={{ minHeight: 54, padding: "0 28px", fontSize: 16 }} onClick={() => setStep("run")}>
                     Start
                   </StarBorder>
                   <button type="button" className="gp-btn" onClick={lighten}>

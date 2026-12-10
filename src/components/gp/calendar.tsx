@@ -1,12 +1,14 @@
 "use client";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
-import { useApi } from "@/lib/client";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
+import { api, useApi } from "@/lib/client";
+import SpringCheck from "@/components/rb/SpringCheck";
 import { nightOf } from "@/lib/balance";
 
 type Task = {
-  id: string; title: string; type: string; due_date: string | null; planned_for: string | null; est_minutes: number | null;
+  id: string; title: string; type: string; notes: string | null; priority: number | null; due_date: string | null; planned_for: string | null; est_minutes: number | null;
   subject_id: string | null; subjects: { name: string; color: string } | null;
 };
 type Exam = { id: string; title: string; exam_date: string; subjects: { name: string; color: string } | null };
@@ -29,6 +31,25 @@ export function HomeworkCalendar({ subjects }: { subjects: Subj[] }) {
   const [offset, setOffset] = useState(0);
   const [sel, setSel] = useState<string | null>(null);
   const [dir, setDir] = useState(1);
+  const dayRef = useRef<HTMLDivElement>(null);
+  // Tap a date: select it and bring its details into view (they sit below the grid on phones).
+  const pick = (k: string) => {
+    setSel(k);
+    requestAnimationFrame(() => dayRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+  };
+  // Tick off from the calendar: drop it now, put it back if the save fails.
+  const finish = async (t: Task) => {
+    if (!tasks.data) return;
+    const before = tasks.data;
+    tasks.setData({ tasks: before.tasks.filter((x) => x.id !== t.id) });
+    try {
+      await api(`/api/tasks/${t.id}`, { method: "PATCH", body: { status: "done" } });
+      toast.success(`Done: ${t.title}`);
+    } catch (e) {
+      tasks.setData(before);
+      toast.error((e as Error).message);
+    }
+  };
 
   if (!tasks.data) return <div className="gp-tile hc" style={{ minHeight: 360 }} aria-busy />;
 
@@ -71,7 +92,7 @@ export function HomeworkCalendar({ subjects }: { subjects: Subj[] }) {
 
       <div className="hc-wd" aria-hidden>{["S", "M", "T", "W", "T", "F", "S"].map((w, i) => <span key={i}>{w}</span>)}</div>
       <AnimatePresence mode="popLayout" initial={false} custom={dir}>
-        <motion.div key={offset} className="hc-grid" role="grid" aria-label={month}
+        <motion.div key={offset} className="hc-grid" role="group" aria-label={month}
           custom={dir} initial={{ opacity: 0, x: 24 * dir }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 * dir }} transition={spring}>
           {cells.slice(0, rows * 7).map((d) => {
             const k = iso(d);
@@ -80,9 +101,10 @@ export function HomeworkCalendar({ subjects }: { subjects: Subj[] }) {
             const out = d.getMonth() !== first.getMonth();
             const count = list.length + ex.length;
             return (
-              <button key={k} type="button" role="gridcell" className="hc-cell" aria-selected={k === day} data-out={out || undefined} data-today={k === today || undefined} data-past={k < today || undefined}
-                aria-label={`${nice(k)}: ${list.length} homework due${ex.length ? `, ${ex.length} test` : ""}`} onClick={() => setSel(k)}>
+              <button key={k} type="button" className="hc-cell" aria-pressed={k === day} data-out={out || undefined} data-today={k === today || undefined} data-past={k < today || undefined}
+                aria-label={`${nice(k)}: ${list.length} homework due${ex.length ? `, ${ex.length} test` : ""}`} onClick={() => pick(k)}>
                 <span className="hc-n">{d.getDate()}</span>
+                {count > 0 && <span className="hc-count">{count}</span>}
                 <span className="hc-dots">
                   {ex.slice(0, 1).map((e) => <i key={e.id} className="hc-exam" />)}
                   {list.slice(0, 3).map((t) => <i key={t.id} style={{ background: t.subjects?.color ?? "var(--dim)" }} />)}
@@ -95,8 +117,11 @@ export function HomeworkCalendar({ subjects }: { subjects: Subj[] }) {
       </AnimatePresence>
 
       <AnimatePresence mode="wait">
-        <motion.div key={day} className="hc-day" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={spring}>
-          <h3>{day === today ? "Today" : nice(day)}</h3>
+        <motion.div ref={dayRef} key={day} className="hc-day" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={spring}>
+          <h3>
+            {day === today ? "Today" : nice(day)}
+            <small className="gp-sub"> · {dayDue.length} homework{dayExams.length ? `, ${dayExams.length} test${dayExams.length > 1 ? "s" : ""}` : ""}{dayDue.length ? ` · about ${dayDue.reduce((m, t) => m + (t.est_minutes ?? 30), 0)} min` : ""}</small>
+          </h3>
           {dayExams.map((e) => (
             <Link key={e.id} href={`/exam/${e.id}`} className="hc-item hc-item-exam">
               <i className="hc-exam" /><span><b>{e.title}</b><small>Test{e.subjects ? ` · ${e.subjects.name}` : ""}</small></span><em>Plan</em>
@@ -107,18 +132,20 @@ export function HomeworkCalendar({ subjects }: { subjects: Subj[] }) {
             const l = lessonFor(t);
             const night = nightOf(t, today);
             return (
-              <div key={t.id} className="hc-item">
+              <div key={t.id} className="hc-item hc-item-task">
                 <i style={{ background: t.subjects?.color ?? "var(--dim)" }} />
                 <span>
-                  <b>{t.title}</b>
-                  <small>
-                    {t.subjects?.name ?? "No subject"}
-                    {l ? ` · hand in at ${l.at}` : ""}
-                    {night && night !== day ? ` · do it ${night === today ? "tonight" : short(night)}` : ""}
-                    {t.est_minutes ? ` · ${t.est_minutes}m` : ""}
-                  </small>
+                  <SpringCheck label={<b>{t.title}</b>} ariaLabel={`Mark ${t.title} done`} checked={false} onChange={(v) => v && finish(t)} fontSize={15} />
+                  <span className="hc-meta">
+                    <span>{t.subjects?.name ?? "No subject"}</span>
+                    {l && <span>Hand in at {l.at}</span>}
+                    {night && night !== day && <span>Do it {night === today ? "tonight" : short(night)}</span>}
+                    {t.est_minutes && <span>{t.est_minutes} min</span>}
+                    {t.type !== "homework" && <span className="hc-type">{t.type}</span>}
+                    {t.priority === 1 && <span className="hc-type">Important</span>}
+                  </span>
+                  {t.notes && <p className="hc-notes">{t.notes}</p>}
                 </span>
-                {t.type !== "homework" && <em>{t.type}</em>}
               </div>
             );
           })}

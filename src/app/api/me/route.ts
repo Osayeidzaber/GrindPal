@@ -9,6 +9,7 @@ export const GET = route(async () => {
   const { data: used } = await db.rpc("ai_calls_today");
   return Response.json({
     email: user.email,
+    demo: !!process.env.DEMO_EMAIL && user.email === process.env.DEMO_EMAIL,
     profile,
     ai: { usedToday: Number(used ?? 0), dailyLimit: aiDailyLimit() },
   });

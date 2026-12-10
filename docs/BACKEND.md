@@ -112,8 +112,8 @@ Level L needs 50×(L−1)×L XP.
 
 | Route | Notes |
 |---|---|
-| `GET /api/game` | level, coins, streak (+freezes), companion mood + line (vibe: formal/fun/brainrot), per-subject study time + mastery, `nextUp` (what to study next, with reasons), 3 daily missions, exam bosses (exams from the diary become bosses; subject XP = damage), achievements, recent XP, weekly recap |
-| `POST /api/game/missions/claim` `{ key }` · `POST /api/game/bosses/claim` `{ examId }` | re-checked on the server |
+| `GET /api/game` (read-only) · `POST /api/game` (same, but first spends a streak freeze for a missed day and pays new achievements) | level, coins, streak (+freezes), companion mood + line (vibe: formal/fun/brainrot), per-subject study time + mastery, `nextUp` (what to study next, with reasons), 3 daily missions, exam bosses (exams from the diary become bosses; subject XP = damage), achievements, recent XP, weekly recap |
+| `POST /api/game/missions/claim` `{ key }` · `POST /api/game/bosses/claim` `{ examId }` | re-checked on the server, then signed with `CLAIM_SECRET`; `claim_reward` rejects unsigned claims |
 | `GET/POST /api/game/shop` `{ item }` · `POST /api/game/equip` `{ slot, item }` | cosmetics + streak freezes only |
 | `GET /api/study` · `POST /api/study/log` `{ subjectId, minutes, note? }` | study time per subject; log time studied without the timer |
 | `GET/POST /api/friends` `{ code }` · `POST /api/friends/:id` `{ accept }` · `DELETE /api/friends/:id` | add by friend code |

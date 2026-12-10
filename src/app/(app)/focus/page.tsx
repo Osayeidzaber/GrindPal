@@ -315,7 +315,10 @@ export default function FocusPage() {
                 </div>
               )}
               {plan ? (
-                <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.5, fontSize: 15, display: "block" }}>{plan}</p>
+                <>
+                  <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.5, fontSize: 15, display: "block" }}>{plan}</p>
+                  <span className="gp-note">AI wrote this plan from your tasks and goals. AI can make mistakes, so check it against your diary.</span>
+                </>
               ) : (
                 <form onSubmit={(e) => (e.preventDefault(), askPal())}>
                   <input className="gp-input" style={{ flex: 1, minHeight: 42 }} maxLength={200} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="I have 40 min, tired…" aria-label="Tell Pal about this session" />
@@ -362,7 +365,7 @@ export default function FocusPage() {
               <div style={{ display: "flex", gap: 10 }}>
                 <button type="button" className="gp-btn" style={{ flex: 1, minHeight: 54 }} disabled={busy} onClick={pause}>Pause</button>
                 <span style={{ flex: 1, display: "grid" }}>
-                  <FuseButton label={busy ? "Saving…" : "Finish early"} undoLabel="Undo" doneLabel="Saved" commitOn="fuseEnd" undoWindow={3000} pauseOnHover={false} color="#15101b" background="#a6e3d3" fuseColor="#5003C0" size="lg" radius={999} disabled={busy} onFuseEnd={() => void stop()} />
+                  <FuseButton label={busy ? "Saving…" : "Finish early"} undoLabel="Undo" doneLabel="Saved" commitOn="fuseEnd" undoWindow={3000} pauseOnHover={false} color="#15101b" background="#a6e3d3" fuseColor="#15101b" size="lg" radius={999} disabled={busy} onFuseEnd={() => void stop()} />
                 </span>
               </div>
             )

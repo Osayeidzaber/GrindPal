@@ -7,10 +7,15 @@ declare
   phy uuid; mat uuid; geo uuid; d date := current_date;
 begin
   if uid is null then raise exception 'Sign up the demo account first.'; end if;
-  delete from public.subjects where user_id = uid;   -- cascades topics, marks; tasks/exams keep null subject
+  delete from public.subjects where user_id = uid;   -- cascades topics, assessments; tasks/exams keep null subject
   delete from public.tasks where user_id = uid;
   delete from public.exams where user_id = uid;
   delete from public.focus_sessions where user_id = uid;
+  delete from public.xp_events where user_id = uid;       -- so re-running resets level and coins too
+  delete from public.purchases where user_id = uid;
+  delete from public.inventory where user_id = uid;
+  delete from public.achievements where user_id = uid;
+  delete from public.streak_freezes_used where user_id = uid;
   update public.profiles set nickname = 'Demo', onboarded = true, study_start = '18:30' where id = uid;
 
   insert into public.subjects (user_id, name, color, position, target_percent) values (uid, 'Physics', '#7C5CFF', 0, 80) returning id into phy;
@@ -42,4 +47,45 @@ begin
   select uid, case when g % 2 = 0 then phy else mat end,
          (d - g) + time '18:30', (d - g) + time '18:30' + make_interval(mins => 25 + (g * 7) % 30)
   from generate_series(1, 12) g;
+end $$;
+
+-- Demo friends (sample handles, no real people) with this week's activity, so Friends and Weekly Wrapped
+-- have someone to compare against. They can't sign in: their password is random and never stored anywhere.
+do $$
+declare
+  me uuid := (select id from auth.users where email = 'demo@grindpal.test');
+  f record; fid uuid; d date := current_date;
+begin
+  if me is null then raise exception 'Sign up the demo account first.'; end if;
+  for f in select * from (values
+      ('nova@grindpal.test', 'Nova', 'mochi', 55, 9, 560),
+      ('rift@grindpal.test', 'Rift', 'volt', 35, 5, 140),
+      ('pixel@grindpal.test', 'Pixel', 'sora', 20, 2, 60)) as t(email, nick, pal, mins, done, bonus)
+  loop
+    fid := (select id from auth.users where email = f.email);
+    if fid is null then
+      fid := gen_random_uuid();
+      insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+        raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+        confirmation_token, recovery_token, email_change_token_new, email_change)
+      values ('00000000-0000-0000-0000-000000000000', fid, 'authenticated', 'authenticated', f.email,
+        extensions.crypt(gen_random_uuid()::text, extensions.gen_salt('bf')), now(),
+        '{"provider":"email","providers":["email"]}', jsonb_build_object('nickname', f.nick, 'role', 'student'), now(), now(), '', '', '', '');
+    end if;
+    update public.profiles set nickname = f.nick, companion = f.pal, onboarded = true where id = fid;
+    delete from public.focus_sessions where user_id = fid;
+    delete from public.xp_events where user_id = fid;
+    delete from public.tasks where user_id = fid;
+    delete from public.friendships where (requester_id = fid and addressee_id = me) or (requester_id = me and addressee_id = fid);
+
+    insert into public.focus_sessions (user_id, started_at, ended_at)
+    select fid, (d - g) + time '17:00', (d - g) + time '17:00' + make_interval(mins => f.mins + (g * 5) % 15)
+    from generate_series(0, 5) g;
+    insert into public.tasks (user_id, title, type, status, completed_at)
+    select fid, 'Homework ' || g, 'homework', 'done', now() - make_interval(days => g % 6, hours => g)
+    from generate_series(1, f.done) g;
+    insert into public.xp_events (user_id, source, ref, xp, coins, label, created_at)
+    values (fid, 'bonus', 'demo-week', f.bonus, 0, 'Demo week', now() - interval '2 days');
+    insert into public.friendships (requester_id, addressee_id, status) values (fid, me, 'accepted');
+  end loop;
 end $$;

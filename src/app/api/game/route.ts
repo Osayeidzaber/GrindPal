@@ -10,3 +10,10 @@ export const GET = route(async () => {
   const { db, profile } = await requireStudent();
   return Response.json(await loadGame(db, profile));
 });
+
+/** Same snapshot, but first applies the student's own pending effects: spends a streak freeze for a missed
+ *  day and pays out newly earned achievements. Idempotent: both RPCs refuse a second spend/claim. */
+export const POST = route(async () => {
+  const { db, profile } = await requireStudent();
+  return Response.json(await loadGame(db, profile, { write: true }));
+});

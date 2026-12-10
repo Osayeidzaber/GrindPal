@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // App pages that need a signed-in user. (API routes check auth themselves and return 401.)
-const PROTECTED = ["/dashboard", "/diary", "/schedule", "/subjects", "/tonight", "/goals", "/exam", "/focus", "/learn", "/grades", "/progress", "/friends", "/setup", "/settings", "/reset-password"];
+const PROTECTED = ["/dashboard", "/diary", "/schedule", "/subjects", "/tonight", "/goals", "/exam", "/focus", "/learn", "/grades", "/progress", "/friends", "/play", "/setup", "/settings", "/reset-password"];
 const AUTH_PAGES = ["/login", "/signup"];
 // Parent/teacher area. Students are sent away from it; adults are kept inside it.
 const FAMILY = "/family";

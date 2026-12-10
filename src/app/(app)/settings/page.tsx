@@ -3,13 +3,15 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api, useApi } from "@/lib/client";
-import { ErrorNote, PageHead, Rows } from "@/components/gp/ui";
+import { ErrorNote, PageHead, Rows, Segmented } from "@/components/gp/ui";
+import { Select } from "@/components/gp/select";
+import { COMPANIONS } from "@/lib/game/companions";
 import { applyPrefs, clearPrefs } from "@/components/gp/prefs";
 import SquishSwitch from "@/components/rb/SquishSwitch";
 import { ReminderToggle } from "@/components/gp/reminder";
 import { Guardians } from "@/components/gp/guardians";
 
-type Me = { profile: { nickname: string; study_start: string; large_text: boolean; high_contrast: boolean; reduce_motion: boolean } };
+type Me = { profile: { nickname: string; companion: string; companion_name: string | null; vibe: string; study_start: string; large_text: boolean; high_contrast: boolean; reduce_motion: boolean } };
 type Prefs = Pick<Me["profile"], "large_text" | "high_contrast" | "reduce_motion">;
 
 const TOGGLES: { key: keyof Prefs; label: string; hint: string }[] = [
@@ -75,6 +77,32 @@ export default function Settings() {
           <ReminderToggle />
         </section>
       </div>
+      <section className="gp-tile gp-stack">
+        <h2 className="gp-title">You and your Pal</h2>
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
+          <label className="gp-label" style={{ flex: "1 1 180px" }}>
+            Your nickname
+            <input className="gp-input" maxLength={40} defaultValue={p.nickname} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== p.nickname) save({ nickname: v }); }} />
+          </label>
+          <div className="gp-label" style={{ flex: "1 1 180px" }}>
+            Companion
+            <Select
+              label="Companion"
+              value={p.companion}
+              onChange={(companion) => save({ companion })}
+              options={Object.entries(COMPANIONS).map(([value, c]) => ({ value, label: `${c.name} · ${c.species}` }))}
+            />
+          </div>
+          <label className="gp-label" style={{ flex: "1 1 180px" }}>
+            Pal&apos;s name
+            <input className="gp-input" maxLength={24} placeholder={COMPANIONS[p.companion as keyof typeof COMPANIONS]?.name} defaultValue={p.companion_name ?? ""} onBlur={(e) => { const v = e.target.value.trim() || null; if (v !== p.companion_name) save({ companion_name: v }); }} />
+          </label>
+        </div>
+        <div className="gp-label">
+          How Pal talks
+          <Segmented label="How Pal talks" value={p.vibe} onChange={(vibe) => save({ vibe })} options={[{ value: "formal", label: "Formal" }, { value: "fun", label: "Fun" }, { value: "brainrot", label: "Brainrot" }]} />
+        </div>
+      </section>
       <Guardians />
       <section className="gp-tile" style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
         <span style={{ flex: 1 }}>

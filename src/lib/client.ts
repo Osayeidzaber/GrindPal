@@ -15,21 +15,22 @@ export async function api<T = unknown>(path: string, init?: { method?: string; b
 }
 
 /** Load a GET endpoint. `setData` allows optimistic edits; `reload` refetches. */
-export function useApi<T>(path: string | null) {
+/** `method: "POST"` is for endpoints that sync state as they load (only /api/game). */
+export function useApi<T>(path: string | null, method: "GET" | "POST" = "GET") {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   useEffect(() => {
     if (!path) return;
     let live = true;
-    api<T>(path).then(
+    api<T>(path, { method }).then(
       (d) => live && (setData(d), setError(null)),
       (e: Error) => live && setError(e.message),
     );
     return () => {
       live = false;
     };
-  }, [path, tick]);
+  }, [path, method, tick]);
   const reload = useCallback(() => setTick((t) => t + 1), []);
   return { data, error, loading: !data && !error, setData, reload };
 }

@@ -39,7 +39,7 @@ export const POST = route(async (_request: NextRequest, ctx: RouteContext<"/api/
       ? await (async () => {
           const quizIds = check(await db.from("quizzes").select("id").eq("user_id", user.id).eq("subject_id", exam.subject_id).order("created_at", { ascending: false }).limit(10), "load quizzes") ?? [];
           if (!quizIds.length) return [];
-          const attempts = check(await db.from("quiz_attempts").select("quiz_id, answers").eq("user_id", user.id).in("quiz_id", quizIds.map((q) => q.id)), "load quiz results") ?? [];
+          const attempts = check(await db.from("quiz_attempts").select("quiz_id, answers").eq("user_id", user.id).in("quiz_id", quizIds.map((q) => q.id)).order("created_at", { ascending: false }).limit(30), "load quiz results") ?? [];
           return Promise.all(
             attempts.map(async (a) => {
               const { data: meta } = await db.rpc("quiz_question_meta", { p_quiz: a.quiz_id });

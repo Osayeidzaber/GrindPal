@@ -26,3 +26,13 @@ export const TaskPatch = TaskInput.omit({ source: true, type: true, status: true
   })
   .partial()
   .strict();
+
+/** True for a time zone the runtime knows (e.g. "Asia/Dhaka"); a bad one would break every date calculation. */
+export function validTz(tz: string) {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}

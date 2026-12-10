@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { api, fmtMin, useApi } from "@/lib/client";
 import { CountUp } from "@/components/gp/motion";
+import { Popover, usePopover } from "@/components/cult/popover";
 import { Dot, ErrorNote, PageHead, Rows, Segmented, Swap } from "@/components/gp/ui";
 import { Select } from "@/components/gp/select";
 import { WhatIf } from "@/components/gp/what-if";
@@ -51,6 +52,17 @@ function Grades() {
     try {
       await api("/api/grades", { body: { subject_id: f.subject_id, name: f.name, score: Number(f.score), max_score: Number(f.max_score) } });
       setF({ ...f, name: "", score: "" });
+      reload();
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
+
+  const removeMark = async (id: string, name: string) => {
+    if (!confirm(`Delete the mark "${name}"?`)) return;
+    setErr(null);
+    try {
+      await api(`/api/grades/${id}`, { method: "DELETE" });
       reload();
     } catch (e) {
       setErr((e as Error).message);
@@ -120,6 +132,18 @@ function Grades() {
                   <Spark points={s.assessments.map((a) => a.percent)} color={s.subject.color} label={`${s.subject.name} marks`} />
                   <WhatIf marks={s.assessments.map((a) => ({ percent: Number(a.percent), weight: Number(a.weight) }))} target={s.targetPercent} color={s.subject.color} />
                   <span className="gp-note">{s.method}</span>
+                  <details className="gp-details">
+                    <summary className="gp-dim">Marks ({s.assessments.length})</summary>
+                    <div className="gp-list" style={{ marginTop: 10, overflow: "visible" }}>
+                      {s.assessments.map((a) => (
+                        <div key={a.id}>
+                          <span style={{ flex: 1, minWidth: 0 }}>{a.name}<span className="gp-sub" style={{ display: "block" }}>{Math.round(a.percent)}%{a.taken_on ? ` · ${a.taken_on}` : ""}</span></span>
+                          <Popover label="Edit"><MarkEdit mark={a} onSaved={reload} /></Popover>
+                          <button type="button" className="gp-btn" aria-label={`Delete ${a.name}`} onClick={() => removeMark(a.id, a.name)}>Delete</button>
+                        </div>
+                      ))}
+                    </div>
+                  </details>
                 </>
               )}
             </article>
@@ -200,5 +224,42 @@ function Habits() {
         {data.quizScores.length < 2 ? <p className="gp-dim">Take a couple of practice tests to see your trend.</p> : <Spark points={data.quizScores.map((q) => q.percent)} color="var(--mint)" label="Quiz scores" />}
       </section>
     </div>
+  );
+}
+
+/** Edit one mark inside the Cult UI popover. Saved as a percentage (score out of 100). */
+function MarkEdit({ mark, onSaved }: { mark: { id: string; name: string; percent: number; taken_on: string | null }; onSaved: () => void }) {
+  const { setOpen } = usePopover();
+  const [name, setName] = useState(mark.name);
+  const [pct, setPct] = useState(String(Math.round(mark.percent)));
+  const [on, setOn] = useState(mark.taken_on ?? "");
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const n = Number(pct);
+    if (!(n >= 0 && n <= 100)) return setErr("Enter a mark from 0 to 100.");
+    setBusy(true);
+    try {
+      await api(`/api/grades/${mark.id}`, { method: "PATCH", body: { name: name.trim(), score: n, max_score: 100, ...(on ? { taken_on: on } : {}) } });
+      setOpen(false);
+      onSaved();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form onSubmit={save} style={{ display: "contents" }}>
+      <label>Name<input className="gp-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required /></label>
+      <label>Mark (%)<input className="gp-input" inputMode="decimal" value={pct} onChange={(e) => setPct(e.target.value)} required /></label>
+      <label>Date<input className="gp-input" type="date" value={on} onChange={(e) => setOn(e.target.value)} /></label>
+      {err && <span role="alert" className="gp-sub" style={{ color: "var(--pink)" }}>{err}</span>}
+      <div className="pv-row">
+        <button type="button" className="gp-btn" onClick={() => setOpen(false)}>Cancel</button>
+        <button className="gp-btn gp-primary" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+      </div>
+    </form>
   );
 }

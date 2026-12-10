@@ -44,3 +44,15 @@ export async function discardPhoto(db: DB, uploadId: string, storagePath: string
   }
   await db.from("uploads").update({ storage_path: "" }).eq("id", uploadId);
 }
+
+/**
+ * finding DB2: photos that were never scanned (or whose scan failed and was never retried) stayed in storage
+ * forever. Each new upload clears this student's own photos older than a day. Rows stay for history.
+ * shortcut: only runs when the student uploads again; a scheduled sweep would also catch students who never return.
+ */
+export async function sweepOldPhotos(db: DB, userId: string) {
+  const cutoff = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const { data, error } = await db.from("uploads").select("id, storage_path").eq("user_id", userId).neq("storage_path", "").lt("created_at", cutoff).limit(20);
+  if (error) return console.error("[uploads] sweep", error);
+  for (const u of data ?? []) await discardPhoto(db, u.id, u.storage_path);
+}

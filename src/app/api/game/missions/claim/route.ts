@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { HttpError, parseBody, requireStudent, route } from "@/lib/api";
 import { loadGame } from "@/lib/game/state";
+import { claimSig } from "@/lib/game/claim";
 
 const Body = z.object({ key: z.string().min(1).max(20) });
 
@@ -20,7 +21,12 @@ export const POST = route(async (request: Request) => {
     p_xp: mission.xp,
     p_coins: mission.coins,
     p_label: `Mission: ${mission.title}`,
+    p_sig: claimSig(profile.id, "mission", mission.ref, mission.xp, mission.coins),
   });
-  if (error) throw new HttpError(429, "Claim limit reached for today.");
+  if (error) {
+    if (/claim limit/i.test(error.message)) throw new HttpError(429, "Claim limit reached for today.");
+    console.error("[claim]", error);
+    throw new HttpError(500, "Couldn't claim that right now. Try again.");
+  }
   return Response.json({ claimed: Boolean(data), xp: mission.xp, coins: mission.coins });
 });

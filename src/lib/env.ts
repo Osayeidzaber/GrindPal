@@ -3,7 +3,7 @@ import "server-only";
 // All secrets and the database address are SERVER-ONLY (no NEXT_PUBLIC_ prefix),
 // so the browser never learns where the data lives or which provider it is.
 
-function required(name: string): string {
+export function required(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`Missing environment variable ${name}. See .env.example.`);
   return value;

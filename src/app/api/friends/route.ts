@@ -17,8 +17,11 @@ export const POST = route(async (request: Request) => {
   const { code } = await parseBody(request, Body);
   const { data, error } = await db.rpc("send_friend_request", { p_code: code });
   if (error) {
-    const msg = /own code/i.test(error.message) ? "That's your own code!" : /limit/i.test(error.message) ? "Friend limit reached." : "No one has that code.";
-    throw new HttpError(400, msg);
+    if (/own code/i.test(error.message)) throw new HttpError(400, "That's your own code!");
+    if (/limit/i.test(error.message)) throw new HttpError(400, "Friend limit reached.");
+    if (/no one/i.test(error.message)) throw new HttpError(400, "No one has that code.");
+    console.error("[friends] request", error);
+    throw new HttpError(500, "Couldn't send the request. Try again.");
   }
   return Response.json({ status: data }, { status: 201 });
 });

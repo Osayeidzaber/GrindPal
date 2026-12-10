@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { fmtMin, useApi } from "@/lib/client";
 import { Pal, type PalState } from "./pal";
@@ -12,13 +12,15 @@ type Progress = {
   quizScores: { date: string; percent: number }[];
   totals: { studyMinutesThisWeek: number; tasksDoneThisWeek: number; streakDays: number };
 };
-type Slide = { key: string; bg: string; pal: PalState; kicker: string; big: string; line: string };
+type Slide = { key: string; bg: string; pal: PalState; kicker: string; big: string; line: string; board?: Row[] };
+type Row = { nickname: string; isMe: boolean; points: number; homeworkDone: number; studyMinutes: number };
+type Board = { board: Row[] };
 
 const wd = (s: string) => new Date(`${s}T12:00:00`).toLocaleDateString("en", { weekday: "long" });
 const SLIDE_MS = 5000;
 
 /** Builds the story from the last 14 days. Plain rules: every line is a real number from your data. */
-function slidesFrom(p: Progress): Slide[] {
+function slidesFrom(p: Progress, friends?: Board | null): Slide[] {
   const week = p.daily.slice(-7);
   const prev = p.daily.slice(-14, -7);
   const mins = week.reduce((s, d) => s + d.studyMinutes, 0);
@@ -42,6 +44,7 @@ function slidesFrom(p: Progress): Slide[] {
   if (top && top.studyMinutes) out.push({ key: "top", bg: top.subject.color, pal: "grind", kicker: "Most time went to", big: top.subject.name, line: `${fmtMin(top.studyMinutes)} in 2 weeks.${quiet.length ? ` ${quiet[0].subject.name} got none, worth a session?` : " Nothing left out."}` });
   out.push({ key: "done", bg: "oklch(0.5 0.1 170)", pal: done ? "done" : "sleepy", kicker: "Homework done", big: String(done), line: `${active} active day${active === 1 ? "" : "s"} out of 7 · ${p.totals.streakDays}-day streak.` });
   if (avg !== null) out.push({ key: "quiz", bg: "oklch(0.5 0.15 350)", pal: avg >= 70 ? "celebrate" : "thinking", kicker: "Practice quizzes", big: `${avg}%`, line: `Average across ${quizzes.length} quiz${quizzes.length > 1 ? "zes" : ""} this week.` });
+  if (friends) out.push(...friendSlides(friends.board, mins));
   out.push({
     key: "end", bg: "oklch(0.3 0.08 300)", pal: "love", kicker: "Next week",
     big: quiet[0] ? `Start with ${quiet[0].subject.name}` : mins < 120 ? "Aim for 20 a day" : "Keep the rhythm",
@@ -50,12 +53,58 @@ function slidesFrom(p: Progress): Slide[] {
   return out;
 }
 
+/** "You vs your friends" slides from the 7-day friends leaderboard (totals only, never anyone's tasks). */
+function friendSlides(board: Row[], myMins: number): Slide[] {
+  const others = board.filter((r) => !r.isMe);
+  if (!others.length) return [{ key: "friends", bg: "oklch(0.42 0.12 200)", pal: "love", kicker: "You vs your friends", big: "Solo week", line: "Add a friend in Friends and next week's Wrapped puts you side by side." }];
+  const rank = board.findIndex((r) => r.isMe) + 1;
+  const mostFocus = [...others].sort((a, b) => b.studyMinutes - a.studyMinutes)[0];
+  const gap = mostFocus.studyMinutes - myMins;
+  return [
+    {
+      key: "rank", bg: "oklch(0.45 0.14 160)", pal: rank === 1 ? "celebrate" : "grind", kicker: `Points vs ${others.length} friend${others.length > 1 ? "s" : ""}`,
+      big: rank === 1 ? "#1" : `#${rank} of ${board.length}`,
+      line: rank === 1 ? "Top of your friends this week. Everyone's chasing you now." : `${board[0].nickname} leads with ${board[0].points} points. You're ${board[0].points - board[rank - 1].points} behind.`,
+      board: board.slice(0, 4),
+    },
+    {
+      key: "focus-vs", bg: "oklch(0.42 0.15 265)", pal: gap <= 0 ? "proud" : "focus", kicker: "Focus face-off",
+      big: gap <= 0 ? "Most focused" : fmtMin(gap),
+      line: gap <= 0 ? `You out-focused every friend this week with ${fmtMin(myMins)}.` : `That's how far ${mostFocus.nickname} (${fmtMin(mostFocus.studyMinutes)}) is ahead of you on focus time.`,
+    },
+  ];
+}
+
+/** Sunday after 5 pm, or Monday, until seen: the week's Wrapped pops up once on the dashboard. */
+const SEEN = "gp_wrapped_seen";
+function weekKey(d: Date) {
+  const s = new Date(d);
+  s.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // Monday of this week
+  if (d.getDay() === 1) s.setDate(s.getDate() - 7); // Monday shows the week that just ended
+  return s.toDateString();
+}
+export function WrappedAuto() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const now = new Date();
+    const due = (now.getDay() === 0 && now.getHours() >= 17) || now.getDay() === 1;
+    if (!due || localStorage.getItem(SEEN) === weekKey(now)) return;
+    const t = setTimeout(() => setOpen(true), 1200); // let the dashboard land first
+    return () => clearTimeout(t);
+  }, []);
+  const close = useCallback(() => {
+    localStorage.setItem(SEEN, weekKey(new Date()));
+    setOpen(false);
+  }, []);
+  return open ? createPortal(<Story onClose={close} />, document.body) : null;
+}
+
 export function WeekReview() {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className="gp-btn rv-open" onClick={() => setOpen(true)}>
-        <span aria-hidden className="rv-spark">✦</span> Your week in review
+        <span aria-hidden className="rv-spark">✦</span> Weekly Wrapped
       </button>
       {open && createPortal(<Story onClose={() => setOpen(false)} />, document.body)}
     </>
@@ -64,13 +113,14 @@ export function WeekReview() {
 
 function Story({ onClose }: { onClose: () => void }) {
   const { data, error } = useApi<Progress>("/api/progress?days=14");
+  const friends = useApi<Board>("/api/leaderboard?days=7");
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const reduce = useReducedMotion();
-  const slides = data ? slidesFrom(data) : [];
+  const slides = data && (friends.data || friends.error) ? slidesFrom(data, friends.data) : [];
   const n = slides.length;
 
-  const next = useCallback(() => (i < n - 1 ? setI(i + 1) : onClose()), [i, n, onClose]);
+  const next = useCallback(() => (!n ? undefined : i < n - 1 ? setI(i + 1) : onClose()), [i, n, onClose]);
   const back = useCallback(() => setI((x) => Math.max(0, x - 1)), []);
 
   useEffect(() => {
@@ -78,8 +128,25 @@ function Story({ onClose }: { onClose: () => void }) {
     const t = setTimeout(next, SLIDE_MS);
     return () => clearTimeout(t);
   }, [i, n, paused, next]);
+  // Focus moves into the dialog, stays there on Tab, and returns to the opener on close.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    box.current?.focus();
+    return () => opener?.focus();
+  }, []);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (e.key === "Tab" && box.current) {
+        const f = [...box.current.querySelectorAll<HTMLElement>("button, [href], [tabindex]:not([tabindex='-1'])")];
+        if (!f.length) return e.preventDefault();
+        const [first, last] = [f[0], f[f.length - 1]];
+        const to = e.shiftKey ? (document.activeElement === first || document.activeElement === box.current ? last : null) : document.activeElement === last ? first : null;
+        if (to) {
+          e.preventDefault();
+          to.focus();
+        }
+      }
       if (e.key === "Escape") onClose();
       if (e.key === "ArrowRight" || e.key === " ") next();
       if (e.key === "ArrowLeft") back();
@@ -94,7 +161,7 @@ function Story({ onClose }: { onClose: () => void }) {
 
   const s = slides[i];
   return (
-    <motion.div className="gp rv" role="dialog" aria-modal="true" aria-label="Your week in review"
+    <motion.div ref={box} tabIndex={-1} className="gp rv" role="dialog" aria-modal="true" aria-label="Weekly Wrapped"
       initial={{ opacity: 0, scale: reduce ? 1 : 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 320, damping: 32 }}>
       <div className="rv-bars" aria-hidden>
         {slides.map((x, k) => (
@@ -105,7 +172,7 @@ function Story({ onClose }: { onClose: () => void }) {
       </div>
       <button type="button" className="rv-close" aria-label="Close" onClick={onClose}>✕</button>
 
-      {!data ? (
+      {!slides.length ? (
         <p className="rv-load">{error ?? "Adding up your week…"}</p>
       ) : (
         <AnimatePresence mode="wait">
@@ -116,6 +183,17 @@ function Story({ onClose }: { onClose: () => void }) {
             <span className="rv-kicker">{s.kicker}</span>
             <motion.b className="rv-big" initial={{ scale: reduce ? 1 : 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 22, delay: 0.08 }}>{s.big}</motion.b>
             <p className="rv-line">{s.line}</p>
+            {s.board && (
+              <ol className="rv-board">
+                {s.board.map((r, k) => (
+                  <motion.li key={r.nickname + k} data-me={r.isMe || undefined} initial={{ opacity: 0, x: reduce ? 0 : -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.25 + k * 0.08 }}>
+                    <span>{k + 1}</span><b>{r.isMe ? "You" : r.nickname}</b>
+                    <i style={{ width: `${Math.max(6, (100 * r.points) / Math.max(1, s.board![0].points))}%` }} />
+                    <em>{r.points}</em>
+                  </motion.li>
+                ))}
+              </ol>
+            )}
           </motion.div>
         </AnimatePresence>
       )}

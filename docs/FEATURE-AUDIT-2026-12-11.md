@@ -1,5 +1,10 @@
 # Feature audit & work plan notes — 2026-12-11
 
+> **Update (same day, later):** built since this was written — demo mode, AI disclaimer on the coach, Hugeicons credit,
+> first-minute tour, `/play` Rewards (missions, bosses, shop, badges, level), companion/vibe/nickname settings,
+> Notes tab with summarise + note→flashcards, subject add/edit/delete + target %, exam add/delete, mark delete,
+> unfriend, Tonight in the nav, dark error pages. See PROJECT.md "Known gaps" for what's still open.
+
 **Findings only. No code was changed for this document.**
 Truth source: the code as it stands in the working tree (uncommitted, multi-agent).
 Docs (PROJECT.md "Known gaps", PLAN.md) are partly stale — see §6.

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Pal } from "@/components/gp/pal";
 import { startTransition, useState } from "react";
 import { useApi } from "@/lib/client";
+import { ExamsSection } from "@/components/gp/exams";
 import { WeekLoad } from "@/components/gp/week-load";
 import { HomeworkCalendar } from "@/components/gp/calendar";
 import { Dot, ErrorNote, PageHead, Rows, Segmented, Swap, useSlidingPill } from "@/components/gp/ui";
@@ -61,6 +62,7 @@ export default function Schedule() {
       </PageHead>
       <ErrorNote>{subs.error || tasks.error}</ErrorNote>
       <WeekLoad onChanged={tasks.reload} />
+      <ExamsSection subjects={all} />
       <Segmented label="View" value={view} onChange={setView} options={[{ value: "day", label: "Day" }, { value: "month", label: "Homework calendar" }]} />
       {view === "month" ? <HomeworkCalendar subjects={all} /> : <>
 

@@ -35,6 +35,7 @@ export const GET = route(async (request: NextRequest) => {
 export const POST = route(async (request: Request) => {
   const { db, user } = await requireStudent();
   const body = await parseBody(request, Body);
+  if (!body.tasks.length && !body.exams.length) throw new HttpError(400, "Nothing to save.");
 
   await assertOwned(db, "subjects", user.id, [...body.tasks.map((t) => t.subject_id), ...body.exams.map((e) => e.subject_id)]);
   await assertOwned(db, "tasks", user.id, body.tasks.map((t) => t.parent_task_id));

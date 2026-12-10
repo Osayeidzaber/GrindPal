@@ -12,8 +12,10 @@ import { Buddy } from "./buddy";
 import { useSlidingPill } from "./ui";
 import { useHomeworkReminder } from "./reminder";
 
+const MID_SHOWN = 6;
 const NAV = [
   { href: "/dashboard", label: "Today" },
+  { href: "/tonight", label: "Tonight" },
   { href: "/diary", label: "Diary" },
   { href: "/schedule", label: "Planner" },
   { href: "/subjects", label: "Subjects" },
@@ -22,6 +24,7 @@ const NAV = [
   { href: "/goals", label: "Goals" },
   { href: "/progress", label: "Progress" },
   { href: "/friends", label: "Friends" },
+  { href: "/play", label: "Rewards" },
 ];
 
 // Phone tab bar: the 4 most-used places, the rest under "More".
@@ -99,6 +102,7 @@ export function Shell({ children }: { children: ReactNode }) {
     };
   }, [path]);
   const { ref, pill } = useSlidingPill('[aria-current="page"]', [path]);
+  const [moreOpen, setMoreOpen] = useState(false);
   const reduce = me.data?.profile.reduce_motion;
   // Phone: pages outside the 4 main tabs get a Back button (history if we came from inside the app, else Today).
   const router = useRouter();
@@ -128,11 +132,14 @@ export function Shell({ children }: { children: ReactNode }) {
         <nav ref={ref} aria-label="Main" className="gp-nav">
           {pill}
           {NAV.map((n, i) => (
-            <Link key={n.href} href={n.href} transitionTypes={[i > current ? "gp-fwd" : "gp-back"]} aria-current={i === current ? "page" : undefined}>
+            <Link key={n.href} href={n.href} className={i >= MID_SHOWN ? "gp-nav-extra" : undefined} transitionTypes={[i > current ? "gp-fwd" : "gp-back"]} aria-current={i === current ? "page" : undefined}>
               {n.label}
             </Link>
           ))}
+          {/* Mid-width laptops: the last items move into a More sheet instead of scrolling sideways. */}
+          <button type="button" className="gp-nav-more" data-on={current >= MID_SHOWN || undefined} aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>More</button>
         </nav>
+        <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} items={NAV.slice(MID_SHOWN)} path={path} />
         <div style={{ display: "flex", gap: 8 }}>
           <Buddy />
           <Link href="/settings" className="gp-btn" aria-current={path.startsWith("/settings") ? "page" : undefined}>Settings</Link>

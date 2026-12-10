@@ -1,0 +1,10 @@
+<h1 class="ta"><span>Make</span> <span>your</span> <span>study</span> <span>space</span></h1><p class="dm">Free for students. Takes a minute.</p>
+<span class="lb">I am a</span>
+<div class="seg" style="width:100%"><button class="on" style="flex:1">Student</button><button style="flex:1">Parent</button><button style="flex:1">Teacher</button></div>
+<button class="btn" style="min-height:48px">Continue with Google</button>
+<div class="fx sm dm"><span style="flex:1;height:1px;background:var(--ln)"></span>or with email<span style="flex:1;height:1px;background:var(--ln)"></span></div>
+<label class="lb" for="sn">First name<input id="sn" class="in" value="Amira"></label>
+<label class="lb" for="se">Email<input id="se" class="in" type="email" value="amira@school.org"></label>
+<label class="lb" for="sp">Password<input id="sp" class="in" type="password" value="••••••••"><span class="fx" style="gap:4px;margin-top:4px"><span class="bar" style="height:4px"><i style="width:100%;background:var(--mint)"></i></span><span class="bar" style="height:4px"><i style="width:100%;background:var(--mint)"></i></span><span class="bar" style="height:4px"><i style="width:100%;background:var(--mint)"></i></span><span class="bar" style="height:4px"></span></span><span class="sm dm">Good. 8+ characters.</span></label>
+<a class="btn pri spec" style="min-height:50px" href="Setup.dc.html">Create account</a>
+<span class="sm dm" style="text-align:center">Already have one? <a href="Login.dc.html">Log in</a></span>

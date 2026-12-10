@@ -124,7 +124,7 @@ export function Select<T extends string>({
                   )}
                 </li>
               ))}
-              {!shown.length && <li className="gp-dim" role="option" aria-selected={false} aria-disabled>No match for “{q}”</li>}
+              {!shown.length && <li className="gp-dim" role="presentation" aria-live="polite">No match for “{q}”</li>}
             </ul>
           </div>
         </>

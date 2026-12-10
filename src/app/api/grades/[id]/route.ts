@@ -15,7 +15,11 @@ export const PATCH = route(async (request: NextRequest, ctx: Ctx) => {
   const { db, user } = await requireStudent();
   const body = await parseBody(request, Patch);
   const { data, error } = await db.from("assessments").update(body).eq("id", id).eq("user_id", user.id).select().maybeSingle();
-  if (error) throw new HttpError(400, "Check the score is not more than the maximum.");
+  if (error?.code === "23514") throw new HttpError(400, "Check the score is not more than the maximum.");
+  if (error) {
+    console.error("[grades] update", error);
+    throw new HttpError(500, "Couldn't save the mark. Try again.");
+  }
   if (!data) throw new HttpError(404, "Mark not found.");
   return Response.json({ assessment: data });
 });

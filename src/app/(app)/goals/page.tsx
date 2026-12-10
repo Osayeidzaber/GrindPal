@@ -4,6 +4,7 @@ import { api, useApi } from "@/lib/client";
 import { CountUp } from "@/components/gp/motion";
 import { ErrorNote, PageHead, Ring, Rows, Segmented, Swap } from "@/components/gp/ui";
 import { Select } from "@/components/gp/select";
+import { ExpandableScreen } from "@/components/cult/expandable-screen";
 
 type Goal = { id: string; title: string; kind: string; target: number; current_value: number; percent: number; completed: boolean };
 const KINDS = [
@@ -87,7 +88,8 @@ export default function Goals() {
                 <b>{g.title}</b>
                 <span className="gp-sub">{Math.round(g.current_value)} of {g.target} · <CountUp value={g.percent} />%</span>
               </span>
-              <button type="button" className="gp-btn" style={{ minHeight: 40, fontSize: 13 }} onClick={() => remove(g.id)} aria-label={`Delete goal: ${g.title}`}>
+              <GoalEdit goal={g} onSaved={reload} />
+              <button type="button" className="gp-btn" style={{ minHeight: 44, fontSize: 13 }} onClick={() => remove(g.id)} aria-label={`Delete goal: ${g.title}`}>
                 Delete
               </button>
             </div>
@@ -95,5 +97,43 @@ export default function Goals() {
         </div>
       )}</Swap>
     </>
+  );
+}
+
+/** Edit a goal's name and target in the Cult UI expandable screen. */
+function GoalEdit({ goal, onSaved }: { goal: Goal; onSaved: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState(goal.title);
+  const [target, setTarget] = useState(goal.target);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const unit = KINDS.find((k) => k.value === goal.kind)?.unit ?? "";
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr(null);
+    try {
+      await api(`/api/goals/${goal.id}`, { method: "PATCH", body: { title: title.trim(), target } });
+      setOpen(false);
+      onSaved();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <ExpandableScreen open={open} onOpenChange={setOpen} title="Edit goal" trigger={<span style={{ fontSize: 13 }}>Edit</span>}>
+      <form className="gp-stack" style={{ gap: 14 }} onSubmit={save}>
+        <label className="gp-label">Goal<input className="gp-input" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+        <label className="gp-label">Target ({unit})<input type="number" className="gp-input" min={1} max={goal.kind === "quiz_score" ? 100 : 100000} value={target} onChange={(e) => setTarget(Number(e.target.value))} /></label>
+        <p className="gp-sub">Progress so far: {Math.round(goal.current_value)} {unit}. It keeps counting by itself.</p>
+        <ErrorNote>{err}</ErrorNote>
+        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+          <button type="button" className="gp-btn" onClick={() => setOpen(false)}>Cancel</button>
+          <button className="gp-btn gp-primary" disabled={busy}>{busy ? "Saving…" : "Save goal"}</button>
+        </div>
+      </form>
+    </ExpandableScreen>
   );
 }

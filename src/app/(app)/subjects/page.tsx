@@ -5,7 +5,7 @@ import { Bar, Dot, ErrorNote, PageHead, Rows } from "@/components/gp/ui";
 import { Select } from "@/components/gp/select";
 
 type Topic = { id: string; title: string; status: "not_started" | "in_progress" | "covered" };
-type Subjects = { subjects: { id: string; topics: Topic[] }[] };
+type Subjects = { subjects: { id: string; name: string; color: string; target_percent: number | null; topics: Topic[] }[] };
 // The red/amber/green map students make by hand: tap a topic to change how confident you are.
 const RAG = {
   not_started: { label: "Not yet", bg: "var(--raised)", fg: "var(--dim)", next: "in_progress" },
@@ -62,15 +62,21 @@ export default function Subjects() {
     }
   };
 
+  const [adding, setAdding] = useState(false);
+  const refresh = () => (reload(), topics.reload());
+
   const subjects = data?.subjects ?? [];
   return (
     <>
-      <PageHead title="Subjects" sub="How much you've studied each one, and which topics you're sure of." />
+      <PageHead title="Subjects" sub="How much you've studied each one, and which topics you're sure of.">
+        <button type="button" className="gp-btn gp-primary" aria-expanded={adding} onClick={() => setAdding(!adding)}>Add subject</button>
+      </PageHead>
+      {adding && <SubjectForm onDone={() => (setAdding(false), refresh())} onError={setErr} />}
       <ErrorNote>{error || err}</ErrorNote>
       {loading ? (
         <Rows n={4} h={120} />
       ) : subjects.length === 0 ? (
-        <p className="gp-dim">No subjects yet. Scan your timetable in setup first.</p>
+        <p className="gp-dim">No subjects yet. Add one above, or scan your timetable from the Planner.</p>
       ) : (
         <div className="gp-grid gp-in">
           {subjects.map((s) => (
@@ -117,6 +123,15 @@ export default function Subjects() {
                         </div>
                       )}
                       <AddTopics subjectId={s.subject.id} onAdded={topics.reload} onError={setErr} />
+                      {(() => {
+                        const full = topics.data?.subjects.find((x) => x.id === s.subject.id);
+                        return full ? (
+                          <details className="gp-details">
+                            <summary className="gp-dim">Edit or delete {s.subject.name}</summary>
+                            <SubjectForm subject={full} onDone={refresh} onError={setErr} />
+                          </details>
+                        ) : null;
+                      })()}
                     </div>
                   </details>
                 );
@@ -170,6 +185,60 @@ function AddTopics({ subjectId, onAdded, onError }: { subjectId: string; onAdded
     <form style={{ display: "flex", gap: 8 }} onSubmit={(e) => (e.preventDefault(), add())}>
       <input className="gp-input" style={{ flex: 1, minHeight: 40 }} maxLength={600} value={text} onChange={(e) => setText(e.target.value)} placeholder="Add topics, e.g. Waves, Energy" aria-label="Add topics" />
       <button className="gp-btn" style={{ minHeight: 40 }} disabled={busy || !text.trim()}>{busy ? "Adding…" : "Add"}</button>
+    </form>
+  );
+}
+
+const COLORS = ["#7C5CFF", "#3DDC97", "#FF8A3D", "#4CC9F0", "#FF5D8F", "#F9C74F", "#90BE6D", "#B388EB"];
+
+/** Add a subject, or rename / recolour / set the target grade / delete an existing one. */
+function SubjectForm({ subject, onDone, onError }: { subject?: { id: string; name: string; color: string; target_percent: number | null }; onDone: () => void; onError: (e: string) => void }) {
+  const [f, setF] = useState({ name: subject?.name ?? "", color: subject?.color ?? COLORS[0], target: subject?.target_percent ? String(subject.target_percent) : "" });
+  const [busy, setBusy] = useState(false);
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    try {
+      await fn();
+      onDone();
+    } catch (e) {
+      onError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const target = f.target ? Number(f.target) : null;
+  const submit = () =>
+    run(() =>
+      subject
+        ? api(`/api/subjects/${subject.id}`, { method: "PATCH", body: { name: f.name, color: f.color, target_percent: target } })
+        : api("/api/subjects", { body: { name: f.name, color: f.color, ...(target ? { target_percent: target } : {}) } }),
+    );
+  const remove = () =>
+    subject &&
+    confirm(`Delete ${subject.name}? Its topics, timetable slots and marks go too. Homework and notes stay.`) &&
+    run(() => api(`/api/subjects/${subject.id}`, { method: "DELETE" }));
+  return (
+    <form className={subject ? "gp-stack" : "gp-tile gp-reveal gp-stack"} style={{ paddingTop: subject ? 12 : undefined }} onSubmit={(e) => (e.preventDefault(), submit())}>
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
+        <label className="gp-label" style={{ flex: "1 1 200px" }}>
+          Name
+          <input className="gp-input" required maxLength={60} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Chemistry" />
+        </label>
+        <label className="gp-label">
+          Target mark (%)
+          <input className="gp-input" type="number" min={1} max={100} value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} style={{ width: 130 }} placeholder="e.g. 80" />
+        </label>
+      </div>
+      <div role="radiogroup" aria-label="Colour" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {COLORS.map((c) => (
+          <button key={c} type="button" role="radio" aria-checked={f.color.toLowerCase() === c.toLowerCase()} aria-label={`Colour ${c}`} onClick={() => setF({ ...f, color: c })}
+            style={{ width: 44, height: 44, borderRadius: 999, background: c, border: f.color.toLowerCase() === c.toLowerCase() ? "3px solid var(--text)" : "3px solid transparent", cursor: "pointer" }} />
+        ))}
+      </div>
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <button className="gp-btn gp-primary" disabled={busy || !f.name.trim()}>{subject ? "Save changes" : "Add subject"}</button>
+        {subject && <button type="button" className="gp-btn" disabled={busy} onClick={remove}>Delete subject</button>}
+      </div>
     </form>
   );
 }

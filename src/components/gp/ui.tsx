@@ -1,4 +1,5 @@
 "use client";
+import { TextAnimate } from "@/components/cult/text-animate";
 import RubberSegment from "@/components/rb/RubberSegment";
 import { startTransition, useLayoutEffect, useRef, useState, ViewTransition, type ReactNode } from "react";
 
@@ -94,7 +95,7 @@ export function PageHead({ title, sub, children }: { title: string; sub?: string
   return (
     <header style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, flexWrap: "wrap" }}>
       <div className="gp-stack" style={{ gap: 6 }}>
-        <h1 className="gp-display">{title}</h1>
+        <h1 className="gp-display"><TextAnimate key={title} text={title} /></h1>
         {sub && <p className="gp-dim" style={{ maxWidth: "62ch", lineHeight: 1.5 }}>{sub}</p>}
       </div>
       {children}

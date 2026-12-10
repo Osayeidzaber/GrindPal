@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GrindPal landing</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/e2e82349a13a087eb6384f5f4dd20145">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&amp;family=Nunito:wght@800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#121016}
+.stage{position:relative;border-radius:28px;padding:20px;background:radial-gradient(115% 95% at 50% 8%,oklch(0.44 0.18 320),oklch(0.23 0.1 298) 72%);display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.diary{transform:rotate(-3deg);padding:14px 12px 16px 30px;border-radius:6px;background:oklch(0.97 0.02 95);color:oklch(0.28 0.05 260);font:700 14px/26px Nunito,sans-serif;position:relative;overflow:hidden;background-image:repeating-linear-gradient(transparent 0 25px,oklch(0.8 0.04 250 / .5) 25px 26px)}
+.diary::before{content:"";position:absolute;top:0;bottom:0;left:20px;width:1px;background:oklch(0.7 0.14 20 / .6)}
+.scan{position:absolute;left:0;right:0;top:0;height:34px;background:linear-gradient(transparent,oklch(0.88 0.08 180 / .45),transparent);animation:scan 3.2s cubic-bezier(.32,.72,0,1) infinite}
+@keyframes scan{to{transform:translateY(190px)}}
+.hi{background:oklch(0.9 0.14 95 / .6);border-radius:4px}
+</style>
+</helmet>
+<div class="gp">
+<header class="top">
+<a class="logo" href="Main.dc.html"><img src="/_blob/0d7b82251c22b141b7bc15f6940b3ab0" alt=""><span>Grind<b>Pal</b></span></a>
+<nav class="fx" style="margin-left:auto;gap:4px" aria-label="Site">
+<a class="btn" style="border:0;color:var(--dm)" href="#how">How it works</a>
+<a class="btn" style="border:0;color:var(--dm)" href="#family">For parents</a>
+<a class="btn" href="Login.dc.html">Log in</a>
+<a class="btn pri" href="Signup.dc.html">Scan my diary</a>
+</nav>
+</header>
+<main class="wrap" style="gap:56px">
+<section class="g" style="align-items:center;gap:40px;padding-top:28px">
+<div class="c6 st a" style="gap:20px">
+<h1 class="ta" style="font-size:64px;line-height:1.0;letter-spacing:-.04em"><span>Your</span> <span>school</span> <span>diary</span> <span>in.</span><br><span>Tonight's</span> <span>plan</span> <span>out.</span></h1>
+<p class="dm" style="font-size:18px;max-width:50ch">Snap the homework you scribbled down at school. GrindPal turns it into a plan for tonight, then keeps you on it with a focus timer, practice tests and a pal who notices.</p>
+<div class="fx" style="gap:12px">
+<div class="star" style="width:200px"><a class="btn pri" style="min-height:52px;font-size:16px" href="Signup.dc.html">Scan my diary</a></div>
+<a class="btn" style="min-height:52px" href="Dashboard.dc.html">Try the demo, no sign-up</a>
+</div>
+<div class="g" style="gap:10px;margin-top:6px">
+<div class="c4 row" style="flex-direction:column;align-items:flex-start;gap:2px;min-height:0;padding:12px"><span class="big" style="font-size:22px">1 photo</span><span class="dm sm">is the whole input</span></div>
+<div class="c4 row" style="flex-direction:column;align-items:flex-start;gap:2px;min-height:0;padding:12px"><span class="big" style="font-size:22px">0 photos</span><span class="dm sm">kept after reading</span></div>
+<div class="c4 row" style="flex-direction:column;align-items:flex-start;gap:2px;min-height:0;padding:12px"><span class="big" style="font-size:22px">Free</span><span class="dm sm">for students</span></div>
+</div>
+</div>
+<div class="c6 stage">
+<div class="seg" style="align-self:center;background:oklch(0 0 0 / .25)"><button class="on">Normal night</button><button>Exam crunch</button><button>Messy page</button></div>
+<div style="display:grid;grid-template-columns:.9fr auto 1.15fr;gap:14px;align-items:center">
+<div class="diary"><div class="scan"></div>
+<div style="font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:oklch(0.42 0.08 280)">Tue 9 · Diary</div>
+<div class="hi">Maths — ex 4B q1–12</div><div>Physics w/sheet</div><div>due next lesson</div><div class="hi">Hist — 1 para src B</div><div>Bio — label cell diag</div>
+</div>
+<span style="color:var(--mint);font-size:22px;font-weight:700">→</span>
+<div class="t" style="background:var(--sf);box-shadow:0 14px 32px oklch(0 0 0 / .38)">
+<div class="fx sp"><h2>Tonight's plan</h2><span class="tag" style="background:var(--mint);color:var(--ink)">45m left</span></div>
+<div class="bar"><i style="width:28%;background:var(--mint)"></i></div>
+<div class="st alist">
+<div class="row" style="min-height:42px"><span class="chk on"></span><div class="st" style="gap:0"><span class="done">Maths ex 4B, q1–12</span><span class="dm sm">Due Wed · 25m</span></div></div>
+<div class="row" style="min-height:42px"><span class="chk"></span><div class="st" style="gap:0"><span>Physics worksheet</span><span class="dm sm">Due Thu · matched Thu P2</span></div></div>
+<div class="row" style="min-height:42px"><span class="chk"></span><div class="st" style="gap:0"><span>History paragraph, source B</span><span class="dm sm">Due Wed · 15m</span></div></div>
+</div>
+</div>
+</div>
+<div class="row" style="background:oklch(0 0 0 / .3)"><img class="pal" src="/_blob/627984ba6f858787a062d8d664d0b739" alt="" style="width:40px;height:40px"><div class="st" style="gap:0"><span class="sm" style="color:var(--pink);font-weight:700">Pal · tonight's coach</span><span>45m left tonight. Tap a task as you finish it.</span></div></div>
+</div>
+</section>
+
+<section id="how" class="st" style="gap:18px">
+<div class="head"><h2 style="font-size:40px;letter-spacing:-.03em">From bag to bed.</h2><p class="dm" style="max-width:44ch">Four steps, one evening. Every step below is the real screen, running.</p></div>
+<div class="g">
+<div class="c5 t spot hero" style="padding:20px">
+<span class="tag" style="align-self:flex-start">4:30 · Get home</span>
+<h3 style="font-size:20px">Snap the diary, check what Pal read</h3>
+<p class="dm">Pal flags what it couldn't read. Untick anything wrong; only what you confirm is added.</p>
+<div class="st">
+<div class="row"><span class="mk ok">✓</span><span style="flex:1">Maths ex 4B, q1–12</span><span class="tag">Wed</span></div>
+<div class="row"><span class="mk ok">✓</span><span style="flex:1">Physics worksheet</span><span class="tag">Thu</span></div>
+<div class="row" style="outline:1px solid oklch(0.82 0.12 65 / .5)"><span class="mk warn">!</span><div class="st" style="gap:0;flex:1"><span>English, read ch 7 +</span><span class="sm" style="color:var(--or)">Couldn't read the rest. Check it.</span></div></div>
+</div>
+<a class="btn pri spec" href="Diary.dc.html">Add 3 · 1 needs checking</a>
+</div>
+<div class="c7 g" style="gap:12px">
+<div class="c6 t spot"><span class="tag" style="align-self:flex-start">Once · Set up</span><h3 style="font-size:18px">Due dates from your timetable</h3><p class="dm sm">"Due next Physics" becomes a real date.</p>
+<div class="g" style="gap:6px"><div class="c6 row" style="min-height:36px">Maths</div><div class="c6 row" style="min-height:36px;background:var(--lav);color:var(--ink);font-weight:650">Physics</div><div class="c6 row" style="min-height:36px">English</div><div class="c6 row" style="min-height:36px">Chem</div></div>
+<span class="sm dm">"Physics w/sheet due next lesson" → <b style="color:var(--tx)">Thu 11</b></span></div>
+<div class="c6 t spot"><span class="tag" style="align-self:flex-start">7:00 · Work</span><h3 style="font-size:18px">A focus timer that keeps counting</h3>
+<div class="fx sp"><span class="big" style="font-size:52px">18:42</span><img class="pal" src="/_blob/c347a48925b89dbcb5ec34b5f7c2dbd2" alt="" style="width:56px"></div>
+<div class="bar"><i style="width:62%;background:var(--mint)"></i></div>
+<div class="fx sp"><span class="sm dm">1h 05m on Maths this week</span><button class="btn pri fuse" style="min-height:38px">Pause</button></div></div>
+<div class="c6 t spot"><span class="tag" style="align-self:flex-start">8:30 · Revise</span><h3 style="font-size:18px">Flashcards on weak topics</h3>
+<div class="flip" style="height:120px"><div><div class="fa"><span class="sm dm">Physics · Waves</span><b>What is the unit of frequency?</b></div><div class="fb"><span class="sm">Answer</span><b style="font-size:20px">Hertz (Hz)</b></div></div></div></div>
+<div class="c6 t spot"><span class="tag" style="align-self:flex-start">9:00 · Check</span><h3 style="font-size:18px">Practice tests on your weak topics</h3>
+<div class="st"><div class="fx"><span class="mk ok">✓</span><span class="sm">Waves: speed = f × λ</span></div><div class="fx"><span class="mk no">✕</span><span class="sm">Energy stores</span></div><div class="fx"><span class="mk ok">✓</span><span class="sm">Refraction</span></div></div>
+<div class="fx sp"><span class="big" style="font-size:28px"><span class="roll">8</span>/10</span><span class="tag">Hard · 25s</span></div></div>
+</div>
+</div>
+</section>
+
+<section class="g">
+<div class="c5 t" style="padding:20px">
+<h2 style="font-size:28px;letter-spacing:-.02em">Pal says it how you would.</h2>
+<div class="seg" style="align-self:flex-start"><button>Formal</button><button class="on">Fun</button><button>Brainrot</button></div>
+<div class="row" style="align-items:flex-start;padding:14px"><img class="pal" src="/_blob/134ca3e23d3eb7cc5e6b8a9263551104" alt="" style="width:52px"><p>Three things tonight and one is already done. History next, it's short. Then you're free.</p></div>
+<div class="fx"><span class="tag">kai</span><span class="tag">mochi</span><span class="tag" style="background:var(--mint);color:var(--ink)">volt</span><span class="tag">sora</span></div>
+</div>
+<div class="c7 t" style="padding:20px">
+<div class="fx sp"><h2 style="font-size:28px;letter-spacing:-.02em">See the crunch before it hits.</h2><button class="btn pri">Smooth my week</button></div>
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:150px">
+<div class="st" style="align-items:center"><div style="width:100%;height:40px;border-radius:10px;background:var(--rs);animation:up .6s both"></div><span class="sm dm">Mon</span></div>
+<div class="st" style="align-items:center"><div style="width:100%;height:70px;border-radius:10px;background:var(--rs)"></div><span class="sm dm">Tue</span></div>
+<div class="st" style="align-items:center"><div style="width:100%;height:120px;border-radius:10px;background:var(--or)"></div><span class="sm" style="color:var(--or);font-weight:700">Wed</span></div>
+<div class="st" style="align-items:center"><div style="width:100%;height:56px;border-radius:10px;background:var(--rs)"></div><span class="sm dm">Thu</span></div>
+<div class="st" style="align-items:center"><div style="width:100%;height:30px;border-radius:10px;background:var(--rs)"></div><span class="sm dm">Fri</span></div>
+<div class="st" style="align-items:center"><div style="width:100%;height:16px;border-radius:10px;background:var(--rs)"></div><span class="sm dm">Sat</span></div>
+<div class="st" style="align-items:center"><div style="width:100%;height:24px;border-radius:10px;background:var(--rs)"></div><span class="sm dm">Sun</span></div>
+</div>
+<div class="row"><span class="dot" style="background:var(--or)"></span><span style="flex:1">Wednesday has 4 things due. Start one on Monday.</span><span class="lb">What if my next mark is… <b style="color:var(--tx)">72</b> → predicted B</span></div>
+</div>
+</section>
+
+<section id="family" class="g">
+<div class="c8 t hero" style="padding:28px;flex-direction:row;align-items:center;gap:24px">
+<img class="pal" src="/_blob/134ca3e23d3eb7cc5e6b8a9263551104" alt="" style="width:110px">
+<div class="st" style="gap:12px;flex:1"><h2 style="font-size:36px;letter-spacing:-.03em">Ready when your homework is.</h2><p class="dm">Free for students. Parents and teachers see totals only, after the student shares a code.</p>
+<div class="fx"><a class="btn pri" href="Signup.dc.html">Scan my diary</a><a class="btn" href="Family.dc.html">I'm a parent or teacher</a></div></div>
+</div>
+<div class="c4 t" style="padding:20px"><h2>Privacy & safety</h2>
+<div class="fx"><span class="mk ok">✓</span><span class="sm">Diary photos deleted as soon as they're read</span></div>
+<div class="fx"><span class="mk ok">✓</span><span class="sm">Friends see totals, never tasks or marks</span></div>
+<div class="fx"><span class="mk ok">✓</span><span class="sm">Adults need a one-time code from the student</span></div>
+<div class="fx"><span class="mk ok">✓</span><span class="sm">AI only when rules can't do it</span></div></div>
+</section>
+
+<footer class="fx sp" style="border-top:1px solid var(--ln);padding-top:20px">
+<span class="logo" style="font-size:16px"><img src="/_blob/0d7b82251c22b141b7bc15f6940b3ab0" alt="" style="width:26px;height:26px">Grind<b>Pal</b></span>
+<span class="dm sm">Icons: Hugeicons · Components: React Bits, Cult UI, Magic UI</span>
+<div class="fx"><a href="Login.dc.html" class="sm">Log in</a><a href="Signup.dc.html" class="sm">Sign up</a><a href="Family.dc.html" class="sm">Parents</a></div>
+</footer>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2350}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

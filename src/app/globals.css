@@ -31,9 +31,11 @@
   --font-brand: var(--font-nunito);
 }
 
+/* Dark from the first paint: overscroll, route changes and error pages must never flash light. */
+html { color-scheme: dark; background: oklch(0.14 0.006 285); }
 body {
-  background: var(--color-background);
-  color: var(--color-body);
+  background: oklch(0.14 0.006 285);
+  color: oklch(0.97 0.003 285);
 }
 
 /* Wordmark: "Pal" in hot pink */

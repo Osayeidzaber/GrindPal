@@ -7,6 +7,7 @@ import { Plan } from "@/components/gp/demo";
 import { HeroStage } from "@/components/gp/hero-stage";
 import { Appear, SpecularCta } from "@/components/gp/landing-fx";
 import { FlashDemo, LiveTimer, VibeDemo, WeekDemo, WhatIfDemo } from "@/components/gp/landing-demos";
+import { DemoButton } from "@/components/gp/demo-button";
 
 export default function Landing() {
   return (
@@ -28,9 +29,10 @@ export default function Landing() {
             </p>
             <div className="lp-actions">
               <SpecularCta href="/signup">Scan my diary</SpecularCta>
+              <DemoButton />
               <span className="lp-login">Already using GrindPal? <Link href="/login">Log in</Link></span>
             </div>
-            <p className="lp-sub">Free, for students only. Make an account, then snap your first page.</p>
+            <p className="lp-sub">Free, for students only. Or try the demo: a sample student, no password, no photos.</p>
             <p className="lp-chip"><span aria-hidden>✓</span> Photos are deleted as soon as they&apos;re read</p>
           </div>
           <HeroStage />
@@ -171,6 +173,7 @@ export default function Landing() {
             <div className="lp-footer-links">
               <Link href="/login">Log in</Link>
               <Link href="/signup">Get started</Link>
+              <a href="https://hugeicons.com" target="_blank" rel="noopener noreferrer">Icons by Hugeicons</a> · Components from <a href="https://reactbits.dev" target="_blank" rel="noopener noreferrer">React Bits</a>, <a href="https://www.cult-ui.com" target="_blank" rel="noopener noreferrer">Cult UI</a> and <a href="https://magicui.design" target="_blank" rel="noopener noreferrer">Magic UI</a>
             </div>
           </div>
         </div>

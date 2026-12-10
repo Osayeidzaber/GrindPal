@@ -1,0 +1,29 @@
+"use client";
+// Adapted from Cult UI "RollingNumber" (https://www.cult-ui.com, MIT). Added: starts from 0, honours reduced motion.
+import { useEffect } from "react";
+import { motion, useReducedMotion, useSpring, useTransform } from "motion/react";
+
+export function RollingNumber({
+  value,
+  format = (n) => n.toLocaleString(),
+  precision = 0,
+  mass = 0.8,
+  stiffness = 75,
+  damping = 15,
+}: {
+  value: number;
+  format?: (n: number) => string;
+  precision?: number;
+  mass?: number;
+  stiffness?: number;
+  damping?: number;
+}) {
+  const reduce = useReducedMotion() || (typeof document !== "undefined" && document.documentElement.classList.contains("gp-reduce"));
+  const spring = useSpring(0, { mass, stiffness, damping });
+  const display = useTransform(spring, (n) => format(Number(n.toFixed(precision))));
+  useEffect(() => {
+    if (reduce) spring.jump(value);
+    else spring.set(value);
+  }, [spring, value, reduce]);
+  return <motion.span style={{ fontVariantNumeric: "tabular-nums" }}>{display}</motion.span>;
+}

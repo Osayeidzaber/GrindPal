@@ -7,10 +7,14 @@ import { toast } from "sonner";
 import { Reveal, RevealItem } from "@/components/gp/reveal";
 import { Pal } from "@/components/gp/pal";
 import { api, fmtMin, useApi } from "@/lib/client";
+import { MorphSurface } from "@/components/cult/morph-surface";
+import { AccountChip } from "@/components/gp/account-chip";
+import { WeekReview, WrappedAuto } from "@/components/gp/review";
 import { nudges } from "@/lib/nudges";
 import { addDaysIso } from "@/lib/tonight";
 import { CountUp, useSpark } from "@/components/gp/motion";
 import { Bar, Dot, ErrorNote, Rows, Skeleton } from "@/components/gp/ui";
+import { Tour } from "@/components/gp/tour";
 import { SubjectTime } from "@/components/gp/subject-time";
 import { PackBag } from "@/components/gp/bag";
 
@@ -18,7 +22,8 @@ type Subj = { id: string; name: string; color: string } | null;
 type Item = { kind: "task" | "revision"; taskId?: string; examId?: string; title: string; subject: Subj; minutes: number; reason: string };
 type Tonight = { date: string; totalMinutes: number; items: Item[] };
 type Game = {
-  player: { nickname: string; streak: number };
+  player: { nickname: string; streak: number; level: number; rank: string; progress: number; coins: number };
+  missions: { complete: boolean; claimed: boolean }[];
   study: { subject: { id: string; name: string; color: string }; minutesWeek: number; weeklyTarget: number }[];
   nextUp: { subject: { name: string }; reasons: string[]; suggestedMinutes: number }[];
   weekly: { minutesThisWeek: number; minutesLastWeek: number };
@@ -30,7 +35,7 @@ const dayLabel = (iso: string, opts: Intl.DateTimeFormatOptions) => new Date(`${
 
 export default function Home() {
   const tonight = useApi<Tonight>("/api/tonight");
-  const game = useApi<Game>("/api/game");
+  const game = useApi<Game>("/api/game", "POST");
   const exams = useApi<Exams>("/api/exams");
   const subjects = useApi<Subjects>("/api/subjects");
   const open = useApi<{ tasks: { due_date: string | null }[] }>("/api/tasks?status=open");
@@ -106,8 +111,24 @@ export default function Home() {
               {date && game.data ? `${hello}, ${game.data.player.nickname}` : "\u00a0"}
             </h1>
           </div>
-          <Pal state={next && next.daysLeft <= 3 ? "panic" : left.length ? "grind" : "done"} size={56} />
+          <AccountChip />
         </header>
+
+        <Tour />
+        <WrappedAuto />
+        <div className="db-wrapped">
+          <Pal state={next && next.daysLeft <= 3 ? "panic" : left.length ? "grind" : "done"} size={44} />
+          <span style={{ flex: 1, minWidth: 0 }}><b>Your week, wrapped</b><span className="gp-sub" style={{ display: "block" }}>Focus, homework and how you stack up against friends.</span></span>
+          <WeekReview />
+        </div>
+
+        <MorphSurface label="Quick add homework" placeholder="e.g. Maths worksheet p.42" submitLabel="Add homework"
+          onSubmit={async (title) => {
+            await api("/api/tasks", { method: "POST", body: { tasks: [{ title }] } });
+            toast.success("Added. Set its subject and due date in Homework.");
+            tonight.reload();
+            open.reload();
+          }} />
 
         <section className="gp-hero" aria-label="Tonight">
           {tonight.loading ? (
@@ -120,7 +141,7 @@ export default function Home() {
                 </div>
                 <p className="gp-dim" style={{ marginTop: 8 }}>About {fmtMin(minutesLeft)}. Start with 10 minutes on the first one.</p>
               </div>
-              <StarBorder as={Link} href="/tonight" transitionTypes={["gp-fwd"]} theme="light" trailColor="#5003C0" style={{ minHeight: 54, fontSize: 16, width: "100%", textDecoration: "none" }}>
+              <StarBorder as={Link} href="/tonight" transitionTypes={["gp-fwd"]} theme="light" trailColor="#ffffff" style={{ minHeight: 54, fontSize: 16, width: "100%", textDecoration: "none" }}>
                 <span style={{ color: "var(--ink)" }}>Start tonight</span>
               </StarBorder>
             </>
@@ -132,7 +153,7 @@ export default function Home() {
                   {items.length ? "Nice. Anything new from school today?" : "Add what was set at school and we'll plan your evening."}
                 </p>
               </div>
-              <StarBorder as={Link} href="/diary" transitionTypes={["gp-fwd"]} theme="light" trailColor="#5003C0" style={{ minHeight: 54, fontSize: 16, width: "100%", textDecoration: "none" }}>
+              <StarBorder as={Link} href="/diary" transitionTypes={["gp-fwd"]} theme="light" trailColor="#ffffff" style={{ minHeight: 54, fontSize: 16, width: "100%", textDecoration: "none" }}>
                 <span style={{ color: "var(--ink)" }}>Add today&apos;s diary</span>
               </StarBorder>
             </>
@@ -227,6 +248,25 @@ export default function Home() {
             <span className="gp-sub">last week</span>
           </div>
         </div>
+
+        {game.data && (
+          <Link href="/play" className="gp-list" style={{ textDecoration: "none", color: "inherit" }} aria-label="Level and rewards">
+            <div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <b>Level {game.data.player.level} · {game.data.player.rank}</b>
+                <span className="gp-sub" style={{ display: "block", marginBottom: 6 }}>
+                  {game.data.player.coins} coins
+                  {(() => {
+                    const ready = game.data.missions.filter((m) => m.complete && !m.claimed).length;
+                    return ready ? ` · ${ready} mission${ready > 1 ? "s" : ""} ready to claim` : "";
+                  })()}
+                </span>
+                <Bar percent={game.data.player.progress} />
+              </div>
+              <span style={{ color: "var(--mint)", fontWeight: 600 }}>Rewards</span>
+            </div>
+          </Link>
+        )}
 
         {game.data?.nextUp[0] && (
           <Link href="/focus" className="gp-list" style={{ textDecoration: "none", color: "inherit" }}>

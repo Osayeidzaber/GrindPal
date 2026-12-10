@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Family</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/e2e82349a13a087eb6384f5f4dd20145">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&amp;family=Nunito:wght@800;900&amp;display=swap" rel="stylesheet">
+<style>body{margin:0;background:#121016}</style>
+</helmet>
+<div class="gp">
+<header class="top"><a class="logo" href="Main.dc.html"><img src="/_blob/0d7b82251c22b141b7bc15f6940b3ab0" alt=""><span>Grind<b>Pal</b></span></a><span class="tag" style="margin-left:12px">Parent</span><button class="btn" style="margin-left:auto">Log out</button></header>
+<main class="wrap">
+<div class="head"><div class="st" style="gap:4px"><h1 class="ta"><span>Hi</span> <span>Rania</span></h1><span class="dm">Your linked children. You see totals only, never their tasks, notes or photos.</span></div></div>
+<div class="g a">
+<a class="c4 t spot" href="FamilyStudent.dc.html" style="color:var(--tx)">
+<div class="fx"><i class="av"><i style="background:var(--lav);width:44px;height:44px;font-size:15px">AM</i></i><div class="st" style="gap:0;flex:1"><b style="font-size:18px">Amira</b><span class="sm dm">Year 10 · active today</span></div><span class="tag" style="background:var(--mint);color:var(--ink)">On track</span></div>
+<div class="g" style="gap:8px">
+<div class="c4 row" style="flex-direction:column;align-items:flex-start;gap:0"><b class="big roll" style="font-size:20px">3h 57</b><span class="sm dm">this week</span></div>
+<div class="c4 row" style="flex-direction:column;align-items:flex-start;gap:0"><b class="big roll" style="font-size:20px">7/11</b><span class="sm dm">homework</span></div>
+<div class="c4 row" style="flex-direction:column;align-items:flex-start;gap:0"><b class="big roll" style="font-size:20px">76%</b><span class="sm dm">quiz avg</span></div>
+</div>
+<div class="heat" style="grid-template-columns:repeat(7,minmax(0,1fr))"><i class="h2"></i><i class="h3"></i><i class="h1"></i><i class="h3"></i><i class="h2"></i><i></i><i class="h1"></i></div>
+<div class="fx sp"><span class="sm dm">Next test: Physics, Tue 16</span><span class="sm" style="color:var(--mint)">Open</span></div>
+</a>
+<a class="c4 t spot" href="FamilyStudent.dc.html" style="color:var(--tx)">
+<div class="fx"><i class="av"><i style="background:var(--or);width:44px;height:44px;font-size:15px">YM</i></i><div class="st" style="gap:0;flex:1"><b style="font-size:18px">Yusuf</b><span class="sm dm">Year 7 · last seen Tue</span></div><span class="tag" style="color:var(--or)">Quiet week</span></div>
+<div class="g" style="gap:8px">
+<div class="c4 row" style="flex-direction:column;align-items:flex-start;gap:0"><b class="big roll" style="font-size:20px">0h 45</b><span class="sm dm">this week</span></div>
+<div class="c4 row" style="flex-direction:column;align-items:flex-start;gap:0"><b class="big roll" style="font-size:20px">2/6</b><span class="sm dm">homework</span></div>
+<div class="c4 row" style="flex-direction:column;align-items:flex-start;gap:0"><b class="big" style="font-size:20px">—</b><span class="sm dm">no quizzes</span></div>
+</div>
+<div class="heat" style="grid-template-columns:repeat(7,minmax(0,1fr))"><i class="h1"></i><i></i><i></i><i class="h2"></i><i></i><i></i><i></i></div>
+<div class="fx sp"><span class="sm dm">No tests coming up</span><span class="sm" style="color:var(--mint)">Open</span></div>
+</a>
+<section class="c4 t"><h2>Link another child</h2><p class="sm dm">Ask them for the 8-letter code in their GrindPal Settings. It works once, for 24 hours.</p>
+<div class="slots"><i>K</i><i>7</i><i>M</i><i>Q</i><i style="border-color:var(--mint)">2</i><i></i><i></i><i></i></div>
+<button class="btn pri">Link</button>
+<div class="row" style="min-height:0;padding:12px;align-items:flex-start"><img src="/_blob/0a21770a53b0dd6ea463aee2c057e39f" alt="" style="width:36px"><span class="sm dm">Either of you can unlink at any time.</span></div></section>
+</div>
+<section class="t a"><div class="fx sp"><h2>Coming up for both</h2><span class="sm dm">next 14 days</span></div>
+<div class="g" style="gap:8px">
+<div class="c3 row"><span class="dot" style="background:var(--lav)"></span><div class="st" style="gap:0"><b class="sm">Amira · Physics mid-term</b><span class="sm dm">Tue 16 · readiness 58%</span></div></div>
+<div class="c3 row"><span class="dot" style="background:var(--mint)"></span><div class="st" style="gap:0"><b class="sm">Amira · Maths test</b><span class="sm dm">Thu 18</span></div></div>
+<div class="c3 row"><span class="dot" style="background:var(--pink)"></span><div class="st" style="gap:0"><b class="sm">Amira · English essay</b><span class="sm dm">Mon 22</span></div></div>
+<div class="c3 row" style="opacity:.6"><span class="dot" style="background:var(--or)"></span><div class="st" style="gap:0"><b class="sm">Yusuf</b><span class="sm dm">nothing scheduled</span></div></div>
+</div></section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":820}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+<h1 class="ta"><span>Forgot</span> <span>your</span> <span>password?</span></h1><p class="dm">Enter your email and we'll send a reset link. It works for 1 hour.</p>
+<label class="lb" for="fe">Email<input id="fe" class="in" type="email" value="amira@school.org"></label>
+<a class="btn pri" style="min-height:50px" href="Reset.dc.html">Send reset link</a>
+<div class="row" style="min-height:0;padding:12px"><span class="mk ok">✓</span><span class="sm">If that email has an account, the link is on its way. Check spam too.</span></div>
+<a href="Login.dc.html" class="sm" style="text-align:center">Back to log in</a>

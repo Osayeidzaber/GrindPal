@@ -1,4 +1,7 @@
 "use client";
+import { AnimatedList } from "@/components/magic/animated-list";
+import { AvatarCircles } from "@/components/magic/avatar-circles";
+import { CopyButton } from "@/components/cult/copy-button";
 import { useState } from "react";
 import { api, fmtMin, useApi } from "@/lib/client";
 import { ErrorNote, PageHead, Rows, Segmented } from "@/components/gp/ui";
@@ -36,7 +39,19 @@ export default function FriendsPage() {
     }
   };
 
+  const unfriend = async (id: string, name: string, pending: boolean) => {
+    if (!confirm(pending ? `Cancel your request to ${name}?` : `Remove ${name} from your friends?`)) return;
+    try {
+      await api(`/api/friends/${id}`, { method: "DELETE" });
+      friends.reload();
+      board.reload();
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
+
   const incoming = friends.data?.friends.filter((f) => f.status === "pending" && f.incoming) ?? [];
+  const mine = friends.data?.friends.filter((f) => f.status === "accepted" || (f.status === "pending" && !f.incoming)) ?? [];
   const rows = board.data?.board ?? [];
 
   return (
@@ -72,8 +87,8 @@ export default function FriendsPage() {
                 {incoming.map((f) => (
                   <div key={f.user_id}>
                     <b style={{ flex: 1 }}>{f.nickname}</b>
-                    <button type="button" className="gp-btn" style={{ minHeight: 40 }} onClick={() => respond(f.user_id, false)}>Decline</button>
-                    <button type="button" className="gp-btn gp-primary" style={{ minHeight: 40 }} onClick={() => respond(f.user_id, true)}>Accept</button>
+                    <button type="button" className="gp-btn" style={{ minHeight: 44 }} onClick={() => respond(f.user_id, false)}>Decline</button>
+                    <button type="button" className="gp-btn gp-primary" style={{ minHeight: 44 }} onClick={() => respond(f.user_id, true)}>Accept</button>
                   </div>
                 ))}
               </div>
@@ -88,7 +103,7 @@ export default function FriendsPage() {
                 <span className="gp-sub">Your code</span>
                 <b style={{ fontSize: 22, letterSpacing: "0.08em", fontVariantNumeric: "tabular-nums" }}>{friends.data?.myCode ?? "–"}</b>
               </span>
-              <button type="button" className="gp-btn" style={{ minHeight: 40 }} onClick={() => friends.data && navigator.clipboard.writeText(friends.data.myCode).then(() => setMsg("Code copied."))}>Copy</button>
+              {friends.data && <CopyButton value={friends.data.myCode} onFail={() => setMsg("Couldn't copy. Select the code and copy it by hand.")} />}
             </div>
             <form onSubmit={(e) => (e.preventDefault(), add())}>
               <input className="gp-input" aria-label="Friend's code" style={{ flex: 1 }} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Their code" maxLength={12} autoComplete="off" />
@@ -96,6 +111,19 @@ export default function FriendsPage() {
             </form>
           </div>
           {msg && <span role="status" className="gp-sub" style={{ padding: "0 4px" }}>{msg}</span>}
+          {mine.length > 0 && (
+            <>
+              <div className="gp-sec"><h2>Your friends</h2><AvatarCircles names={mine.filter((f) => f.status === "accepted").map((f) => f.nickname)} /></div>
+              <AnimatedList className="gp-list gp-anim">
+                {mine.map((f) => (
+                  <div key={f.user_id}>
+                    <span style={{ flex: 1, minWidth: 0 }}>{f.nickname}{f.status === "pending" && <span className="gp-sub"> · request sent</span>}</span>
+                    <button type="button" className="gp-btn" onClick={() => unfriend(f.user_id, f.nickname, f.status === "pending")}>{f.status === "pending" ? "Cancel" : "Remove"}</button>
+                  </div>
+                ))}
+              </AnimatedList>
+            </>
+          )}
           {board.data && Object.keys(board.data.subjects).length > 0 && (
             <>
               <div className="gp-sec"><h2>Homework by subject</h2></div>

@@ -4,7 +4,7 @@ Everything built so far, the design decisions behind it, and what's left. API de
 
 ## What it is
 
-GrindPal is a study app for **students only**, with no parent or teacher logins. It answers the GlenTech hackathon brief "Your Smart Study Space".
+GrindPal is a study app for **students**. Parents and teachers can sign up too, but only see a linked student's totals (see "Parent & teacher accounts" below). It answers the GlenTech hackathon brief "Your Smart Study Space".
 
 The core loop:
 
@@ -90,6 +90,7 @@ npm run dev                    # http://localhost:3000
 | `20261213000000_guardian_links.sql` | `profiles.role` (+lock trigger), link codes, `guardian_student_view`, `my_students`, `create_link_code`, `redeem_link_code` |
 | `20261214000000_quiz_question_meta.sql` | `quiz_question_meta(p_quiz)`: topic + correct-index per question (exam plan needs it; `questions` stays unselectable) |
 | `20261214000100_streak_log_fixes.sql` | audit fixes: `use_streak_freeze` in the user's timezone + atomic spend; `reward_study_log` daily cap keyed to the user's date |
+| `20261215000000_reward_caps.sql` | `user_today`/`xp_today` helpers; fixes a runtime bug in `use_streak_freeze`; task XP only on todo→done, capped 400/day; flashcard XP 60/day; students can't delete quiz attempts, quizzes or focus sessions |
 
 **Game rules:**
 - The level formula is in `src/lib/game/levels.ts`: level L needs 50×(L−1)×L XP.
@@ -141,7 +142,16 @@ public/pal/*.svg, png/       mascot: icon (logo), grind, focus, done, panic, sle
 | `/learn` | Practice test (normal 60s or hard 25s per question, countdown ring, scored review) + flashcards (flip, Knew it / Forgot, optimistic) | `quiz`, `quiz/:id/submit`, `flashcards` |
 | `/focus` | Purple-gradient ring timer (25/5/15), subject pick; the server keeps the time | `focus`, `focus/:id/stop` |
 | `/goals` | Active/Done tabs, create, delete (optimistic), progress rings | `goals` |
-| `/friends` | Leaderboard (today/week/month), friend code + copy, add by code, requests, homework by subject | `friends`, `leaderboard` |
+| `/friends` | Leaderboard (today/week/month), friend code + copy, add by code, requests, friend list with Remove / Cancel, homework by subject | `friends`, `leaderboard` |
+| `/play` (nav "Rewards") | Level + XP bar, Pal line, coins/streak/freezes; tabs Missions (claim), Bosses (one per exam, claim), Shop (streak freezes + titles, buy/wear), Badges | `game`, `game/*` |
+| `/learn` → Notes tab | Write notes; AI "Summarise" (key points + terms) and "Make flashcards" (drafts you tick, then save). Both cached, both show the AI disclaimer | `notes`, `notes/:id/summarise`, `notes/:id/flashcards`, `flashcards` |
+| `/subjects` extras | Add subject; per subject "Edit or delete": rename, colour, target mark %, delete | `subjects`, `subjects/:id` |
+| `/schedule` extras | "Tests and exams": add an exam by hand, list upcoming ones (→ exam plan), delete | `exams`, `exams/:id` |
+| `/progress` extras | Per-subject "Marks" list with Delete | `grades/:id` |
+| `/settings` extras | Nickname, companion, Pal's name, Pal's vibe (formal / fun / brainrot) | `me` |
+| Landing + `/login` | "Try the demo": signs into the shared sample student via `/api/auth/demo` (needs `DEMO_EMAIL`/`DEMO_PASSWORD`; account seeded by `supabase/seed/demo.sql`) | `auth/demo` |
+| Today | First-visit 3-step tour (`gp/tour.tsx`, remembered in `localStorage.gp_tour_done`); level card → Rewards | – |
+| Errors | Dark `not-found.tsx`, `error.tsx`, `global-error.tsx` (`gp/oops.tsx`) | – |
 
 Every page has loading skeletons, an empty state that says what to do next, and an error banner that shows the server's message.
 
@@ -233,18 +243,19 @@ Fetched from `https://reactbits.dev/r/<Name>-TS-TW.json`, all re-themed to the t
 
 ## Known gaps / next steps
 
-- [ ] **Nothing since `9b36650` is committed**: game, friends, the whole frontend and these docs.
-- [ ] The signed-in pages have **not been tested against a real Supabase project**. Create a test account, run setup, and click through every page.
-- [ ] The Google sign-in button isn't on the login page yet. `POST /api/auth/google` expects Google Identity Services' button, using `NEXT_PUBLIC_GOOGLE_CLIENT_ID` and a hashed nonce.
-- [ ] Some backend features have no UI yet:
-  - Shop, equip, missions and boss claiming (`/api/game/*`).
-  - Notes and summaries (`/api/notes`), explain (`/api/explain`).
-  - Grades (`/api/grades`), progress reports (`/api/progress`).
-  - Settings (`/api/me` PATCH: companion, vibe, timezone).
-- [ ] `src/proxy.ts` PROTECTED still lists `/exam`, `/grades`, `/progress` and `/settings`, which don't have pages yet.
-- [ ] The browser tab icon is still `src/app/icon.svg`. Swap it for the mascot.
-- [ ] The phone app (a wrapper around the website) hasn't been started.
-- [ ] `.claude/launch.json` has an unused `web-3100` entry that can be deleted.
+Updated 11 Dec 2026. The detailed audit is `finding.md` (IDs cited below); the feature map is `docs/FEATURE-AUDIT-2026-12-11.md`.
+
+- [ ] Not committed since `0c87e1a` (commit only when asked; never `.env*`).
+- [ ] Set `DEMO_EMAIL` / `DEMO_PASSWORD` on the host, and re-run `supabase/seed/demo.sql` before judging (it resets the shared demo account, XP included).
+- [x] Credits: Hugeicons, React Bits, Cult UI and Magic UI in the landing footer and README; each adapted file names its source.
+- [x] Built: quiz history (Study → Practice test → Past tests), goal edit (Goals → Edit), mark edit (Progress → Marks → Edit).
+- [ ] Not built: syllabus scan UI (deliberate), themes/skins in the shop (hidden: app is dark-only and Pal has no skin art).
+- [x] DB (applied): indexes (DB5); AI allowance on the student's own day (DB3); signed reward claims (S3, `20261217000000_signed_claims.sql`: set `CLAIM_SECRET` on the host and the same value in `public.app_secrets`); `GET /api/game` is read-only and the dashboard/Rewards load with `POST /api/game`, which spends freezes and pays achievements (S4); each upload clears that student's photos older than a day (DB2).
+- [x] Photo sweep (DB2): edge function `supabase/functions/sweep-photos` (deployed, `--no-verify-jwt`, guarded by `SWEEP_SECRET` = `app_secrets.sweep`) runs daily at 03:00 UTC via pg_cron; clears photos older than a day and files of deleted accounts. Migrations `20261218000000_photo_sweep.sql`, `20261218000100_photo_sweep_grant.sql`.
+- [ ] On Vercel, set `CLAIM_SECRET` (same value as `.env.local` / `app_secrets.claim`; without it every reward claim fails), `DEMO_EMAIL`, `DEMO_PASSWORD`. Then redeploy.
+- [x] Nav: 721–1180px shows 6 items plus More, so the pill bar no longer scrolls sideways.
+- [ ] Not yet clicked through: parent/teacher flow end to end; the new Notes tab, subject edit, exams section and friend removal on a real account.
+- [ ] Tab icon is still `src/app/icon.svg`; the phone wrapper app isn't started.
 
 ## Added from docs/PLAN.md (Dec 2026)
 
@@ -260,7 +271,11 @@ Fetched from `https://reactbits.dev/r/<Name>-TS-TW.json`, all re-themed to the t
 | Progress: grades, predicted grade with method shown, need-on-next, SVG charts | `/progress` | no |
 | Settings: large text, high contrast, reduce motion, homework start time | `/settings`, `src/components/gp/prefs.ts` | no |
 | Parent & teacher accounts: role picked at signup; student makes a one-time 8-letter code (24 h) in Settings; adult enters it on `/family`. Adults see linked students' focus time, homework counts, grades + predictions, tests, quiz average via `guardian_student_view()` (checks the link; no table access). Either side can unlink | `/family`, `/family/[id]`, `/api/family`, `/api/link-code`, `/api/guardians`, `20261213000000_guardian_links.sql` | no |
-| Demo data | `supabase/seed/demo.sql` (sign up demo@grindpal.test first) | – |
+| Cult UI / Magic UI components (adapted, MIT): MorphSurface quick-add homework (dashboard), Popover mark edit (progress), ExpandableScreen goal edit, CutoutCard shop, TextureCard badges, RollingNumber (all `CountUp`), CopyButton (friend + parent codes), TextAnimate page titles, AnimatedList + AvatarCircles (friends) | `src/components/cult/`, `src/components/magic/` | no |
+| Homework calendar: bigger dates, count badges, tap a day for full details and tick-off | `src/components/gp/calendar.tsx` | no |
+| Weekly Wrapped: story of your week (focus, best day, top subject, homework, quizzes) plus "you vs friends" (points podium, focus face-off). Pops up once on the dashboard Sunday after 5 pm or Monday (`localStorage gp_wrapped_seen`), and opens any time from the dashboard or Progress | `src/components/gp/review.tsx`, `/api/progress`, `/api/leaderboard` | no |
+| Signed-in account chip on the dashboard (name, email or "Demo account"; Settings, Log out) | `src/components/gp/account-chip.tsx`, `/api/me` (`demo` flag) | no |
+| Demo data | `supabase/seed/demo.sql` (sign up demo@grindpal.test first). Also creates 3 sample friends (Nova, Rift, Pixel) who can't sign in, with this week's activity | – |
 
 Rule self-checks: `node --experimental-strip-types --no-warnings src/lib/<name>.check.ts` for exam-plan, tonight, nudges.
 The (app) layout wraps the Shell in `<Suspense>` because `/exam/[id]` has a request-time param.

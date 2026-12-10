@@ -2,6 +2,7 @@
 import { Pal } from "@/components/gp/pal";
 import { useEffect, useRef, useState } from "react";
 import { api, useApi } from "@/lib/client";
+import { Notes } from "@/components/gp/notes";
 import { ErrorNote, PageHead, Ring, Rows, Segmented, Swap } from "@/components/gp/ui";
 import { Select } from "@/components/gp/select";
 import { TeachPal } from "@/components/gp/teach";
@@ -16,13 +17,13 @@ type Result = { score: number; total: number; percent: number; weakTopics: strin
 type Cards = { cards: { id: string; front: string; back: string }[] };
 
 export default function Learn() {
-  const [tab, setTab] = useState<"test" | "cards" | "teach">("test");
+  const [tab, setTab] = useState<"test" | "cards" | "notes" | "teach">("test");
   return (
     <>
       <PageHead title="Study" sub="Practice tests, flashcards that come back before you forget, and Teach Pal: explain a topic and see exactly what you're missing.">
-        <Segmented label="Study mode" value={tab} onChange={setTab} options={[{ value: "test", label: "Practice test" }, { value: "cards", label: "Flashcards" }, { value: "teach", label: "Teach Pal" }]} />
+        <Segmented label="Study mode" value={tab} onChange={setTab} options={[{ value: "test", label: "Practice test" }, { value: "cards", label: "Flashcards" }, { value: "notes", label: "Notes" }, { value: "teach", label: "Teach Pal" }]} />
       </PageHead>
-      <Swap k={tab}>{tab === "test" ? <Test /> : tab === "cards" ? <Flashcards /> : <TeachPal />}</Swap>
+      <Swap k={tab}>{tab === "test" ? <Test /> : tab === "cards" ? <Flashcards /> : tab === "notes" ? <Notes /> : <TeachPal />}</Swap>
     </>
   );
 }
@@ -176,7 +177,39 @@ function Test() {
           Start test
         </button>
       )}
+      <QuizHistory names={Object.fromEntries((subs.data?.subjects ?? []).map((s) => [s.id, s.name]))} />
     </div>
+  );
+}
+
+type Past = { quizzes: { id: string; subject_id: string | null; topics: string[] | null; mode: string; created_at: string; attempts: { score: number; total: number; created_at: string }[] }[] };
+
+/** Past practice tests with their best score: no AI, reads /api/quiz. */
+function QuizHistory({ names }: { names: Record<string, string> }) {
+  const { data } = useApi<Past>("/api/quiz");
+  const done = (data?.quizzes ?? []).filter((q) => q.attempts.length > 0);
+  if (!done.length) return null;
+  return (
+    <details className="gp-details">
+      <summary className="gp-dim">Past tests ({done.length})</summary>
+      <div className="gp-list" style={{ marginTop: 10 }}>
+        {done.map((q) => {
+          const best = Math.max(...q.attempts.map((a) => (a.total ? (100 * a.score) / a.total : 0)));
+          const last = q.attempts[0];
+          return (
+            <div key={q.id}>
+              <Ring percent={best} size={40} stroke={5} color={best >= 70 ? "var(--mint)" : "var(--dim)"} />
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <b>{(q.subject_id && names[q.subject_id]) || "Any subject"}{q.mode === "hard" ? " · hard" : ""}</b>
+                <span className="gp-sub" style={{ display: "block" }}>
+                  Last {last.score}/{last.total} · best {Math.round(best)}% · {q.attempts.length} attempt{q.attempts.length === 1 ? "" : "s"} · {new Date(last.created_at).toLocaleDateString("en", { day: "numeric", month: "short" })}
+                </span>
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </details>
   );
 }
 
@@ -189,10 +222,12 @@ function Flashcards() {
   const answer = async (review: "knew" | "forgot") => {
     if (!card || !data) return;
     setFlip(false);
+    const before = data;
     setData({ cards: data.cards.slice(1) }); // optimistic: next card straight away
     try {
       await api(`/api/flashcards/${card.id}`, { method: "PATCH", body: { review } });
     } catch (e) {
+      setData(before); // put the card back so the review isn't silently lost
       setErr((e as Error).message);
     }
   };

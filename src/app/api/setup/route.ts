@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { check, HttpError, parseBody, requireStudent, route } from "@/lib/api";
 import { dayIndex } from "@/lib/schedule";
+import { hhmm, validTz } from "@/lib/validators";
 
 const PALETTE = ["#5003C0", "#8E1EA2", "#D552A3", "#0F8A6E", "#B45309", "#2563EB", "#DB2777", "#0891B2"];
 
@@ -25,8 +26,8 @@ const Body = z.object({
     .object({
       nickname: z.string().trim().min(1).max(40).optional(),
       grade: z.number().int().min(1).max(13).optional(),
-      timezone: z.string().max(60).optional(),
-      study_start: z.string().regex(/^\d{1,2}:\d{2}$/).optional(),
+      timezone: z.string().max(60).refine(validTz, "Unknown time zone").optional(),
+      study_start: hhmm.optional(),
     })
     .optional(),
 });

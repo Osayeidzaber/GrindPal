@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Error</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/f206f7fe5e3f844e3049f5ccc998d75d">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&amp;family=Nunito:wght@800;900&amp;display=swap" rel="stylesheet">
+<style>body{margin:0;background:#121016}</style>
+</helmet>
+<div class="gp">
+<main style="min-height:760px;display:grid;place-items:center;padding:40px"><div class="st a" style="align-items:center;gap:16px;text-align:center;max-width:480px">
+<img class="pal" src="/_blob/40cde104a9e3a13ec2606505f4eae471" alt="Pal, worried" style="width:160px">
+<h1>Something broke on our side.</h1><p class="dm">Your work is saved. Try again, and if it keeps happening, come back in a few minutes.</p>
+<div class="err">Couldn't load tonight's plan.</div>
+<div class="fx"><button class="btn pri">Try again</button><a class="btn" href="Dashboard.dc.html">Back to Today</a></div></div></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":760}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = Object.assign({ menu: false, ask: false }, this.init ? this.init() : {}); }
+renderVals() {
+const s = this.state;
+const base = {
+menuOpen: s.menu, askOpen: s.ask, shellClass: s.menu ? 'open' : '',
+toggleMenu: () => this.setState({ menu: !this.state.menu }),
+shellClick: () => { if (this.state.menu) this.setState({ menu: false }); },
+toggleAsk: () => this.setState({ ask: !this.state.ask })
+};
+return Object.assign(base, this.extra ? this.extra(s) : {});
+}
+
+}
+</script>
+</body>
+</html>

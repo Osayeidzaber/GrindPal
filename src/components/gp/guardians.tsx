@@ -1,4 +1,5 @@
 "use client";
+import { CopyButton } from "@/components/cult/copy-button";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api, useApi } from "@/lib/client";
@@ -15,29 +16,16 @@ export function Guardians() {
   const [code, setCode] = useState<{ code: string; expiresAt: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
 
   const make = async () => {
     setBusy(true);
     setErr(null);
     try {
       setCode(await api<{ code: string; expiresAt: string }>("/api/link-code", { method: "POST" }));
-      setCopied(false);
     } catch (e) {
       setErr((e as Error).message);
     } finally {
       setBusy(false);
-    }
-  };
-
-  const copy = async () => {
-    if (!code) return;
-    try {
-      await navigator.clipboard.writeText(code.code);
-      setCopied(true);
-      toast.success("Code copied");
-    } catch {
-      setCopied(false);
     }
   };
 
@@ -74,7 +62,7 @@ export function Guardians() {
           <span className="gp-dim">Give this code to your parent or teacher. It works once, until {time(code.expiresAt)}.</span>
           <b className="gd-code" aria-label={`Code ${code.code.split("").join(" ")}`}>{code.code.slice(0, 4)} {code.code.slice(4)}</b>
           <div className="gd-actions">
-            <button type="button" className="gp-btn" onClick={copy}>{copied ? "Copied" : "Copy code"}</button>
+            <CopyButton value={code.code} label="Copy code" />
           </div>
         </div>
       )}

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { check, HttpError, rateLimit, requireStudent, route } from "@/lib/api";
-import { MAX_UPLOAD_BYTES, sniffImage } from "@/lib/uploads";
+import { MAX_UPLOAD_BYTES, sniffImage, sweepOldPhotos } from "@/lib/uploads";
 
 const KINDS = ["timetable", "syllabus", "diary"] as const;
 
@@ -39,5 +39,6 @@ export const POST = route(async (request: Request) => {
     await db.from("uploads").insert({ user_id: user.id, kind, storage_path: path }).select("id, kind, status, created_at").single(),
     "save the photo",
   );
+  await sweepOldPhotos(db, user.id);
   return Response.json({ upload: row }, { status: 201 });
 });
