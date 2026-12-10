@@ -3,7 +3,7 @@
 # NavKey = an app artboard name (gets dock + push-over drawer + Ask Pal); auth = bare page.
 # body/Name.html = page content; optional body/Name.js = class methods: init() -> extra state, extra(s) -> extra renderVals.
 N=$1; T=$2; A=$3; H=$4; W=${5:-1440}; B=body/$N.html
-CSS=/_blob/f206f7fe5e3f844e3049f5ccc998d75d
+CSS=/_blob/bae90eb0440961bffd01b1ea4545f7ac
 ic(){ case $1 in
  home) p='<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>';;
  moon) p='<path d="M20 15A8 8 0 1 1 9 4a6 6 0 0 0 11 11z"/>';;
@@ -54,9 +54,10 @@ echo '<span class="grp">You</span>'; dl Progress chart Progress; dl Rewards gift
 echo '<button class="dl" style="margin-top:auto" onClick="{{ toggleMenu }}">'"$(ic esc)"'Close menu</button>'
 echo '</aside>'
 echo '<div class="shell {{ shellClass }}" onClick="{{ shellClick }}">'
-echo '<header class="top2"><a class="logo" href="Main.dc.html"><img src="/_blob/0d7b82251c22b141b7bc15f6940b3ab0" alt=""><span>Grind<b>Pal</b></span></a><div class="fx" style="margin-left:auto"><a class="tag" href="Rewards.dc.html" style="color:var(--tx);height:32px;padding:0 12px">Lv 3 · 108 coins</a><span class="tag" style="height:32px;padding:0 12px" title="AI used today">AI 6/20</span><button class="btn" style="min-height:40px" onClick="{{ toggleAsk }}">'"$(ic chat)"'Ask Pal</button></div></header>'
-cat "$B"
+echo '<header class="top2"><a class="logo" href="Main.dc.html"><img src="/_blob/0d7b82251c22b141b7bc15f6940b3ab0" alt=""><span>Grind<b>Pal</b></span></a>'
 echo '<nav class="dock" aria-label="Main">'"$(dk Dashboard home Today)$(dk Tonight moon Tonight)$(dk Study book Study)$(dk Focus timer Focus)"'<span class="sep"></span><button onClick="{{ toggleMenu }}" aria-expanded="{{ menuOpen }}">'"$(ic menu)"'<span>Menu</span></button></nav>'
+echo '<div class="fx"><a class="tag" href="Rewards.dc.html" style="color:var(--tx);height:32px;padding:0 12px">Lv 3 · 108 coins</a><span class="tag" style="height:32px;padding:0 12px" title="AI used today">AI 6/20</span><button class="btn" style="min-height:40px" onClick="{{ toggleAsk }}">'"$(ic chat)"'Ask Pal</button></div></header>'
+cat "$B"
 echo '</div>'
 cat <<'ASK'
 <sc-if value="{{ askOpen }}" hint-placeholder-val="{{ false }}">

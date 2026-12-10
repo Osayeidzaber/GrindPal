@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Study</title>
 <script src="./support.js"></script>
-<link rel="stylesheet" href="/_blob/f206f7fe5e3f844e3049f5ccc998d75d">
+<link rel="stylesheet" href="/_blob/bae90eb0440961bffd01b1ea4545f7ac">
 </head>
 <body>
 <x-dc>
@@ -36,7 +36,9 @@
 <button class="dl" style="margin-top:auto" onClick="{{ toggleMenu }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Close menu</button>
 </aside>
 <div class="shell {{ shellClass }}" onClick="{{ shellClick }}">
-<header class="top2"><a class="logo" href="Main.dc.html"><img src="/_blob/0d7b82251c22b141b7bc15f6940b3ab0" alt=""><span>Grind<b>Pal</b></span></a><div class="fx" style="margin-left:auto"><a class="tag" href="Rewards.dc.html" style="color:var(--tx);height:32px;padding:0 12px">Lv 3 · 108 coins</a><span class="tag" style="height:32px;padding:0 12px" title="AI used today">AI 6/20</span><button class="btn" style="min-height:40px" onClick="{{ toggleAsk }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Ask Pal</button></div></header>
+<header class="top2"><a class="logo" href="Main.dc.html"><img src="/_blob/0d7b82251c22b141b7bc15f6940b3ab0" alt=""><span>Grind<b>Pal</b></span></a>
+<nav class="dock" aria-label="Main"><a href="Dashboard.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Today</span></a><a href="Tonight.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15A8 8 0 1 1 9 4a6 6 0 0 0 11 11z"/></svg><span>Tonight</span></a><a href="Study.dc.html" class="on" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg><span>Study</span></a><a href="Focus.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span>Focus</span></a><span class="sep"></span><button onClick="{{ toggleMenu }}" aria-expanded="{{ menuOpen }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h16"/></svg><span>Menu</span></button></nav>
+<div class="fx"><a class="tag" href="Rewards.dc.html" style="color:var(--tx);height:32px;padding:0 12px">Lv 3 · 108 coins</a><span class="tag" style="height:32px;padding:0 12px" title="AI used today">AI 6/20</span><button class="btn" style="min-height:40px" onClick="{{ toggleAsk }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Ask Pal</button></div></header>
 <main class="wrap">
 <div class="head"><div class="st" style="gap:4px"><h1 class="ta"><span>Study</span></h1><span class="dm">14 cards due · last practice test 8/10</span></div><div class="seg"><button class="on">Flashcards</button><button>Practice test</button><button>Notes</button><button>Teach Pal</button></div></div>
 <div class="g a">
@@ -88,7 +90,6 @@
 <button class="btn">Explain Waves</button></section>
 </div>
 </main>
-<nav class="dock" aria-label="Main"><a href="Dashboard.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Today</span></a><a href="Tonight.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15A8 8 0 1 1 9 4a6 6 0 0 0 11 11z"/></svg><span>Tonight</span></a><a href="Study.dc.html" class="on" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg><span>Study</span></a><a href="Focus.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span>Focus</span></a><span class="sep"></span><button onClick="{{ toggleMenu }}" aria-expanded="{{ menuOpen }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h16"/></svg><span>Menu</span></button></nav>
 </div>
 <sc-if value="{{ askOpen }}" hint-placeholder-val="{{ false }}">
 <aside class="askp" aria-label="Ask Pal">

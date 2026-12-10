@@ -21,7 +21,7 @@ Updated 11 Dec 2026. GrindPal = study app for 12–18 year olds (diary photo →
   - Mascot art used on the canvas: `public/pal/png/*-256.png`, uploaded as canvas assets.
 
 ## User decisions (11 Dec 2026), these override older docs
-- **Nav:** the top pill bar feels weird and has too many options. Replace it with a **floating pill dock (4 items + Menu)** and a **push-over drawer** holding everything else. This applies to desktop and phone.
+- **Nav:** the top pill bar feels weird and has too many options. Replace it with a **short pill (Today, Tonight, Study, Focus + Menu) centred in the top bar on desktop**, which **floats at the bottom on phones**, plus a **push-over drawer** holding everything else. The user rejected a bottom dock on desktop.
   - The reference was a reel, "10 app navigations that don't feel like AI slop". It named: shrinks on scroll, floating pill, grows into a menu, swipe between tabs, animated icons, search at the bottom, and push-over drawer.
   - `AGENTS.md` / `PROJECT.md` still describe the old top nav. Update them when the new nav is built in code.
 - **Density:** the current site has too much empty space and boring motion. Pages should be fuller bento grids, with lively but not flashy motion. Don't make it sloppy.
