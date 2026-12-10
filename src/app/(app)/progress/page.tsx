@@ -1,0 +1,198 @@
+"use client";
+import { useState } from "react";
+import { api, fmtMin, useApi } from "@/lib/client";
+import { CountUp } from "@/components/gp/motion";
+import { Dot, ErrorNote, PageHead, Rows, Segmented, Swap } from "@/components/gp/ui";
+import { Select } from "@/components/gp/select";
+
+type Grade = {
+  subject: { id: string; name: string; color: string };
+  assessments: { id: string; name: string; percent: number; taken_on: string | null }[];
+  currentPercent: number | null;
+  currentGrade: string | null;
+  predictedPercent: number | null;
+  predictedGrade: string | null;
+  trend: "up" | "down" | "not_enough_data";
+  targetPercent: number | null;
+  neededOnNext: { percent: number | null; note: string | null } | null;
+  method: string;
+};
+type Progress = {
+  daily: { date: string; studyMinutes: number; tasksDone: number }[];
+  bySubject: { subject: { id: string; name: string; color: string }; studyMinutes: number; tasksDone: number }[];
+  quizScores: { date: string; percent: number; subjectId: string | null }[];
+  totals: { studyMinutesThisWeek: number; tasksDoneThisWeek: number; openTasks: number; overdueTasks: number; streakDays: number };
+};
+
+export default function ProgressPage() {
+  const [tab, setTab] = useState<"grades" | "habits">("grades");
+  return (
+    <>
+      <PageHead title="Progress" sub="Your marks, predicted grades and study time.">
+        <Segmented label="Show" value={tab} onChange={setTab} options={[{ value: "grades", label: "Grades" }, { value: "habits", label: "Study habits" }]} />
+      </PageHead>
+      <Swap k={tab}>{tab === "grades" ? <Grades /> : <Habits />}</Swap>
+    </>
+  );
+}
+
+function Grades() {
+  const { data, error, loading, reload } = useApi<{ subjects: Grade[] }>("/api/grades");
+  const [f, setF] = useState({ subject_id: "", name: "", score: "", max_score: "100" });
+  const [err, setErr] = useState<string | null>(null);
+
+  const add = async () => {
+    setErr(null);
+    try {
+      await api("/api/grades", { body: { subject_id: f.subject_id, name: f.name, score: Number(f.score), max_score: Number(f.max_score) } });
+      setF({ ...f, name: "", score: "" });
+      reload();
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
+
+  if (loading) return <Rows n={3} h={160} />;
+  const subjects = data?.subjects ?? [];
+  return (
+    <div className="gp-stack" style={{ gap: 16 }}>
+      <ErrorNote>{error || err}</ErrorNote>
+      <details className="gp-details gp-list" open={subjects.every((s) => s.currentPercent === null) || undefined}>
+      <summary style={{ fontWeight: 600 }}>Add a mark</summary>
+      <form style={{ display: "flex", gap: 12, alignItems: "flex-end", flexWrap: "wrap", padding: "4px 16px 16px" }} onSubmit={(e) => (e.preventDefault(), add())}>
+        <div className="gp-label" style={{ minWidth: 200 }}>
+          Subject
+          <Select label="Subject" placeholder="Choose…" value={f.subject_id} onChange={(subject_id) => setF({ ...f, subject_id })} options={subjects.map((s) => ({ value: s.subject.id, label: s.subject.name }))} />
+        </div>
+        <label className="gp-label" style={{ flex: "1 1 200px" }}>
+          Test or assignment
+          <input className="gp-input" required maxLength={120} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Chapter 3 test" />
+        </label>
+        <label className="gp-label">
+          Score
+          <input className="gp-input" required type="number" min={0} step="any" value={f.score} onChange={(e) => setF({ ...f, score: e.target.value })} style={{ width: 90 }} />
+        </label>
+        <label className="gp-label">
+          Out of
+          <input className="gp-input" required type="number" min={1} step="any" value={f.max_score} onChange={(e) => setF({ ...f, max_score: e.target.value })} style={{ width: 90 }} />
+        </label>
+        <button className="gp-btn gp-primary">Add mark</button>
+      </form>
+      </details>
+
+      {subjects.length === 0 ? (
+        <p className="gp-dim">Add subjects in setup first.</p>
+      ) : (
+        <>
+        <div className="gp-grid">
+          {subjects.filter((s) => s.currentPercent !== null).map((s) => (
+            <article key={s.subject.id} className="gp-tile gp-stack" style={{ gridColumn: "span 6", gap: 14 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <Dot color={s.subject.color} />
+                <h2 className="gp-title" style={{ flex: 1 }}>{s.subject.name}</h2>
+                {s.trend !== "not_enough_data" && <span className="gp-sub" style={{ color: s.trend === "up" ? "var(--mint)" : "var(--orange)" }}>{s.trend === "up" ? "↑ up" : "↓ down"}</span>}
+              </div>
+              {s.currentPercent === null ? (
+                <p className="gp-dim">No marks yet. Add your first test above.</p>
+              ) : (
+                <>
+                  <div style={{ display: "flex", gap: 28, flexWrap: "wrap", alignItems: "flex-end" }}>
+                    <div>
+                      <div className="gp-big" style={{ fontSize: 52 }}>{s.currentGrade}</div>
+                      <div className="gp-dim" style={{ fontSize: 13 }}>now · {s.currentPercent}%</div>
+                    </div>
+                    <div>
+                      <div className="gp-big" style={{ fontSize: 52, color: "var(--dim)" }}>{s.predictedGrade ?? "–"}</div>
+                      <div className="gp-dim" style={{ fontSize: 13 }}>predicted{s.predictedPercent !== null ? ` · ${s.predictedPercent}%` : ""}</div>
+                    </div>
+                    {s.neededOnNext && (
+                      <div style={{ flex: "1 1 160px" }}>
+                        <div style={{ fontWeight: 600 }}>{s.neededOnNext.percent !== null ? `Need ${s.neededOnNext.percent}% next time` : s.neededOnNext.note}</div>
+                        <div className="gp-dim" style={{ fontSize: 13 }}>to reach your {s.targetPercent}% target</div>
+                      </div>
+                    )}
+                  </div>
+                  <Spark points={s.assessments.map((a) => a.percent)} color={s.subject.color} label={`${s.subject.name} marks`} />
+                  <span className="gp-note">{s.method}</span>
+                </>
+              )}
+            </article>
+          ))}
+        </div>
+        {subjects.some((s) => s.currentPercent === null) && (
+          <>
+            <div className="gp-sec"><h2>No marks yet</h2></div>
+            <div className="gp-chips" style={{ flexWrap: "wrap" }}>
+              {subjects.filter((s) => s.currentPercent === null).map((s) => (
+                <span key={s.subject.id} className="gp-chip" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Dot color={s.subject.color} /> {s.subject.name}</span>
+              ))}
+            </div>
+          </>
+        )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Tiny line chart, plain SVG. */
+function Spark({ points, color, label }: { points: number[]; color: string; label: string }) {
+  if (points.length < 2) return null;
+  const w = 300, h = 60;
+  const xy = points.map((p, i) => [(i / (points.length - 1)) * w, h - (p / 100) * h] as const);
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} width="100%" height={h} role="img" aria-label={`${label}: ${points.map(Math.round).join("%, ")}%`} preserveAspectRatio="none">
+      <polyline points={xy.map(([x, y]) => `${x},${y}`).join(" ")} fill="none" stroke={color} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      {xy.map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r={3.5} fill={color} vectorEffect="non-scaling-stroke" />
+      ))}
+    </svg>
+  );
+}
+
+function Habits() {
+  const { data, error, loading } = useApi<Progress>("/api/progress?days=14");
+  if (loading) return <Rows n={2} h={200} />;
+  if (error || !data) return <ErrorNote>{error}</ErrorNote>;
+  const max = Math.max(30, ...data.daily.map((d) => d.studyMinutes));
+  const subjMax = Math.max(1, ...data.bySubject.map((s) => s.studyMinutes));
+  return (
+    <div className="gp-grid">
+      <div className="gp-list gp-stats" style={{ gridColumn: "span 12", gridTemplateColumns: "repeat(3, 1fr)" }}>
+        <div><b><CountUp value={data.totals.studyMinutesThisWeek} format={fmtMin} /></b><span className="gp-sub">studied, 7 days</span></div>
+        <div><b><CountUp value={data.totals.tasksDoneThisWeek} /></b><span className="gp-sub">tasks done</span></div>
+        <div><b style={{ color: data.totals.overdueTasks ? "var(--pink)" : undefined }}><CountUp value={data.totals.overdueTasks} /></b><span className="gp-sub">overdue · {data.totals.openTasks} open</span></div>
+      </div>
+
+      <section className="gp-tile gp-stack" style={{ gridColumn: "span 8" }}>
+        <h2 className="gp-title">Minutes studied per day</h2>
+        <div role="img" aria-label="Study minutes for the last 14 days" style={{ display: "grid", gridTemplateColumns: `repeat(${data.daily.length}, 1fr)`, gap: 6, alignItems: "end", height: 180 }}>
+          {data.daily.map((d) => (
+            <div key={d.date} title={`${d.date}: ${d.studyMinutes} min`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, height: "100%", justifyContent: "flex-end" }}>
+              <div style={{ width: "100%", height: `${(100 * d.studyMinutes) / max}%`, minHeight: d.studyMinutes ? 4 : 2, borderRadius: 8, background: d.studyMinutes ? "var(--mint)" : "var(--raised)", transition: "height .6s cubic-bezier(.2,.8,.2,1)" }} />
+              <span className="gp-dim" style={{ fontSize: 11 }}>{new Date(`${d.date}T12:00:00`).toLocaleDateString("en", { weekday: "narrow" })}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="gp-tile gp-stack" style={{ gridColumn: "span 4" }}>
+        <h2 className="gp-title">By subject (14 days)</h2>
+        {data.bySubject.map((s) => (
+          <div key={s.subject.id} className="gp-stack" style={{ gap: 6 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
+              <span style={{ display: "flex", gap: 8, alignItems: "center" }}><Dot color={s.subject.color} />{s.subject.name}</span>
+              <span className="gp-dim">{fmtMin(s.studyMinutes)}</span>
+            </div>
+            <div className="gp-bar"><div style={{ width: `${(100 * s.studyMinutes) / subjMax}%`, background: s.subject.color }} /></div>
+          </div>
+        ))}
+      </section>
+
+      <section className="gp-tile gp-stack" style={{ gridColumn: "span 12" }}>
+        <h2 className="gp-title">Quiz scores</h2>
+        {data.quizScores.length < 2 ? <p className="gp-dim">Take a couple of practice tests to see your trend.</p> : <Spark points={data.quizScores.map((q) => q.percent)} color="var(--mint)" label="Quiz scores" />}
+      </section>
+    </div>
+  );
+}

@@ -215,3 +215,29 @@ The design canvas (all variants, including the rejected ones) is the claude.ai a
 - [ ] The browser tab icon is still `src/app/icon.svg`. Swap it for the mascot.
 - [ ] The phone app (a wrapper around the website) hasn't been started.
 - [ ] `.claude/launch.json` has an unused `web-3100` entry that can be deleted.
+
+## Added from docs/PLAN.md (Dec 2026)
+
+| Feature | Where | AI? |
+|---|---|---|
+| Page transitions: directional slide on nav (24px, 150ms out / 220ms in), anchored header, tab crossfade (`Swap`) | `shell.tsx`, `ui.tsx`, `app.css` "Page transitions" | no |
+| Tonight Mode: one item at a time, "just 10 minutes", tab-leave note, 2-minute recall saved as a note and shown cold next time, optional 3-question quiz, break, summary | `/tonight`, `src/lib/tonight.ts` | quiz only (opt-in) |
+| "Too much tonight?": moves non-urgent tasks to tomorrow (`planned_for`) | `pickToMove` in `src/lib/tonight.ts`, `/api/tonight` | no |
+| Exam plan: RAG topics ranked by quiz mistakes + coverage, one cached AI day plan | `/exam/[id]`, `/api/exams/[id]/plan`, `src/lib/exam-plan.ts` | 1 call, cached |
+| Dashboard nudges: due tomorrow, deadline crunch, neglected subject | `src/lib/nudges.ts` | no |
+| Topic map: tap topics Not yet → Shaky → Solid | `/subjects` | no |
+| Ask Pal chat panel in the top bar | `src/components/gp/buddy.tsx` → `/api/explain` | yes |
+| Progress: grades, predicted grade with method shown, need-on-next, SVG charts | `/progress` | no |
+| Settings: large text, high contrast, reduce motion, homework start time | `/settings`, `src/components/gp/prefs.ts` | no |
+| Demo data | `supabase/seed/demo.sql` (sign up demo@grindpal.test first) | – |
+
+Rule self-checks: `node --experimental-strip-types --no-warnings src/lib/<name>.check.ts` for exam-plan, tonight, nudges.
+The (app) layout wraps the Shell in `<Suspense>` because `/exam/[id]` has a request-time param.
+
+## Layout changes (Dec 2026, after phone testing)
+- Phone (≤720px): bottom tab bar Today / Diary / Study / Focus / More; More opens Planner, Subjects, Goals, Progress, Friends, Settings. Top keeps logo + Ask Pal. Desktop keeps the top pill nav.
+- Log out lives in Settings (the top bar overflowed to two rows at 1366px).
+- Subjects cards are compact: minutes + bar, stats and topics inside a "Details" toggle.
+- Today: mascot hidden on phones, subject list shows 5 with "Show all".
+- Setup is timetable-only; topics are added per subject on Subjects (`POST /api/topics`).
+- Fixed: `.gp a` link colour made mint primary buttons unreadable (now `.gp a:not(.gp-btn)`).

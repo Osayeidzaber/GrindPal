@@ -6,12 +6,11 @@ import { ErrorNote } from "@/components/gp/ui";
 
 type Report = { status: "complete" | "check" | "retake"; summary: string; read: string[]; notRead: { what: string; why: string }[]; needsCheck: string[] };
 type TT = { classes: { subject: string; day: number | string; start: string; end?: string | null; room?: string | null }[] };
-type SY = { subjects: { name: string; topics: string[] }[] };
 type Scan<T> = { report: Report; draft: T; disclaimer: string };
 
 const STATUS = { complete: ["All read", "var(--mint)"], check: ["Read, with a few things to check", "var(--orange)"], retake: ["Please retake the photo", "var(--pink)"] } as const;
 
-function ScanStep<T>({ kind, title, hint, onDone }: { kind: "timetable" | "syllabus"; title: string; hint: string; onDone: (d: T | null) => void }) {
+function ScanStep<T>({ kind, title, hint, onDone }: { kind: "timetable"; title: string; hint: string; onDone: (d: T | null) => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [res, setRes] = useState<Scan<T> | null>(null);
@@ -74,29 +73,24 @@ function ScanStep<T>({ kind, title, hint, onDone }: { kind: "timetable" | "sylla
           </div>
         </>
       )}
-      {!res && kind === "syllabus" && (
-        <button type="button" className="gp-btn" style={{ alignSelf: "flex-start" }} onClick={() => onDone(null)}>Skip for now</button>
-      )}
     </section>
   );
 }
 
 export default function Setup() {
   const router = useRouter();
-  const [tt, setTt] = useState<TT | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const finish = async (sy: SY | null) => {
-    if (!tt) return;
+  // Topics are added later, per subject, as the student reaches them (syllabi are often PDFs or missing).
+  const finish = async (tt: TT) => {
     setSaving(true);
     try {
       await api("/api/setup", {
         body: {
           mode: "replace",
-          subjects: [...new Set([...tt.classes.map((c) => c.subject), ...(sy?.subjects.map((s) => s.name) ?? [])])].map((name) => ({ name })),
+          subjects: [...new Set(tt.classes.map((c) => c.subject))].map((name) => ({ name })),
           timetable: tt.classes.map(({ subject, day, start, end, room }) => ({ subject, day, start, end, room })),
-          syllabus: sy?.subjects.map((s) => ({ subject: s.name, topics: s.topics })) ?? [],
           profile: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
         },
       });
@@ -110,16 +104,13 @@ export default function Setup() {
   return (
     <div className="gp-stack" style={{ maxWidth: 760, width: "100%", margin: "0 auto", gap: 20 }}>
       <div className="gp-stack" style={{ gap: 6 }}>
-        <span className="gp-dim">Step {tt ? 2 : 1} of 2</span>
         <h1 style={{ fontSize: 40 }}>Set up your study space</h1>
       </div>
       <ErrorNote>{err}</ErrorNote>
       {saving ? (
         <p className="gp-dim">Saving your subjects…</p>
-      ) : !tt ? (
-        <ScanStep<TT> key="tt" kind="timetable" title="Your class timetable" hint="Take a straight, well-lit photo of the whole week. We use it to work out when homework is due." onDone={(d) => d && setTt(d)} />
       ) : (
-        <ScanStep<SY> key="sy" kind="syllabus" title="Your syllabus" hint="A photo of your syllabus or topic list. It powers practice tests and tracks what you've covered." onDone={finish} />
+        <ScanStep<TT> kind="timetable" title="Your class timetable" hint="Take a straight, well-lit photo of the whole week. We use it to work out when homework is due. You can add topics to each subject later, as you reach them." onDone={(d) => d && finish(d)} />
       )}
     </div>
   );

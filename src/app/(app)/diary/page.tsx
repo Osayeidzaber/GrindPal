@@ -1,6 +1,6 @@
 "use client";
-import Image from "next/image";
 import Link from "next/link";
+import { Pal } from "@/components/gp/pal";
 import { useState } from "react";
 import { api } from "@/lib/client";
 import { ErrorNote, PageHead } from "@/components/gp/ui";
@@ -68,81 +68,82 @@ export default function Diary() {
 
   if (saved)
     return (
-      <div className="gp-tile gp-stack" style={{ alignItems: "flex-start", gap: 16, padding: 40 }}>
-        <Image src="/pal/done.svg" alt="" width={96} height={96} />
-        <h1 style={{ fontSize: 36 }}>Added {saved} to your plan.</h1>
+      <div className="gp-stack" style={{ maxWidth: 560, width: "100%", margin: "24px auto 0", alignItems: "center", textAlign: "center", gap: 16 }}>
+        <Pal state="celebrate" size={88} />
+        <h1>Added {saved} to your plan</h1>
         <p className="gp-dim">Due dates come from your timetable. You can change any of them later.</p>
-        <Link href="/dashboard" className="gp-btn gp-primary">See tonight&apos;s plan</Link>
+        <Link href="/dashboard" className="gp-btn gp-primary" style={{ minHeight: 54, width: "100%", maxWidth: 360 }}>See tonight&apos;s plan</Link>
       </div>
     );
 
   const rows = res ? [...res.tasks.map((t) => ({ title: t.title, subject: t.subject, date: t.due_date ?? "", reason: t.reason, exam: false })), ...res.exams.map((e) => ({ title: e.title, subject: e.subject, date: e.exam_date, reason: e.reason, exam: true }))] : [];
+  const count = keep.filter(Boolean).length;
 
   return (
-    <>
-      <PageHead title={res ? "Check what we found" : "Today's diary"} sub={res ? "Nothing is added until you confirm." : "Snap your school diary, type what was set, or both."} />
+    <div className="gp-stack" style={{ maxWidth: 640, width: "100%", margin: "0 auto", gap: 20 }}>
+      <PageHead title={res ? "Check what we found" : "Today's diary"} sub={res ? "Untick anything wrong and fix dates. Nothing is added until you confirm." : "Snap your school diary, type what was set, or both."} />
       <ErrorNote>{err}</ErrorNote>
       {!res ? (
-        <div className="gp-grid">
-          <label className="gp-tile gp-stack" style={{ gridColumn: "span 5", gap: 14, position: "relative", cursor: "pointer", alignItems: "center", justifyContent: "center", textAlign: "center", minHeight: 260, borderStyle: "dashed" }}>
-            <svg aria-hidden width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--mint)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-              <circle cx="12" cy="13" r="4" />
-            </svg>
-            <b style={{ fontSize: 18 }}>{photo ? photo.name : "Add a photo of your diary"}</b>
-            <span className="gp-dim" style={{ fontSize: 14 }}>JPG, PNG or WEBP, up to 5 MB. Deleted after reading.</span>
+        <>
+          <label className="gp-list" style={{ cursor: "pointer", position: "relative" }}>
+            <div style={{ minHeight: 76 }}>
+              <span style={{ width: 44, height: 44, borderRadius: 12, background: "oklch(0.88 0.08 180 / .14)", display: "grid", placeItems: "center", flex: "none" }}>
+                <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--mint)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+              </span>
+              <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                <b style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{photo ? photo.name : "Take a photo of your diary"}</b>
+                <span className="gp-sub">{photo ? "Tap to change" : "Deleted right after reading"}</span>
+              </span>
+            </div>
             <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" style={{ position: "absolute", opacity: 0, width: 1, height: 1 }} onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
           </label>
-          <div className="gp-tile gp-stack" style={{ gridColumn: "span 7", gap: 14 }}>
-            <label className="gp-label">
-              Or type it
-              <textarea className="gp-input" value={text} onChange={(e) => setText(e.target.value)} placeholder={"Physics: worksheet Q1-10\nEnglish: read ch. 4 by Wednesday\nPhysics test on Thursday"} maxLength={5000} />
-            </label>
-            <button type="button" className="gp-btn gp-primary" style={{ alignSelf: "flex-start" }} disabled={busy !== "" || (!photo && !text.trim())} onClick={read}>
-              {busy === "read" ? "Reading your diary…" : "Read my diary"}
-            </button>
-          </div>
-        </div>
+          <label className="gp-label">
+            Or type it
+            <textarea className="gp-input" value={text} onChange={(e) => setText(e.target.value)} placeholder={"Physics: worksheet Q1-10\nEnglish: read ch. 4 by Wednesday\nPhysics test on Thursday"} maxLength={5000} />
+          </label>
+          <button type="button" className="gp-btn gp-primary" style={{ minHeight: 54 }} disabled={busy !== "" || (!photo && !text.trim())} onClick={read}>
+            {busy === "read" ? "Reading your diary…" : "Read my diary"}
+          </button>
+        </>
       ) : (
-        <div className="gp-tile gp-stack" style={{ gap: 12 }}>
+        <>
           <p style={{ fontWeight: 600 }}>{res.report.summary}</p>
           {res.report.notUnderstood.length > 0 && (
-            <div className="gp-row" style={{ background: "oklch(0.3 0.06 65)", flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
-              <b>Couldn&apos;t understand:</b>
-              {res.report.notUnderstood.map((l) => (
-                <span key={l} style={{ fontSize: 14 }}>&ldquo;{l}&rdquo;</span>
+            <div className="gp-list">
+              <div style={{ flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
+                <b style={{ color: "var(--orange)" }}>We couldn&apos;t read these</b>
+                {res.report.notUnderstood.map((l) => (
+                  <span key={l} className="gp-sub">&ldquo;{l}&rdquo;</span>
+                ))}
+              </div>
+            </div>
+          )}
+          {rows.length === 0 ? (
+            <p className="gp-dim">No homework or tests found. Try adding more detail.</p>
+          ) : (
+            <div className="gp-list">
+              {rows.map((r, i) => (
+                <div key={i} style={{ alignItems: "flex-start", paddingTop: 14, paddingBottom: 14, opacity: keep[i] ? 1 : 0.5, transition: "opacity .2s" }}>
+                  <input type="checkbox" className="gp-check" checked={keep[i] ?? false} onChange={(e) => setKeep(keep.map((k, j) => (j === i ? e.target.checked : k)))} aria-label={`Add ${r.title}`} />
+                  <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+                    <b>{r.title}</b>
+                    <span className="gp-sub">{[r.exam ? "Exam" : null, r.subject, r.reason].filter(Boolean).join(" · ")}</span>
+                    <input type="date" className="gp-input" aria-label={r.exam ? "Exam date" : "Due date"} style={{ minHeight: 40, alignSelf: "flex-start" }} value={r.date} onChange={(e) => edit(i, e.target.value)} />
+                  </span>
+                </div>
               ))}
             </div>
           )}
-          {rows.length === 0 && <p className="gp-dim">No homework or tests found. Try adding more detail.</p>}
-          {rows.map((r, i) => (
-            <div key={i} className="gp-row" style={{ flexWrap: "wrap", alignItems: "flex-start", paddingTop: 14, paddingBottom: 14 }}>
-              <input type="checkbox" className="gp-check" checked={keep[i] ?? false} onChange={(e) => setKeep(keep.map((k, j) => (j === i ? e.target.checked : k)))} aria-label={`Add ${r.title}`} />
-              <span style={{ flex: "1 1 280px", display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-                <span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                  <b>{r.title}</b>
-                  {r.subject && <span className="gp-tag">{r.subject}</span>}
-                  {r.exam && <span className="gp-tag" style={{ background: "var(--pink)", color: "var(--ink)" }}>Exam</span>}
-                </span>
-                <span className="gp-dim" style={{ fontSize: 13 }}>{r.reason}</span>
-              </span>
-              <label className="gp-label">
-                {r.exam ? "Exam date" : "Due"}
-                <input type="date" className="gp-input" value={r.date} onChange={(e) => edit(i, e.target.value)} />
-              </label>
-            </div>
-          ))}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", paddingTop: 6 }}>
-            <span className="gp-note">{res.disclaimer}</span>
-            <div style={{ display: "flex", gap: 10 }}>
-              <button type="button" className="gp-btn" onClick={() => setRes(null)}>Start over</button>
-              <button type="button" className="gp-btn gp-primary" disabled={busy !== "" || !keep.some(Boolean)} onClick={save}>
-                {busy === "save" ? "Adding…" : `Add ${keep.filter(Boolean).length} to my plan`}
-              </button>
-            </div>
-          </div>
-        </div>
+          <span className="gp-note">{res.disclaimer}</span>
+          <button type="button" className="gp-btn gp-primary" style={{ minHeight: 54 }} disabled={busy !== "" || !count} onClick={save}>
+            {busy === "save" ? "Adding…" : `Add ${count} to my plan`}
+          </button>
+          <button type="button" className="gp-btn" onClick={() => setRes(null)}>Start over</button>
+        </>
       )}
-    </>
+    </div>
   );
 }

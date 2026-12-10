@@ -38,75 +38,76 @@ export default function FriendsPage() {
 
   const incoming = friends.data?.friends.filter((f) => f.status === "pending" && f.incoming) ?? [];
   const rows = board.data?.board ?? [];
-  const max = Math.max(1, ...rows.map((r) => r.points));
 
   return (
     <>
-      <PageHead title="Friends" sub="Friends see only these totals, never your tasks, notes or grades.">
+      <PageHead title="Friends" sub="Friends only see these totals, never your tasks or marks.">
         <Segmented label="Period" value={days} onChange={setDays} options={[{ value: "1", label: "Today" }, { value: "7", label: "Week" }, { value: "30", label: "Month" }]} />
       </PageHead>
       <ErrorNote>{err || board.error}</ErrorNote>
-      <div className="gp-grid">
-        <section className="gp-tile gp-stack" style={{ gridColumn: "span 8" }}>
-          <h2 className="gp-title">Leaderboard</h2>
+      <div className="gp-grid" style={{ alignItems: "start" }}>
+        <div className="gp-stack" style={{ gridColumn: "span 7", gap: 12 }}>
+          <div className="gp-sec"><h2>Leaderboard</h2></div>
           {board.loading ? (
-            <Rows n={4} />
-          ) : rows.length <= 1 ? (
-            <p className="gp-dim">Add a friend with their code to compare.</p>
-          ) : null}
-          {rows.map((r) => (
-            <div key={r.rank} className="gp-row" style={{ outline: r.isMe ? "1px solid var(--lav)" : undefined }}>
-              <span className="gp-big" style={{ width: 32, fontSize: 22, color: r.rank === 1 ? "var(--orange)" : undefined }}>{r.rank}</span>
-              <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>
-                <b>{r.isMe ? "You" : r.nickname}</b>
-                <span style={{ height: 6, borderRadius: 999, background: "var(--bg)" }}>
-                  <span style={{ display: "block", height: "100%", width: `${(100 * r.points) / max}%`, borderRadius: 999, background: r.isMe ? "var(--lav)" : "var(--mint)", transition: "width .6s" }} />
-                </span>
-              </span>
-              <span style={{ textAlign: "right", width: 90 }}><b>{r.points}</b><div className="gp-dim" style={{ fontSize: 12 }}>points</div></span>
-              <span style={{ textAlign: "right", width: 90 }}><b>{r.homeworkDone}</b><div className="gp-dim" style={{ fontSize: 12 }}>homework</div></span>
-              <span style={{ textAlign: "right", width: 90 }}><b>{fmtMin(r.studyMinutes)}</b><div className="gp-dim" style={{ fontSize: 12 }}>studied</div></span>
+            <Rows n={3} h={60} />
+          ) : (
+            <div className="gp-list">
+              {rows.map((r) => (
+                <div key={r.rank} style={{ background: r.isMe ? "oklch(0.88 0.08 180 / .06)" : undefined }}>
+                  <b style={{ width: 22, color: r.rank === 1 ? "var(--orange)" : "var(--dim)" }}>{r.rank}</b>
+                  <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                    <b>{r.isMe ? "You" : r.nickname}</b>
+                    <span className="gp-sub">{r.homeworkDone} homework · {fmtMin(r.studyMinutes)}</span>
+                  </span>
+                  <span style={{ textAlign: "right" }}><b>{r.points}</b><div className="gp-sub">pts</div></span>
+                </div>
+              ))}
             </div>
-          ))}
-        </section>
-        <div className="gp-stack" style={{ gridColumn: "span 4", gap: 16 }}>
-          <section className="gp-tile gp-solid gp-stack" style={{ background: "var(--pink)", gap: 12 }}>
-            <b>Your friend code</b>
-            <span className="gp-big" style={{ fontSize: 40, letterSpacing: "0.06em" }}>{friends.data?.myCode ?? "–"}</span>
-            <button type="button" className="gp-btn" style={{ background: "var(--ink)", color: "#fff", borderColor: "var(--ink)", alignSelf: "flex-start" }} onClick={() => friends.data && navigator.clipboard.writeText(friends.data.myCode).then(() => setMsg("Code copied."))}>
-              Copy code
-            </button>
-          </section>
-          <form className="gp-tile gp-stack" onSubmit={(e) => (e.preventDefault(), add())}>
-            <label className="gp-label">
-              Add a friend by code
-              <input className="gp-input" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="K7Q2M9XA" maxLength={12} autoComplete="off" />
-            </label>
-            <button className="gp-btn gp-primary" disabled={code.length < 6}>Add friend</button>
-            {msg && <span role="status" className="gp-dim">{msg}</span>}
-          </form>
-          {incoming.length > 0 && (
-            <section className="gp-tile gp-stack">
-              <h2 className="gp-title">Requests</h2>
-              {incoming.map((f) => (
-                <div key={f.user_id} className="gp-row" style={{ flexWrap: "wrap" }}>
-                  <b style={{ flex: 1 }}>{f.nickname}</b>
-                  <button type="button" className="gp-btn" style={{ minHeight: 40 }} onClick={() => respond(f.user_id, false)}>Decline</button>
-                  <button type="button" className="gp-btn gp-primary" style={{ minHeight: 40 }} onClick={() => respond(f.user_id, true)}>Accept</button>
-                </div>
-              ))}
-            </section>
           )}
+          {!board.loading && rows.length <= 1 && <p className="gp-sub" style={{ padding: "0 4px" }}>Add a friend with their code to compare.</p>}
+          {incoming.length > 0 && (
+            <>
+              <div className="gp-sec"><h2>Requests</h2></div>
+              <div className="gp-list">
+                {incoming.map((f) => (
+                  <div key={f.user_id}>
+                    <b style={{ flex: 1 }}>{f.nickname}</b>
+                    <button type="button" className="gp-btn" style={{ minHeight: 40 }} onClick={() => respond(f.user_id, false)}>Decline</button>
+                    <button type="button" className="gp-btn gp-primary" style={{ minHeight: 40 }} onClick={() => respond(f.user_id, true)}>Accept</button>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+        <div className="gp-stack" style={{ gridColumn: "span 5", gap: 12 }}>
+          <div className="gp-sec"><h2>Add friends</h2></div>
+          <div className="gp-list">
+            <div>
+              <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
+                <span className="gp-sub">Your code</span>
+                <b style={{ fontSize: 22, letterSpacing: "0.08em", fontVariantNumeric: "tabular-nums" }}>{friends.data?.myCode ?? "–"}</b>
+              </span>
+              <button type="button" className="gp-btn" style={{ minHeight: 40 }} onClick={() => friends.data && navigator.clipboard.writeText(friends.data.myCode).then(() => setMsg("Code copied."))}>Copy</button>
+            </div>
+            <form onSubmit={(e) => (e.preventDefault(), add())}>
+              <input className="gp-input" aria-label="Friend's code" style={{ flex: 1 }} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Their code" maxLength={12} autoComplete="off" />
+              <button className="gp-btn gp-primary" style={{ minHeight: 46 }} disabled={code.length < 6}>Add</button>
+            </form>
+          </div>
+          {msg && <span role="status" className="gp-sub" style={{ padding: "0 4px" }}>{msg}</span>}
           {board.data && Object.keys(board.data.subjects).length > 0 && (
-            <section className="gp-tile gp-stack">
-              <h2 className="gp-title">Homework by subject</h2>
-              {Object.entries(board.data.subjects).map(([subject, people]) => (
-                <div key={subject} style={{ fontSize: 14 }}>
-                  <b>{subject}</b>
-                  <span className="gp-dim"> · {people.map((p) => `${p.isMe ? "You" : p.nickname} ${p.homeworkDone}`).join(" · ")}</span>
-                </div>
-              ))}
-            </section>
+            <>
+              <div className="gp-sec"><h2>Homework by subject</h2></div>
+              <div className="gp-list">
+                {Object.entries(board.data.subjects).map(([subject, people]) => (
+                  <div key={subject} style={{ flexDirection: "column", alignItems: "flex-start", gap: 2 }}>
+                    <b>{subject}</b>
+                    <span className="gp-sub">{people.map((p) => `${p.isMe ? "You" : p.nickname} ${p.homeworkDone}`).join(" · ")}</span>
+                  </div>
+                ))}
+              </div>
+            </>
           )}
         </div>
       </div>

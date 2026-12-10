@@ -43,7 +43,11 @@ export const GET = route(async (request: NextRequest) => {
       .lte("exam_date", addDays(today, 7))
       .order("exam_date"),
   ]);
-  const tasks = (check(tasksRes, "load tasks") ?? []) as unknown as Task[];
+  // A task the student moved to a later night ("Too much tonight?") stays off tonight unless it's due by tomorrow.
+  const tomorrow = addDays(today, 1);
+  const tasks = ((check(tasksRes, "load tasks") ?? []) as unknown as Task[]).filter(
+    (t) => !(t.planned_for && t.planned_for > today && (!t.due_date || t.due_date > tomorrow)),
+  );
   const exams = check(examsRes, "load exams") ?? [];
 
   const rank = (t: Task) => (t.due_date ? daysBetween(today, t.due_date) : 99);
@@ -62,7 +66,7 @@ export const GET = route(async (request: NextRequest) => {
       : d === 0 ? "Due today."
       : d === 1 ? `Due tomorrow (${dayName(t.due_date!)}).`
       : `Due ${dayName(t.due_date!)}, in ${d} days.`;
-    plan.push({ kind: "task", taskId: t.id, title: t.title, subject: t.subjects, start: clock, end: addMinutes(clock, minutes), minutes, urgency, reason });
+    plan.push({ kind: "task", taskId: t.id, title: t.title, subject: t.subjects && { id: t.subject_id, ...t.subjects }, dueDate: t.due_date, start: clock, end: addMinutes(clock, minutes), minutes, urgency, reason });
     clock = addMinutes(clock, minutes + BREAK_MIN);
   }
 
@@ -72,7 +76,7 @@ export const GET = route(async (request: NextRequest) => {
       kind: "revision",
       examId: e.id,
       title: `Revise for ${e.title}`,
-      subject: e.subjects,
+      subject: e.subjects && { id: e.subject_id, ...e.subjects },
       start: clock,
       end: addMinutes(clock, REVISION_MIN),
       minutes: REVISION_MIN,

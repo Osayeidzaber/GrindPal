@@ -2,12 +2,14 @@ import "./(app)/app.css";
 import "./landing.css";
 import Image from "next/image";
 import Link from "next/link";
+import { Pal, type PalState } from "@/components/gp/pal";
+import { SpotlightTile } from "@/components/gp/motion";
 
 const FEATURES = [
   { pal: "thinking", color: "var(--mint)", title: "Snap your diary, get tonight's plan", body: "Photograph your school diary. GrindPal reads the homework and tests, shows you exactly what it couldn't read, and only adds what you confirm." },
   { pal: "grind", color: "var(--lav)", title: "Due dates from your timetable", body: "Scan your timetable once. \"Due next Physics\" becomes a real date, and tonight's work is planned around the subjects you have tomorrow." },
   { pal: "focus", color: "var(--orange)", title: "A focus timer that counts", body: "25-minute sessions tracked per subject, kept by the server so closing the tab never loses your time." },
-  { pal: "panic", color: "var(--pink)", title: "Practice tests before exams", body: "Timed tests written from your own syllabus, with hard mode, explanations, and flashcards that come back right before you'd forget." },
+  { pal: "panic", color: "var(--pink)", title: "Practice tests before exams", body: "Timed tests on the topics you add, with hard mode, explanations, and flashcards that come back right before you'd forget." },
   { pal: "done", color: "var(--mint)", title: "See where your time goes", body: "Minutes, homework and mastery for every subject, plus goals that fill in by themselves." },
   { pal: "sleepy", color: "var(--lav)", title: "Friends, without the oversharing", body: "Add friends by code and compare homework done and study time. Never your notes, tasks or grades." },
 ];
@@ -40,7 +42,7 @@ export default function Landing() {
             <p className="gp-note">Free for students. Made for students only, no parent or teacher logins.</p>
           </div>
           <div className="lp-stage" aria-hidden>
-            <Image src="/pal/grind.svg" alt="" width={260} height={260} priority className="lp-pal" />
+            <Pal state="grind" size={260} />
             <div className="lp-card lp-c1"><b>Physics worksheet</b><span>Due Thu · 30 min</span></div>
             <div className="lp-card lp-c2" style={{ background: "var(--pink)" }}><b className="gp-big" style={{ fontSize: 40 }}>4 days</b><span>until Chemistry test</span></div>
             <div className="lp-card lp-c3" style={{ background: "var(--mint)" }}><b className="gp-big" style={{ fontSize: 36 }}>2h 15m</b><span>studied this week</span></div>
@@ -51,13 +53,13 @@ export default function Landing() {
           <h2 style={{ fontSize: 40, fontWeight: 650, maxWidth: 640 }}>Everything after the school bell, in one place.</h2>
           <div className="lp-grid">
             {FEATURES.map((f) => (
-              <article key={f.title} className="gp-tile gp-stack" style={{ gap: 14 }}>
+              <SpotlightTile key={f.title} className="gp-stack" style={{ gap: 14 }}>
                 <span style={{ width: 64, height: 64, borderRadius: 20, background: f.color, display: "grid", placeItems: "center" }}>
-                  <Image src={`/pal/${f.pal}.svg`} alt="" width={48} height={48} />
+                  <Pal state={f.pal as PalState} size={48} />
                 </span>
                 <h3 style={{ fontSize: 20, fontWeight: 650 }}>{f.title}</h3>
                 <p className="gp-dim" style={{ lineHeight: 1.55 }}>{f.body}</p>
-              </article>
+              </SpotlightTile>
             ))}
           </div>
         </section>
@@ -73,7 +75,7 @@ export default function Landing() {
         </section>
 
         <section className="lp-cta">
-          <Image src="/pal/done.svg" alt="" width={120} height={120} />
+          <Pal state="celebrate" size={120} />
           <h2 style={{ fontSize: 44, fontWeight: 650 }}>Ready when your homework is.</h2>
           <Link href="/signup" className="gp-btn" style={{ background: "var(--ink)", color: "#fff", borderColor: "var(--ink)", minHeight: 56, padding: "0 28px" }}>Get started free</Link>
         </section>

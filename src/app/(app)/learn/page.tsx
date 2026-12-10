@@ -1,8 +1,9 @@
 "use client";
-import Image from "next/image";
+import { Pal } from "@/components/gp/pal";
 import { useEffect, useRef, useState } from "react";
 import { api, useApi } from "@/lib/client";
-import { ErrorNote, PageHead, Ring, Rows, Segmented } from "@/components/gp/ui";
+import { ErrorNote, PageHead, Ring, Rows, Segmented, Swap } from "@/components/gp/ui";
+import { Select } from "@/components/gp/select";
 
 type Subjects = { subjects: { id: string; name: string; color: string; topics: { title: string }[] }[] };
 type Quiz = { quizId: string; mode: string; secondsPerQuestion: number; questions: { question: string; options: string[]; topic?: string }[]; disclaimer: string };
@@ -13,10 +14,10 @@ export default function Learn() {
   const [tab, setTab] = useState<"test" | "cards">("test");
   return (
     <>
-      <PageHead title="Study" sub="Practice tests from your syllabus, and flashcards that come back when you're about to forget them.">
+      <PageHead title="Study" sub="Practice tests on your topics, and flashcards that come back when you're about to forget them.">
         <Segmented label="Study mode" value={tab} onChange={setTab} options={[{ value: "test", label: "Practice test" }, { value: "cards", label: "Flashcards" }]} />
       </PageHead>
-      {tab === "test" ? <Test /> : <Flashcards />}
+      <Swap k={tab}>{tab === "test" ? <Test /> : <Flashcards />}</Swap>
     </>
   );
 }
@@ -80,20 +81,19 @@ function Test() {
 
   if (result)
     return (
-      <div className="gp-grid">
-        <div className="gp-tile gp-solid gp-stack" style={{ gridColumn: "span 4", background: result.percent >= 70 ? "var(--mint)" : "var(--orange)", gap: 8 }}>
-          <span className="gp-big" style={{ fontSize: 88 }}>{result.percent}%</span>
+      <div className="gp-stack" style={{ maxWidth: 640, gap: 20 }}>
+        <div className="gp-stack" style={{ alignItems: "center", textAlign: "center", gap: 6, padding: "12px 0" }}>
+          <span className="gp-big" style={{ fontSize: 72, color: result.percent >= 70 ? "var(--mint)" : "var(--orange)" }}>{result.percent}%</span>
           <b>{result.score} of {result.total} correct</b>
-          {result.weakTopics.length > 0 && <span style={{ fontSize: 14 }}>Revise: {result.weakTopics.join(", ")}</span>}
-          <button type="button" className="gp-btn" style={{ background: "var(--ink)", color: "#fff", borderColor: "var(--ink)", alignSelf: "flex-start", marginTop: 8 }} onClick={() => (setResult(null), setQuiz(null))}>
-            New test
-          </button>
+          {result.weakTopics.length > 0 && <span className="gp-sub">Revise: {result.weakTopics.join(", ")}</span>}
         </div>
-        <div className="gp-tile gp-stack" style={{ gridColumn: "span 8" }}>
+        <button type="button" className="gp-btn gp-primary" style={{ minHeight: 54 }} onClick={() => (setResult(null), setQuiz(null))}>New test</button>
+        <div className="gp-sec"><h2>Review</h2></div>
+        <div className="gp-list">
           {result.review.map((r, i) => (
-            <details key={i} className="gp-row" style={{ display: "block" }}>
+            <details key={i} style={{ display: "block" }}>
               <summary style={{ cursor: "pointer", display: "flex", gap: 10, alignItems: "center", minHeight: 36 }}>
-                <span className="gp-tag" style={{ background: r.correct ? "var(--mint)" : "var(--pink)", color: "var(--ink)" }}>{r.correct ? "Right" : "Wrong"}</span>
+                <span aria-label={r.correct ? "Right" : "Wrong"} style={{ width: 8, height: 8, borderRadius: 8, flex: "none", background: r.correct ? "var(--mint)" : "var(--pink)" }} />
                 <span style={{ flex: 1 }}>{r.question}</span>
               </summary>
               <p style={{ marginTop: 10, fontSize: 14 }}>
@@ -115,7 +115,7 @@ function Test() {
       next(a);
     };
     return (
-      <div className="gp-tile gp-stack" style={{ gap: 22, padding: 32 }}>
+      <div className="gp-stack" style={{ gap: 20, maxWidth: 720 }}>
         <div style={{ display: "flex", gap: 6 }} aria-hidden>
           {quiz.questions.map((_, i) => (
             <span key={i} style={{ flex: 1, height: 8, borderRadius: 999, background: i < q ? "var(--mint)" : i === q ? "#fff" : "var(--raised)", transition: "background .3s" }} />
@@ -127,10 +127,10 @@ function Test() {
             <b aria-live="polite">{left}</b>
           </Ring>
         </div>
-        <h2 style={{ fontSize: 30, lineHeight: 1.25, fontWeight: 600 }}>{cur.question}</h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
+        <h2 style={{ fontSize: "clamp(21px, 5.5vw, 28px)", lineHeight: 1.3 }}>{cur.question}</h2>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 10 }}>
           {cur.options.map((o, i) => (
-            <button key={i} type="button" className="gp-btn" disabled={busy} style={{ minHeight: 64, justifyContent: "flex-start", borderRadius: 20, fontSize: 16, textAlign: "left" }} onClick={() => pick(i)}>
+            <button key={i} type="button" className="gp-btn" disabled={busy} style={{ minHeight: 58, justifyContent: "flex-start", borderRadius: "var(--r-in)", fontSize: 16, textAlign: "left", whiteSpace: "normal", gap: 12, background: "var(--surface)" }} onClick={() => pick(i)}>
               <b style={{ color: "var(--mint)" }}>{"ABCD"[i]}</b> {o}
             </button>
           ))}
@@ -141,32 +141,28 @@ function Test() {
   }
 
   return (
-    <div className="gp-tile gp-stack" style={{ gap: 18, maxWidth: 640 }}>
+    <div className="gp-stack" style={{ gap: 18, maxWidth: 560 }}>
       <ErrorNote>{err || subs.error}</ErrorNote>
-      <label className="gp-label">
+      <div className="gp-label">
         Subject
-        <select className="gp-input" value={cfg.subjectId} onChange={(e) => setCfg({ ...cfg, subjectId: e.target.value })}>
-          <option value="">Any subject</option>
-          {subs.data?.subjects.map((s) => (
-            <option key={s.id} value={s.id}>{s.name}</option>
-          ))}
-        </select>
-      </label>
+        <Select
+          label="Subject"
+          value={cfg.subjectId}
+          onChange={(subjectId) => setCfg({ ...cfg, subjectId })}
+          options={[{ value: "", label: "Any subject" }, ...(subs.data?.subjects ?? []).map((s) => ({ value: s.id, label: s.name }))]}
+        />
+      </div>
       <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "flex-end" }}>
         <div className="gp-label">
           Mode
           <Segmented label="Mode" value={cfg.mode} onChange={(mode) => setCfg({ ...cfg, mode })} options={[{ value: "normal", label: "Normal · 60s" }, { value: "hard", label: "Hard · 25s" }]} />
         </div>
-        <label className="gp-label">
+        <div className="gp-label">
           Questions
-          <select className="gp-input" value={cfg.count} onChange={(e) => setCfg({ ...cfg, count: Number(e.target.value) })}>
-            {[5, 10, 15].map((n) => (
-              <option key={n}>{n}</option>
-            ))}
-          </select>
-        </label>
+          <Segmented label="Questions" value={String(cfg.count)} onChange={(n) => setCfg({ ...cfg, count: Number(n) })} options={["5", "10", "15"].map((n) => ({ value: n, label: n }))} />
+        </div>
       </div>
-      <button type="button" className="gp-btn gp-primary" style={{ alignSelf: "flex-start" }} disabled={busy} onClick={start}>
+      <button type="button" className="gp-btn gp-primary" style={{ minHeight: 54 }} disabled={busy} onClick={start}>
         {busy ? "Writing your questions…" : "Start test"}
       </button>
     </div>
@@ -195,21 +191,21 @@ function Flashcards() {
     <div className="gp-stack" style={{ gap: 16, maxWidth: 720 }}>
       <ErrorNote>{error || err}</ErrorNote>
       {!card ? (
-        <div className="gp-tile">
-          <Image src="/pal/sleepy.svg" alt="" width={80} height={80} />
-          <h2 className="gp-title">All caught up.</h2>
-          <p className="gp-dim" style={{ marginTop: 6 }}>No cards due today. Make new ones from your notes.</p>
+        <div className="gp-stack" style={{ alignItems: "center", textAlign: "center", gap: 8, padding: "32px 0" }}>
+          <Pal state="sleepy" size={72} />
+          <h2>All caught up</h2>
+          <p className="gp-dim">No cards due today. Make new ones from your notes.</p>
         </div>
       ) : (
         <>
           <span className="gp-dim">{data!.cards.length} due today</span>
-          <button type="button" onClick={() => setFlip(!flip)} className="gp-tile" style={{ minHeight: 280, display: "grid", placeItems: "center", textAlign: "center", cursor: "pointer", color: "var(--text)", font: "inherit", fontSize: 26, fontWeight: 600, background: flip ? "var(--raised)" : "var(--surface)", transition: "background .25s" }} aria-label={flip ? "Show question" : "Show answer"}>
+          <button type="button" onClick={() => setFlip(!flip)} className="gp-tile" style={{ minHeight: 260, padding: 24, lineHeight: 1.35, display: "grid", placeItems: "center", textAlign: "center", cursor: "pointer", color: "var(--text)", font: "inherit", fontSize: "clamp(20px, 5.5vw, 26px)", fontWeight: 600, background: flip ? "var(--raised)" : "var(--surface)", transition: "background .25s" }} aria-label={flip ? "Show question" : "Show answer"}>
             {flip ? card.back : card.front}
           </button>
           {flip ? (
             <div style={{ display: "flex", gap: 10 }}>
-              <button type="button" className="gp-btn" style={{ flex: 1 }} onClick={() => answer("forgot")}>Forgot</button>
-              <button type="button" className="gp-btn gp-primary" style={{ flex: 1 }} onClick={() => answer("knew")}>Knew it</button>
+              <button type="button" className="gp-btn" style={{ flex: 1, minHeight: 54 }} onClick={() => answer("forgot")}>Forgot</button>
+              <button type="button" className="gp-btn gp-primary" style={{ flex: 1, minHeight: 54 }} onClick={() => answer("knew")}>Knew it</button>
             </div>
           ) : (
             <span className="gp-note">Tap the card to see the answer.</span>

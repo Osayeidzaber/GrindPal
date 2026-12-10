@@ -1,5 +1,5 @@
 "use client";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { startTransition, useLayoutEffect, useRef, useState, ViewTransition, type ReactNode } from "react";
 
 /** Moves a white pill under the selected child, so it slides (and can change course mid-move). */
 export function useSlidingPill(selector: string, deps: unknown[]) {
@@ -19,7 +19,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
     <div ref={ref} role="tablist" aria-label={label} className="gp-seg">
       {pill}
       {options.map((o) => (
-        <button key={o.value} type="button" role="tab" aria-selected={o.value === value} onClick={() => onChange(o.value)}>
+        <button key={o.value} type="button" role="tab" aria-selected={o.value === value} onClick={() => startTransition(() => onChange(o.value))}>
           {o.label}
         </button>
       ))}
@@ -71,3 +71,10 @@ export function PageHead({ title, sub, children }: { title: string; sub?: string
     </header>
   );
 }
+
+/** Crossfades content when `k` changes (tabs inside a page). Pair with Segmented, which switches inside a transition. */
+export const Swap = ({ k, children }: { k: string; children: ReactNode }) => (
+  <ViewTransition key={k} enter="gp-swap" exit="gp-swap" default="none">
+    <div>{children}</div>
+  </ViewTransition>
+);

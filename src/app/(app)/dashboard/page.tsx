@@ -1,12 +1,17 @@
 "use client";
-import Image from "next/image";
 import Link from "next/link";
+import { useRef, useState } from "react";
+import { Pal } from "@/components/gp/pal";
 import { api, fmtMin, useApi } from "@/lib/client";
+import { nudges } from "@/lib/nudges";
+import { addDaysIso } from "@/lib/tonight";
+import { CountUp, useSpark } from "@/components/gp/motion";
 import { Bar, Dot, ErrorNote, Rows, Skeleton } from "@/components/gp/ui";
-import { useState } from "react";
+import { SubjectTime } from "@/components/gp/subject-time";
 
 type Subj = { id: string; name: string; color: string } | null;
-type Tonight = { date: string; totalMinutes: number; items: { kind: "task" | "revision"; taskId?: string; examId?: string; title: string; subject: Subj; start: string; end: string; minutes: number; reason: string }[] };
+type Item = { kind: "task" | "revision"; taskId?: string; examId?: string; title: string; subject: Subj; minutes: number; reason: string };
+type Tonight = { date: string; totalMinutes: number; items: Item[] };
 type Game = {
   player: { nickname: string; streak: number };
   study: { subject: { id: string; name: string; color: string }; minutesWeek: number; weeklyTarget: number }[];
@@ -14,172 +19,281 @@ type Game = {
   weekly: { minutesThisWeek: number; minutesLastWeek: number };
 };
 type Exams = { exams: { id: string; title: string; exam_date: string; daysLeft: number }[] };
+type Subjects = { subjects: { id: string; name: string; color: string; slots: { day_of_week: number; start_time: string }[] }[] };
 
-const greeting = () => {
-  const h = new Date().getHours();
-  return h < 12 ? "Morning" : h < 18 ? "Afternoon" : "Evening";
-};
+const dayLabel = (iso: string, opts: Intl.DateTimeFormatOptions) => new Date(`${iso}T12:00:00`).toLocaleDateString("en", opts);
 
 export default function Home() {
   const tonight = useApi<Tonight>("/api/tonight");
   const game = useApi<Game>("/api/game");
   const exams = useApi<Exams>("/api/exams");
+  const subjects = useApi<Subjects>("/api/subjects");
+  const open = useApi<{ tasks: { due_date: string | null }[] }>("/api/tasks?status=open");
   const [done, setDone] = useState<Set<string>>(new Set());
+  const [undo, setUndo] = useState<Item | null>(null);
+  const undoTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [err, setErr] = useState<string | null>(null);
+  const [allSubj, setAllSubj] = useState(false);
+  const [editSubj, setEditSubj] = useState<string | null>(null);
+  const spark = useSpark();
 
-  // Optimistic: tick immediately, roll back if the server says no.
-  const tick = async (id: string) => {
-    setDone((s) => new Set(s).add(id));
+  const mark = (id: string, on: boolean) =>
+    setDone((s) => {
+      const n = new Set(s);
+      if (on) n.add(id);
+      else n.delete(id);
+      return n;
+    });
+
+  // Optimistic tick with an undo toast; rolls back if the server says no.
+  const tick = async (item: Item, el: HTMLElement | null) => {
+    const id = item.taskId!;
+    spark(el);
+    mark(id, true);
+    setUndo(item);
+    clearTimeout(undoTimer.current);
+    undoTimer.current = setTimeout(() => setUndo(null), 4000);
     try {
       await api(`/api/tasks/${id}`, { method: "PATCH", body: { status: "done" } });
     } catch (e) {
-      setDone((s) => {
-        const n = new Set(s);
-        n.delete(id);
-        return n;
-      });
+      mark(id, false);
+      setErr((e as Error).message);
+    }
+  };
+  const revert = async () => {
+    if (!undo?.taskId) return;
+    const id = undo.taskId;
+    setUndo(null);
+    mark(id, false);
+    try {
+      await api(`/api/tasks/${id}`, { method: "PATCH", body: { status: "todo" } });
+    } catch (e) {
+      mark(id, true);
       setErr((e as Error).message);
     }
   };
 
-  const next = exams.data?.exams.find((e) => e.daysLeft >= 0);
+  const date = tonight.data?.date;
   const items = tonight.data?.items ?? [];
   const left = items.filter((i) => !(i.taskId && done.has(i.taskId)));
+  const minutesLeft = left.reduce((s, i) => s + i.minutes, 0);
+  const next = exams.data?.exams.find((e) => e.daysLeft >= 0);
   const study = game.data?.study ?? [];
+  const heads = date && open.data && game.data ? nudges({ tomorrow: addDaysIso(date, 1), openTasks: open.data.tasks, study }) : [];
   const maxWeek = Math.max(1, ...study.map((s) => Math.max(s.minutesWeek, s.weeklyTarget)));
 
+  // Next school day's classes (skips the weekend): what to pack, and what tonight's homework is for.
+  const all = subjects.data?.subjects ?? [];
+  const classesOn = (iso: string) => {
+    const dow = new Date(`${iso}T12:00:00`).getDay();
+    return all.flatMap((s) => s.slots.filter((x) => x.day_of_week === dow).map((x) => ({ ...s, at: x.start_time.slice(0, 5) }))).sort((a, b) => a.at.localeCompare(b.at));
+  };
+  const schoolDay = date ? [1, 2, 3, 4, 5, 6, 7].map((n) => addDaysIso(date, n)).find((d) => classesOn(d).length) : undefined;
+  const classes = schoolDay ? classesOn(schoolDay) : [];
+
+  const hour = date ? new Date().getHours() : 12;
+  const hello = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+
   return (
-    <>
-      <section className="gp-grid" style={{ alignItems: "stretch" }}>
-        <div style={{ gridColumn: "span 8", display: "flex", flexDirection: "column", justifyContent: "center", gap: 18, padding: "12px 4px" }}>
-          <Image src={`/pal/${next && next.daysLeft <= 3 ? "panic" : left.length ? "grind" : "done"}.svg`} alt="" width={88} height={88} />
-          <h1 className="gp-big" style={{ fontSize: "clamp(40px, 5vw, 60px)" }}>
-            {game.data ? `${greeting()}, ${game.data.player.nickname}.` : "Hi."}
-            <br />
-            {tonight.loading ? "Planning tonight…" : left.length ? <>{left.length} thing{left.length > 1 ? "s" : ""} tonight.</> : "Nothing left tonight."}
-          </h1>
-          <p className="gp-dim" style={{ fontSize: 17 }}>
-            {tonight.data && left.length ? `About ${fmtMin(left.reduce((s, i) => s + i.minutes, 0))}. ` : ""}Back from school? Add today&apos;s diary and we&apos;ll plan the rest.
-          </p>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <Link href="/diary" className="gp-btn gp-primary" style={{ minHeight: 54, padding: "0 26px", fontSize: 16 }}>
-              Add today&apos;s diary
-            </Link>
-            <Link href="/focus" className="gp-btn" style={{ minHeight: 54 }}>
-              Start a focus session
-            </Link>
+    <div className="gp-grid" style={{ alignItems: "start" }}>
+      {/* Main column: the one thing to do now */}
+      <div className="gp-stack" style={{ gridColumn: "span 7", gap: 20 }}>
+        <header style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <span className="gp-sub">{date ? dayLabel(date, { weekday: "long", day: "numeric", month: "long" }) : " "}</span>
+            <h1 style={{ fontSize: 32, marginTop: 2 }}>
+              {hello}
+              {game.data ? `, ${game.data.player.nickname}` : ""}
+            </h1>
           </div>
-        </div>
-        <div style={{ gridColumn: "span 4", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-          <div className="gp-tile gp-solid" style={{ background: "var(--pink)", gridColumn: "1 / -1", display: "flex", flexDirection: "column", gap: 8 }}>
-            {exams.loading ? (
-              <Skeleton h={110} />
-            ) : next ? (
-              <>
-                <span className="gp-big" style={{ fontSize: 72 }}>
-                  {next.daysLeft}
-                  <span style={{ fontSize: 24 }}> {next.daysLeft === 1 ? "day" : "days"}</span>
-                </span>
-                <b>until {next.title}</b>
-              </>
-            ) : (
-              <>
-                <b style={{ fontSize: 20 }}>No exams coming up</b>
-                <span className="gp-dim">Exams from your diary show up here.</span>
-              </>
-            )}
-          </div>
-          <div className="gp-tile gp-solid" style={{ background: "var(--lav)" }}>
-            <span className="gp-big" style={{ fontSize: 56 }}>{game.data?.player.streak ?? "–"}</span>
-            <div style={{ fontWeight: 600, marginTop: 6 }}>day streak</div>
-          </div>
-          <div className="gp-tile gp-solid" style={{ background: "var(--mint)" }}>
-            <span className="gp-big" style={{ fontSize: 40 }}>{game.data ? fmtMin(game.data.weekly.minutesThisWeek) : "–"}</span>
-            <div style={{ fontWeight: 600, marginTop: 6 }}>studied this week</div>
-          </div>
-        </div>
-      </section>
+          <Pal state={next && next.daysLeft <= 3 ? "panic" : left.length ? "grind" : "done"} size={56} />
+        </header>
 
-      <section className="gp-grid">
-        <div className="gp-tile gp-stack" style={{ gridColumn: "span 7" }}>
-          <h2 className="gp-title">Tonight&apos;s plan</h2>
-          <ErrorNote>{tonight.error || err}</ErrorNote>
+        <section className="gp-hero" aria-label="Tonight">
           {tonight.loading ? (
-            <Rows n={4} />
-          ) : items.length === 0 ? (
-            <p className="gp-dim" style={{ padding: "18px 0" }}>
-              Nothing planned yet. <Link href="/diary">Add today&apos;s diary</Link> to fill this in.
-            </p>
-          ) : (
-            items.map((i) => {
-              const isDone = !!i.taskId && done.has(i.taskId);
-              return (
-                <label key={(i.taskId ?? i.examId) + i.start} className="gp-row" style={{ opacity: isDone ? 0.5 : 1, transition: "opacity .3s" }}>
-                  {i.taskId ? (
-                    <input type="checkbox" className="gp-check" checked={isDone} disabled={isDone} onChange={() => tick(i.taskId!)} aria-label={`Done: ${i.title}`} />
-                  ) : (
-                    <Link href="/learn" className="gp-tag" style={{ background: "var(--pink)", color: "var(--ink)" }}>
-                      Quiz
-                    </Link>
-                  )}
-                  <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
-                    <b style={{ textDecoration: isDone ? "line-through" : undefined }}>{i.title}</b>
-                    <span className="gp-dim" style={{ fontSize: 13 }}>{i.reason}</span>
-                  </span>
-                  <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flex: "none" }}>
-                    <span style={{ fontSize: 13, fontWeight: 600 }}>{i.start}–{i.end}</span>
-                    {i.subject && (
-                      <span className="gp-tag">
-                        <Dot color={i.subject.color} />
-                        {i.subject.name}
-                      </span>
-                    )}
-                  </span>
-                </label>
-              );
-            })
-          )}
-        </div>
-
-        <div className="gp-stack" style={{ gridColumn: "span 5", gap: 16 }}>
-          <div className="gp-tile gp-stack" style={{ gap: 14 }}>
-            <h2 className="gp-title">Study time by subject</h2>
-            {game.loading ? (
-              <Rows n={3} h={30} />
-            ) : study.length === 0 ? (
-              <p className="gp-dim">Scan your timetable in setup to see subjects here.</p>
-            ) : (
-              study.map((s) => (
-                <div key={s.subject.id} className="gp-stack" style={{ gap: 6 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
-                    <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <Dot color={s.subject.color} />
-                      {s.subject.name}
-                    </span>
-                    <span className="gp-dim">
-                      {fmtMin(s.minutesWeek)} of {fmtMin(s.weeklyTarget)}
-                    </span>
-                  </div>
-                  <Bar percent={(100 * s.minutesWeek) / maxWeek} color={s.minutesWeek >= s.weeklyTarget ? "var(--mint)" : "var(--lav)"} />
+            <Skeleton h={124} />
+          ) : left.length ? (
+            <>
+              <div>
+                <div className="gp-big">
+                  {left.length} thing{left.length > 1 ? "s" : ""} tonight
                 </div>
-              ))
-            )}
-          </div>
-          {game.data?.nextUp[0] && (
-            <div className="gp-tile gp-solid" style={{ background: "var(--orange)", display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-              <div style={{ flex: "1 1 200px" }}>
-                <b style={{ fontSize: 18 }}>Study {game.data.nextUp[0].subject.name} next</b>
-                <p className="gp-dim" style={{ fontSize: 14, marginTop: 4 }}>
-                  {game.data.nextUp[0].reasons.join(" · ") || "It's had the least time lately."}
+                <p className="gp-dim" style={{ marginTop: 8 }}>About {fmtMin(minutesLeft)}. Start with 10 minutes on the first one.</p>
+              </div>
+              <Link href="/tonight" transitionTypes={["gp-fwd"]} className="gp-btn gp-primary" style={{ minHeight: 54, fontSize: 16 }}>
+                Start tonight
+              </Link>
+            </>
+          ) : (
+            <>
+              <div>
+                <div className="gp-big">{items.length ? "All done tonight" : "Nothing planned yet"}</div>
+                <p className="gp-dim" style={{ marginTop: 8 }}>
+                  {items.length ? "Nice. Anything new from school today?" : "Add what was set at school and we'll plan your evening."}
                 </p>
               </div>
-              <Link href="/focus" className="gp-btn" style={{ background: "var(--ink)", color: "#fff", borderColor: "var(--ink)" }}>
-                {game.data.nextUp[0].suggestedMinutes} min
+              <Link href="/diary" transitionTypes={["gp-fwd"]} className="gp-btn gp-primary" style={{ minHeight: 54, fontSize: 16 }}>
+                Add today&apos;s diary
               </Link>
-            </div>
+            </>
           )}
+        </section>
+
+        <ErrorNote>{tonight.error || err}</ErrorNote>
+
+        {heads.length > 0 && (
+          <div className="gp-list gp-reveal" aria-label="Heads up">
+            {heads.map((n) => (
+              <Link key={n.kind} href={n.href} className="gp-li">
+                <Dot color={n.kind === "tomorrow" ? "var(--pink)" : n.kind === "crunch" ? "var(--orange)" : "var(--lav)"} />
+                <span style={{ flex: 1, fontSize: 14 }}>{n.text}</span>
+                <span style={{ color: "var(--mint)", fontSize: 14, fontWeight: 600, flex: "none" }}>{n.action}</span>
+              </Link>
+            ))}
+          </div>
+        )}
+
+        {items.length > 0 && (
+          <>
+            <div className="gp-sec">
+              <h2>Tonight&apos;s list</h2>
+              <span className="gp-sub">due in the next 3 days</span>
+            </div>
+            <div className="gp-list">
+              {items.map((i) => {
+                const isDone = !!i.taskId && done.has(i.taskId);
+                return (
+                  <label key={(i.taskId ?? i.examId) + i.title} style={{ opacity: isDone ? 0.55 : 1, transition: "opacity .3s", cursor: i.taskId ? "pointer" : undefined }}>
+                    {i.taskId ? (
+                      <span style={{ position: "relative", display: "grid" }}>
+                        <input type="checkbox" className="gp-check" checked={isDone} disabled={isDone} onChange={(e) => tick(i, e.currentTarget.parentElement)} aria-label={`Done: ${i.title}`} />
+                      </span>
+                    ) : (
+                      <Link href={`/exam/${i.examId}`} className="gp-tag" style={{ flex: "none" }}>
+                        Revise
+                      </Link>
+                    )}
+                    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
+                      <span className="gp-strike" data-done={isDone} style={{ fontWeight: 600, alignSelf: "flex-start" }}>{i.title}</span>
+                      <span className="gp-sub" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                        {i.subject && <Dot color={i.subject.color} />}
+                        {[i.subject?.name, i.reason].filter(Boolean).join(" · ")}
+                      </span>
+                    </span>
+                    <span className="gp-sub" style={{ flex: "none", fontWeight: 600 }}>{i.minutes}m</span>
+                  </label>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Side column: context */}
+      <div className="gp-stack" style={{ gridColumn: "span 5", gap: 20 }}>
+        {classes.length > 0 && schoolDay && date && (
+          <>
+            <div className="gp-sec">
+              <h2>{schoolDay === addDaysIso(date, 1) ? "Tomorrow" : "Next school day"} · {dayLabel(schoolDay, { weekday: "long" })}</h2>
+              <Link href="/schedule" className="gp-sub" style={{ color: "var(--mint)" }}>Week</Link>
+            </div>
+            <div className="gp-chips">
+              {classes.map((c) => (
+                <span key={c.id + c.at} className="gp-chip">
+                  <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <Dot color={c.color} />
+                    {c.name}
+                  </span>
+                  <small>{c.at}</small>
+                </span>
+              ))}
+            </div>
+          </>
+        )}
+
+        {exams.loading ? (
+          <Skeleton h={72} />
+        ) : next ? (
+          <Link href={`/exam/${next.id}`} transitionTypes={["gp-fwd"]} className="gp-list" style={{ textDecoration: "none", color: "inherit" }}>
+            <div>
+              <span className="gp-big" style={{ fontSize: 34, color: next.daysLeft <= 3 ? "var(--pink)" : "var(--text)" }}>
+                <CountUp value={next.daysLeft} />
+              </span>
+              <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
+                <b>{next.daysLeft === 1 ? "day" : "days"} until {next.title}</b>
+                <span className="gp-sub">See where to start</span>
+              </span>
+              <span style={{ color: "var(--mint)", fontWeight: 600 }}>Plan</span>
+            </div>
+          </Link>
+        ) : null}
+
+        <div className="gp-list gp-stats" aria-label="This week">
+          <div>
+            <b>{game.data ? <CountUp value={game.data.player.streak} /> : "–"}</b>
+            <span className="gp-sub">day streak</span>
+          </div>
+          <div>
+            <b>{game.data ? <CountUp value={game.data.weekly.minutesThisWeek} format={fmtMin} /> : "–"}</b>
+            <span className="gp-sub">this week</span>
+          </div>
+          <div>
+            <b>{game.data ? fmtMin(game.data.weekly.minutesLastWeek) : "–"}</b>
+            <span className="gp-sub">last week</span>
+          </div>
         </div>
-      </section>
-    </>
+
+        {game.data?.nextUp[0] && (
+          <Link href="/focus" className="gp-list" style={{ textDecoration: "none", color: "inherit" }}>
+            <div>
+              <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
+                <b>Study {game.data.nextUp[0].subject.name} next</b>
+                <span className="gp-sub">{game.data.nextUp[0].reasons.join(" · ") || "It's had the least time lately."}</span>
+              </span>
+              <span className="gp-btn" style={{ minHeight: 38, flex: "none" }}>{game.data.nextUp[0].suggestedMinutes} min</span>
+            </div>
+          </Link>
+        )}
+
+        {study.length > 0 && (
+          <>
+            <div className="gp-sec">
+              <h2>Time per subject</h2>
+              {study.length > 5 && (
+                <button type="button" className="gp-sub" style={{ background: "none", border: 0, color: "var(--mint)", cursor: "pointer", font: "600 13px inherit" }} onClick={() => setAllSubj(!allSubj)}>
+                  {allSubj ? "Show fewer" : `All ${study.length}`}
+                </button>
+              )}
+            </div>
+            <div className="gp-list">
+              {(allSubj ? study : study.slice(0, 5)).map((s) => (
+                <div key={s.subject.id} style={{ flexDirection: "column", alignItems: "stretch", gap: 8, minHeight: 0, padding: "14px 16px" }}>
+                  <button type="button" className="gp-subtime-row" aria-expanded={editSubj === s.subject.id} onClick={() => setEditSubj(editSubj === s.subject.id ? null : s.subject.id)}>
+                    <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                      <Dot color={s.subject.color} />
+                      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.subject.name}</span>
+                    </span>
+                    <span className="gp-sub" style={{ flex: "none", display: "flex", alignItems: "center", gap: 6 }}>
+                      {fmtMin(s.minutesWeek)} / {fmtMin(s.weeklyTarget)}
+                      <svg aria-hidden viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
+                    </span>
+                  </button>
+                  <Bar percent={(100 * s.minutesWeek) / maxWeek} color={s.minutesWeek >= s.weeklyTarget ? "var(--mint)" : s.subject.color} />
+                  {editSubj === s.subject.id && <SubjectTime id={s.subject.id} target={s.weeklyTarget} onSaved={() => (setEditSubj(null), game.reload())} />}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+        {game.loading && <Rows n={3} h={44} />}
+      </div>
+
+      {undo && (
+        <div className="gp-toast" role="status">
+          Done: {undo.title.length > 24 ? undo.title.slice(0, 24) + "…" : undo.title}
+          <button type="button" onClick={revert}>Undo</button>
+        </div>
+      )}
+    </div>
   );
 }

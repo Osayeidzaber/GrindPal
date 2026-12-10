@@ -10,6 +10,7 @@ const Patch = z
     icon: z.string().max(40).nullable(),
     position: z.number().int().min(0).max(1000),
     target_percent: z.number().int().min(1).max(100).nullable(),
+    weekly_minutes_target: z.number().int().min(0).max(3000),
   })
   .partial()
   .strict();

@@ -33,6 +33,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The dev badge sits on top of the phone tab bar.
+  devIndicators: false,
   productionBrowserSourceMaps: false,
   cacheComponents: true,
   partialPrefetching: true,

@@ -40,12 +40,19 @@ export type Profile = {
   friend_code: string;
 };
 
+const PROFILE_COLS =
+  "id, nickname, grade, timezone, study_start, onboarded, large_text, high_contrast, reduce_motion, theme, companion, companion_name, vibe, equipped_skin, equipped_theme, equipped_title, friend_code";
+
 export async function getProfile(db: DB, userId: string): Promise<Profile> {
-  const { data } = await db
-    .from("profiles")
-    .select("id, nickname, grade, timezone, study_start, onboarded, large_text, high_contrast, reduce_motion, theme, companion, companion_name, vibe, equipped_skin, equipped_theme, equipped_title, friend_code")
-    .eq("id", userId)
-    .single();
+  const load = () => db.from("profiles").select(PROFILE_COLS).eq("id", userId).maybeSingle();
+  let { data, error } = await load();
+  if (!data && !error) {
+    // No row yet (account older than the signup trigger): create a default one.
+    const made = await db.rpc("ensure_profile");
+    if (made.error) console.error("[profile] ensure", made.error);
+    ({ data, error } = await load());
+  }
+  if (error) console.error("[profile] load", error); // e.g. a column missing because a migration wasn't applied
   if (!data) throw new HttpError(404, "Profile not found.");
   return data as Profile;
 }
