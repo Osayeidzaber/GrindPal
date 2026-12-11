@@ -11,6 +11,12 @@
         ],
         "createdAt": "2026-12-10T07:32:59.836Z",
         "reason": "user-supplied brand palette (Indigo #5003C0 / Purple #8E1EA2) pasted in chat; concepts must use it"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "inherit] [font-size:inherit] [transition:color_120ms_ease] group-data-[typing=true]:cursor-text group-data-[over=true]:[color:color-mix(in_srgb,currentcolor_55%,transparent)]",
+        "createdAt": "2026-12-11T02:25:47.104Z",
+        "reason": "Claude: false positive, a Tailwind class list with font:inherit in React Bits ScrubField, not a new font"
       }
     ]
   }

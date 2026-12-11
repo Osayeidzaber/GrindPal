@@ -13,7 +13,7 @@ export const GET = route(async (_request: NextRequest, ctx: Ctx) => {
 });
 
 const Patch = z
-  .object({ title: z.string().trim().min(1).max(120), content: z.string().max(20000), subject_id: z.uuid().nullable() })
+  .object({ title: z.string().trim().min(1).max(120), content: z.string().max(20000), subject_id: z.uuid().nullable(), topic: z.string().trim().min(1).max(80).nullable() })
   .partial()
   .strict();
 

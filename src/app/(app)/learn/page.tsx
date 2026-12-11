@@ -3,7 +3,8 @@ import { Pal } from "@/components/gp/pal";
 import { useEffect, useRef, useState } from "react";
 import { api, useApi } from "@/lib/client";
 import { Notes } from "@/components/gp/notes";
-import { ErrorNote, PageHead, Ring, Rows, Segmented, Swap } from "@/components/gp/ui";
+import { Technique } from "@/components/gp/technique";
+import { ErrorNote, Ring, Rows, Segmented, Swap } from "@/components/gp/ui";
 import { Select } from "@/components/gp/select";
 import { TeachPal } from "@/components/gp/teach";
 import { MemoryForecast } from "@/components/gp/memory";
@@ -17,14 +18,38 @@ type Result = { score: number; total: number; percent: number; weakTopics: strin
 type Cards = { cards: { id: string; front: string; back: string }[] };
 
 export default function Learn() {
-  const [tab, setTab] = useState<"test" | "cards" | "notes" | "teach">("test");
+  const [tab, setTab] = useState<"test" | "cards" | "notes" | "teach" | "technique">("test");
+  // The drawer's "Notes" link lands here as /learn#notes.
+  useEffect(() => {
+    const go = () => (location.hash === "#notes" ? setTab("notes") : location.hash === "#technique" ? setTab("technique") : undefined);
+    const f = requestAnimationFrame(go);
+    window.addEventListener("hashchange", go);
+    return () => (cancelAnimationFrame(f), window.removeEventListener("hashchange", go));
+  }, []);
+  const due = useApi<Cards>("/api/flashcards?due=1");
   return (
-    <>
-      <PageHead title="Study" sub="Practice tests, flashcards that come back before you forget, and Teach Pal: explain a topic and see exactly what you're missing.">
-        <Segmented label="Study mode" value={tab} onChange={setTab} options={[{ value: "test", label: "Practice test" }, { value: "cards", label: "Flashcards" }, { value: "notes", label: "Notes" }, { value: "teach", label: "Teach Pal" }]} />
-      </PageHead>
-      <Swap k={tab}>{tab === "test" ? <Test /> : tab === "cards" ? <Flashcards /> : tab === "notes" ? <Notes /> : <TeachPal />}</Swap>
-    </>
+    <div className="st" style={{ gap: 14 }}>
+      <div className="head">
+        <div className="st" style={{ gap: 4 }}>
+          <h1 className="ta"><span>Study</span></h1>
+          <span className="dm">{due.data ? `${due.data.cards.length} card${due.data.cards.length === 1 ? "" : "s"} due` : "Practice tests, flashcards and Teach Pal"}</span>
+        </div>
+        <Segmented label="Study mode" value={tab} onChange={setTab} options={[{ value: "test", label: "Practice test" }, { value: "cards", label: "Flashcards" }, { value: "notes", label: "Notes" }, { value: "teach", label: "Teach Pal" }, { value: "technique", label: "Exam technique" }]} />
+      </div>
+      <div className="g a">
+        <section className="c9 t hero" style={{ padding: 22 }}>
+          <Swap k={tab}>{tab === "test" ? <Test /> : tab === "cards" ? <Flashcards /> : tab === "notes" ? <Notes /> : tab === "technique" ? <Technique /> : <TeachPal />}</Swap>
+        </section>
+        <aside className="c3 st" style={{ gap: 12 }}>
+          {([["cards", "Flashcards", "Come back right before you'd forget them."], ["test", "Practice test", "Timed questions on your weak topics."], ["notes", "Notes", "Summarise a note or turn it into cards."], ["teach", "Teach Pal", "Explain a topic; see what you missed."], ["technique", "Exam technique", "Decode a question; learn the command words."]] as const).map(([k, t, d]) => (
+            <button key={k} type="button" className="t spot st-mode" aria-pressed={tab === k} onClick={() => setTab(k)}>
+              <b>{t}</b>
+              <span className="sm dm">{d}</span>
+            </button>
+          ))}
+        </aside>
+      </div>
+    </div>
   );
 }
 
@@ -87,7 +112,7 @@ function Test() {
 
   if (result)
     return (
-      <div className="gp-stack" style={{ maxWidth: 640, gap: 20 }}>
+      <div className="gp-stack" style={{ maxWidth: 640, gap: 20, width: "100%", margin: "0 auto" }}>
         <div className="gp-stack" style={{ alignItems: "center", textAlign: "center", gap: 6, padding: "12px 0" }}>
           <span className="gp-big" style={{ fontSize: 72, color: result.percent >= 70 ? "var(--mint)" : "var(--orange)" }}>{result.percent}%</span>
           <b>{result.score} of {result.total} correct</b>
@@ -121,7 +146,7 @@ function Test() {
       next(a);
     };
     return (
-      <div className="gp-stack" style={{ gap: 20, maxWidth: 720 }}>
+      <div className="gp-stack" style={{ gap: 20, maxWidth: 720, width: "100%", margin: "0 auto" }}>
         <div style={{ display: "flex", gap: 6 }} aria-hidden>
           {quiz.questions.map((_, i) => (
             <span key={i} style={{ flex: 1, height: 8, borderRadius: 999, background: i < q ? "var(--mint)" : i === q ? "#fff" : "var(--raised)", transition: "background .3s" }} />
@@ -147,7 +172,7 @@ function Test() {
   }
 
   return (
-    <div className="gp-stack" style={{ gap: 18, maxWidth: 560 }}>
+    <div className="gp-stack" style={{ gap: 18, maxWidth: 560, width: "100%", margin: "0 auto" }}>
       <ErrorNote>{err || subs.error}</ErrorNote>
       <div className="gp-label">
         Subject

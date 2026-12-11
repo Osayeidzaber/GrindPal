@@ -1,6 +1,7 @@
 #!/bin/bash
 # usage: ./wrap.sh Name "Title" NavKey|auth height [width]
 # NavKey = an app artboard name (gets dock + push-over drawer + Ask Pal); auth = bare page.
+# width <= 430 = phone board: body/Name.inner is the content, framed with phone header + floating pill + drawer.
 # body/Name.html = page content; optional body/Name.js = class methods: init() -> extra state, extra(s) -> extra renderVals.
 N=$1; T=$2; A=$3; H=$4; W=${5:-1440}; B=body/$N.html
 CSS=/_blob/bae90eb0440961bffd01b1ea4545f7ac
@@ -25,6 +26,9 @@ ic(){ case $1 in
  esac; printf '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%s</svg>' "$p"; }
 dl(){ c=""; [ "$1" = "$A" ] && c=' class="on" aria-current="page"'; printf '<a href="%s.dc.html"%s>%s%s</a>\n' "$1" "$c" "$(ic $2)" "$3"; }
 dk(){ c=""; [ "$1" = "$A" ] && c=' class="on" aria-current="page"'; printf '<a href="%s.dc.html"%s>%s<span>%s</span></a>' "$1" "$c" "$(ic $2)" "$3"; }
+PH=""; [ "$W" -le 430 ] && PH=1 && B=body/$N.inner
+# phone pill targets: phone boards where they exist, desktop boards otherwise
+pd(){ c=""; [ "$1" = "$A" ] && c=' class="on" aria-current="page"'; printf '<a href="%s.dc.html"%s>%s<span>%s</span></a>' "$2" "$c" "$(ic $3)" "$4"; }
 JS=""; [ -f body/$N.js ] && JS=$(cat body/$N.js)
 {
 cat <<H1
@@ -41,10 +45,13 @@ cat <<H1
 <helmet>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&amp;family=Nunito:wght@800;900&amp;display=swap" rel="stylesheet">
 <style>body{margin:0;background:#121016}</style>
-</helmet>
 H1
+[ -n "$PH" ] && echo '<style>.gp.nav2.phn{width:390px;height:844px}.phn .drawer{width:262px;padding:20px 14px;overflow:auto}.phn .shell{height:844px;min-height:0;overflow:hidden}.phn .shell.open{transform:translateX(246px) scale(.88);border-radius:32px}.phn .shell.open~.dock{transform:translateX(246px) scale(.88);opacity:0;pointer-events:none}.dock.ph{position:absolute;left:12px;right:12px;bottom:12px;width:auto;justify-content:space-between;transition:transform .5s var(--e),opacity .3s}.dock.ph a,.dock.ph button{flex-direction:column;gap:3px;height:56px;padding:0;flex:1;justify-content:center;font-size:11px}.phn .askp{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:70%;animation-name:askup}@keyframes askup{from{transform:translateY(40px);opacity:0}}</style>'
+cat <<H1b
+</helmet>
+H1b
 if [ "$A" != "auth" ]; then
-echo '<div class="gp nav2">'
+echo '<div class="gp nav2'"${PH:+ phn}"'">'
 echo '<aside class="drawer" aria-label="All pages">'
 echo '<div class="fx" style="gap:10px;padding:0 6px 14px"><i class="av"><i style="background:var(--lav);width:42px;height:42px;font-size:14px">DE</i></i><div class="st" style="gap:0"><b>Demo</b><span class="sm dm">Level 3 · 13 day streak</span></div></div>'
 echo '<span class="grp">Today</span>'; dl Dashboard home Today; dl Tonight moon Tonight; dl Diary cam "Snap diary"
@@ -54,11 +61,18 @@ echo '<span class="grp">You</span>'; dl Progress chart Progress; dl Rewards gift
 echo '<button class="dl" style="margin-top:auto" onClick="{{ toggleMenu }}">'"$(ic esc)"'Close menu</button>'
 echo '</aside>'
 echo '<div class="shell {{ shellClass }}" onClick="{{ shellClick }}">'
+if [ -n "$PH" ]; then
+echo '<header class="fx sp" style="padding:14px 16px"><a class="logo" href="PhoneToday.dc.html" style="font-size:18px"><img src="/_blob/0d7b82251c22b141b7bc15f6940b3ab0" alt="" style="width:30px;height:30px"><span>Grind<b>Pal</b></span></a><div class="fx" style="gap:6px"><span class="tag" style="height:30px;padding:0 10px" title="AI used today">AI 6/20</span><button class="btn" style="min-height:38px" onClick="{{ toggleAsk }}">'"$(ic chat)"'Ask Pal</button></div></header>'
+echo '<main class="st a" style="padding:0 14px 110px;gap:10px">'; cat "$B"; echo '</main>'
+echo '</div>'
+echo '<nav class="dock ph" aria-label="Main">'"$(pd Dashboard PhoneToday home Today)$(pd Tonight PhoneTonight moon Tonight)$(pd Study Study book Study)$(pd Focus PhoneFocus timer Focus)"'<button onClick="{{ toggleMenu }}" aria-expanded="{{ menuOpen }}">'"$(ic menu)"'<span>Menu</span></button></nav>'
+else
 echo '<header class="top2"><a class="logo" href="Main.dc.html"><img src="/_blob/0d7b82251c22b141b7bc15f6940b3ab0" alt=""><span>Grind<b>Pal</b></span></a>'
 echo '<nav class="dock" aria-label="Main">'"$(dk Dashboard home Today)$(dk Tonight moon Tonight)$(dk Study book Study)$(dk Focus timer Focus)"'<span class="sep"></span><button onClick="{{ toggleMenu }}" aria-expanded="{{ menuOpen }}">'"$(ic menu)"'<span>Menu</span></button></nav>'
 echo '<div class="fx"><a class="tag" href="Rewards.dc.html" style="color:var(--tx);height:32px;padding:0 12px">Lv 3 · 108 coins</a><span class="tag" style="height:32px;padding:0 12px" title="AI used today">AI 6/20</span><button class="btn" style="min-height:40px" onClick="{{ toggleAsk }}">'"$(ic chat)"'Ask Pal</button></div></header>'
 cat "$B"
 echo '</div>'
+fi
 cat <<'ASK'
 <sc-if value="{{ askOpen }}" hint-placeholder-val="{{ false }}">
 <aside class="askp" aria-label="Ask Pal">

@@ -26,7 +26,8 @@ export function ForgotForm() {
   if (sent)
     return (
       <div className="gp-stack" style={{ maxWidth: 420, gap: 12 }}>
-        <h1 className="gp-big" style={{ fontSize: 44 }}>Check your email</h1>
+        <h1 className="ta"><span>Check </span><span>your </span><span>email</span></h1>
+        <div className="row" style={{ minHeight: 0, padding: 12 }}><span className="mk ok">✓</span><span className="sm">Check your spam folder too.</span></div>
         <p className="gp-dim">If {email} has a GrindPal account, a reset link is on its way. The link expires soon, so use it right away.</p>
         <p className="gp-dim" style={{ fontSize: 14 }}><Link href="/login">Back to log in</Link></p>
       </div>
@@ -34,7 +35,7 @@ export function ForgotForm() {
 
   return (
     <form className="gp-stack" style={{ width: "100%", maxWidth: 420, gap: 18 }} onSubmit={(e) => (e.preventDefault(), submit())}>
-      <h1 className="gp-big" style={{ fontSize: 44 }}>Forgot your password?</h1>
+      <h1 className="ta"><span>Forgot </span><span>your </span><span>password?</span></h1>
       <p className="gp-dim">Enter your email and we&apos;ll send you a link to set a new password.</p>
       <ErrorNote>{err}</ErrorNote>
       <label className="gp-label">

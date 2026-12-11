@@ -49,11 +49,12 @@ export function Segmented<T extends string>({
     <RubberSegment
       aria-label={label}
       size={size}
-      className={className}
+      className={`gp-segx${className ? ` ${className}` : ""}`}
       items={options.map((o) => ({ value: o.value, label: o.label }))}
       value={value}
       onChange={(v) => startTransition(() => onChange(v as T))}
       draggable
+      equalSlots={false} // size each tab to its label: equal slots made long labels spill into their neighbours
     />
   );
 }
@@ -93,10 +94,10 @@ export function Bar({ percent, color = "var(--mint)" }: { percent: number; color
 
 export function PageHead({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) {
   return (
-    <header style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, flexWrap: "wrap" }}>
-      <div className="gp-stack" style={{ gap: 6 }}>
-        <h1 className="gp-display"><TextAnimate key={title} text={title} /></h1>
-        {sub && <p className="gp-dim" style={{ maxWidth: "62ch", lineHeight: 1.5 }}>{sub}</p>}
+    <header className="gp-pagehead">
+      <div className="gp-stack" style={{ gap: 4 }}>
+        <h1 style={{ fontSize: 30 }}><TextAnimate key={title} text={title} /></h1>
+        {sub && <p className="gp-dim" style={{ maxWidth: "62ch", lineHeight: 1.45 }}>{sub}</p>}
       </div>
       {children}
     </header>

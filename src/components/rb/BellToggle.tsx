@@ -1,15 +1,8 @@
 'use client';
+import { useReducedMotion } from "@/components/gp/reduce-motion";
 
 import React, { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import {
-  animate,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useTransform,
-  type AnimationPlaybackControls,
-  type MotionStyle
-} from 'motion/react';
+import {animate, motion, useMotionValue, useTransform, type AnimationPlaybackControls, type MotionStyle} from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Notification03Icon } from '@hugeicons/core-free-icons';
 export type BellToggleSize = 'sm' | 'md' | 'lg';

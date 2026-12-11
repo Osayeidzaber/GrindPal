@@ -232,3 +232,25 @@
   .lp-vibe-stage .lp-bubble { width: 100%; }
   .lp-bento-tile { padding: 20px; }
 }
+
+/* Canvas redesign (11 Dec): stats row, nav extras, word-by-word headline */
+.lp .lp-stats { margin-top: 18px; gap: 8px; }
+.lp .lp-stats .row { flex-direction: column; align-items: flex-start; gap: 0; }
+.lp .lp-stats .big { font-size: 22px; }
+.lp #family h3 { font-size: 18px; margin: 4px 0 0; }
+@media (max-width: 860px) { .lp .lp-nav-extra { display: none; } }
+@media (max-width: 520px) { .lp .lp-stats .c4 { grid-column: span 4 !important; } .lp .lp-stats .big { font-size: 17px; } }
+
+/* Sign-in boards (canvas): big Pal, one line, three steps */
+.au-hero { align-items: center; text-align: center; gap: 18px; animation: up .5s var(--ease) both; }
+.au-hero h2 { font-size: 34px; letter-spacing: -.03em; max-width: 16ch; color: var(--text); }
+.au-hero p { color: oklch(0.9 0.03 300); max-width: 40ch; }
+.au-steps { gap: 8px; }
+.au-steps .row { background: oklch(0 0 0 / .25); flex-direction: column; align-items: flex-start; gap: 0; min-height: 0; padding: 12px; }
+.au-steps .row .sm { color: oklch(0.85 0.03 300); }
+.au-form h1 { font-size: 38px; letter-spacing: -.03em; }
+.au-meter { display: flex; gap: 4px; margin-top: 6px; }
+.au-meter i { flex: 1; height: 4px; border-radius: 999px; background: var(--raised); transition: background .3s; }
+@media (max-width: 860px) { .au-side .au-hero, .au-side .au-steps { display: none; } }
+/* Sign-in panel: the pink "Pal" needs contrast on the purple */
+.au-side .gp-logo-pal { color: oklch(0.86 0.1 350); }

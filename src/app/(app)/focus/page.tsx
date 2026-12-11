@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 import FuseButton from "@/components/rb/FuseButton";
 import { Pal } from "@/components/gp/pal";
 import { useEffect, useRef, useState } from "react";
@@ -240,8 +241,15 @@ export default function FocusPage() {
 
   const R = 132, C = 2 * Math.PI * R;
   return (
+    <div className="st" style={{ gap: 14 }}>
+    <div className="head">
+      <div className="st" style={{ gap: 4 }}>
+        <h1 className="ta"><span>Focus</span></h1>
+        <span className="dm">{focus.data ? `${fmtMin(focus.data.todayMinutes)} today · ${fmtMin(focus.data.weekMinutes)} this week` : "One timer. Every minute counts."}</span>
+      </div>
+    </div>
     <div className="gp-grid" style={{ alignItems: "start" }}>
-      <section className="gp-stack" style={{ gridColumn: "span 7", alignItems: "center", gap: 22 }}>
+      <section className="t hero" style={{ gridColumn: "span 7", alignItems: "center", gap: 22, padding: 24 }}>
         <Segmented label="Timer length" value={open ? (open.planned_minutes && open.planned_minutes !== LEN.focus ? "custom" : "focus") : mode} onChange={(m) => !running && (setMode(m), setResult(null))} options={[{ value: "focus", label: "Focus 25" }, { value: "custom", label: "Custom" }, { value: "short", label: "Break 5" }, { value: "long", label: "Long 15" }]} />
         <div style={{ position: "relative", width: "min(300px, 78vw)", aspectRatio: "1" }}>
           <svg viewBox="0 0 300 300" width="100%" height="100%" style={{ transform: "rotate(-90deg)" }} aria-hidden>
@@ -355,6 +363,7 @@ export default function FocusPage() {
                 onChange={setSubject}
                 options={[{ value: "", label: "No subject" }, ...(subs.data?.subjects ?? []).map((s) => ({ value: s.id, label: s.name }))]}
               />
+              <QuickAdd subjectId={subject} onTask={(id) => (tasks.reload(), setTask(id))} />
             </>
           )}
           <ErrorNote>{err || focus.error}</ErrorNote>
@@ -387,7 +396,7 @@ export default function FocusPage() {
         </div>
       </section>
 
-      <div className="gp-stack" style={{ gridColumn: "span 5", gap: 20 }}>
+      <div className="gp-stack" style={{ gridColumn: "span 5", gap: 12 }}>
         <div className="gp-list gp-stats" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>
           <div>
             <b>{focus.data ? <CountUp value={focus.data.todayMinutes} format={fmtMin} /> : "–"}</b>
@@ -419,5 +428,54 @@ export default function FocusPage() {
         )}
       </div>
     </div>
+    </div>
+  );
+}
+
+/** Add a task (to study now) or a goal without leaving Focus. */
+function QuickAdd({ subjectId, onTask }: { subjectId: string; onTask: (id: string) => void }) {
+  const [kind, setKind] = useState<"task" | "goal" | null>(null);
+  const [text, setText] = useState("");
+  const [target, setTarget] = useState(120);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const submit = async () => {
+    if (!text.trim()) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      if (kind === "task") {
+        const r = await api<{ tasks: { id: string }[] }>("/api/tasks", { body: { tasks: [{ title: text.trim(), ...(subjectId ? { subject_id: subjectId } : {}) }] } });
+        if (r.tasks?.[0]) onTask(r.tasks[0].id);
+        toast.success("Task added and picked for this session");
+      } else {
+        await api("/api/goals", { body: { title: text.trim(), kind: "study_minutes", target } });
+        toast.success("Goal added. This session counts towards it.");
+      }
+      setText("");
+      setKind(null);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (!kind)
+    return (
+      <div className="fx" style={{ justifyContent: "center" }}>
+        <button type="button" className="copy" onClick={() => setKind("task")}>+ New task</button>
+        <button type="button" className="copy" onClick={() => setKind("goal")}>+ New goal</button>
+      </div>
+    );
+  return (
+    <form className="row" style={{ flexWrap: "wrap", padding: 10 }} onSubmit={(e) => (e.preventDefault(), submit())}>
+      <input className="gp-input" autoFocus aria-label={kind === "task" ? "New task" : "New goal"} maxLength={120} style={{ flex: "1 1 180px", minHeight: 44 }} value={text} onChange={(e) => setText(e.target.value)} placeholder={kind === "task" ? "e.g. Physics worksheet Q1–6" : "e.g. 2 hours of Maths this week"} />
+      {kind === "goal" && (
+        <label className="sm dm fx" style={{ gap: 6 }}>Minutes<input type="number" className="gp-input" min={10} max={6000} step={10} value={target} onChange={(e) => setTarget(Number(e.target.value))} style={{ width: 90, minHeight: 44 }} /></label>
+      )}
+      <button className="gp-btn gp-primary" style={{ minHeight: 44 }} disabled={busy || !text.trim()}>{busy ? "Adding…" : "Add"}</button>
+      <button type="button" className="gp-btn" style={{ minHeight: 44 }} onClick={() => setKind(null)}>Cancel</button>
+      <ErrorNote>{err}</ErrorNote>
+    </form>
   );
 }

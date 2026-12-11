@@ -1,7 +1,8 @@
 "use client";
+import { useReducedMotion } from "@/components/gp/reduce-motion";
 // Adapted from Cult UI "CopyButton" (https://www.cult-ui.com, MIT): our .gp-btn, Hugeicons instead of lucide, visible label.
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Copy01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 

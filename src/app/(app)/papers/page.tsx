@@ -1,0 +1,318 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { api, fmtMin, useApi } from "@/lib/client";
+import { ErrorNote, Rows } from "@/components/gp/ui";
+import { Select } from "@/components/gp/select";
+import { Pal } from "@/components/gp/pal";
+
+/**
+ * Past papers, for senior (O/A Level, IGCSE) students.
+ * Research: past papers are their main revision tool, but they rush through them without learning from mistakes,
+ * practise untimed, and don't know how raw marks turn into grades (boards publish a threshold table every session).
+ * So: log each paper, sit it timed, keep a mistake log by topic, and see the grade from the real thresholds you enter.
+ * All rules, no AI.
+ */
+type Mistake = { topic: string; note: string; marks: number };
+type Paper = {
+  id: string; subject_id: string | null; board: string; code: string | null; year: number; session: string; paper: string;
+  score: number | null; max_score: number; minutes: number | null; limit_minutes: number | null;
+  thresholds: Record<string, number>; mistakes: Mistake[]; done_on: string; subjects: { name: string; color: string } | null;
+};
+type Subj = { id: string; name: string; color: string };
+
+const SESSIONS = [{ value: "may_june", label: "May/June" }, { value: "oct_nov", label: "Oct/Nov" }, { value: "feb_mar", label: "Feb/Mar" }, { value: "jan", label: "January" }];
+const GRADES = ["A*", "A", "B", "C", "D", "E"];
+const sessionLabel = (s: string) => SESSIONS.find((x) => x.value === s)?.label ?? s;
+
+/** Highest grade whose threshold the score reaches. Only from thresholds the student copied from the board's table. */
+function gradeFor(score: number | null, t: Record<string, number>) {
+  if (score === null) return null;
+  const hit = GRADES.filter((g) => typeof t[g] === "number").sort((a, b) => (t[b] ?? 0) - (t[a] ?? 0)).find((g) => score >= t[g]);
+  return hit ? { grade: hit } : null;
+}
+function nextGrade(score: number | null, t: Record<string, number>) {
+  if (score === null) return null;
+  const above = GRADES.filter((g) => typeof t[g] === "number" && t[g] > score).sort((a, b) => t[a] - t[b])[0];
+  return above ? { grade: above, need: Math.ceil(t[above] - score) } : null;
+}
+
+export default function PastPapers() {
+  const papers = useApi<{ papers: Paper[] }>("/api/papers");
+  const subs = useApi<{ subjects: Subj[] }>("/api/subjects");
+  const [adding, setAdding] = useState<null | "log" | "timed">(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const list = useMemo(() => papers.data?.papers ?? [], [papers.data]);
+  const subjects = subs.data?.subjects ?? [];
+
+  // Rules-based insights
+  const scored = list.filter((p) => p.score !== null);
+  const avg = scored.length ? Math.round(scored.reduce((t, p) => t + (100 * (p.score ?? 0)) / p.max_score, 0) / scored.length) : null;
+  const minutes = list.reduce((t, p) => t + (p.minutes ?? 0), 0);
+  const overTime = list.filter((p) => p.minutes && p.limit_minutes && p.minutes > p.limit_minutes).length;
+  const weak = useMemo(() => {
+    const m = new Map<string, { marks: number; times: number }>();
+    for (const p of list) for (const x of p.mistakes ?? []) {
+      const k = x.topic.trim().toLowerCase();
+      const cur = m.get(k) ?? { marks: 0, times: 0 };
+      m.set(k, { marks: cur.marks + (x.marks || 1), times: cur.times + 1 });
+    }
+    return [...m.entries()].map(([topic, v]) => ({ topic, ...v })).sort((a, b) => b.marks - a.marks).slice(0, 6);
+  }, [list]);
+  const bySubject = useMemo(() => {
+    const m = new Map<string, { name: string; color: string; pts: number[] }>();
+    for (const p of [...scored].reverse()) {
+      const key = p.subject_id ?? "none";
+      const cur = m.get(key) ?? { name: p.subjects?.name ?? "No subject", color: p.subjects?.color ?? "var(--dim)", pts: [] };
+      cur.pts.push(Math.round((100 * (p.score ?? 0)) / p.max_score));
+      m.set(key, cur);
+    }
+    return [...m.values()];
+  }, [scored]);
+
+  const remove = async (p: Paper) => {
+    if (!confirm(`Delete ${p.paper} (${sessionLabel(p.session)} ${p.year})?`)) return;
+    const before = list;
+    papers.setData({ papers: list.filter((x) => x.id !== p.id) });
+    try {
+      await api(`/api/papers/${p.id}`, { method: "DELETE" });
+    } catch (e) {
+      papers.setData({ papers: before });
+      setErr((e as Error).message);
+    }
+  };
+
+  return (
+    <div className="st" style={{ gap: 16 }}>
+      <div className="head">
+        <div className="st" style={{ gap: 4 }}>
+          <h1>Past papers</h1>
+          <span className="dm">Sit them timed, log your mistakes, and see your grade from the real thresholds.</span>
+        </div>
+        <div className="fx">
+          <button type="button" className="btn" onClick={() => setAdding(adding === "log" ? null : "log")} aria-expanded={adding === "log"}>Log a paper</button>
+          <button type="button" className="btn pri" onClick={() => setAdding(adding === "timed" ? null : "timed")} aria-expanded={adding === "timed"}>Sit a timed paper</button>
+        </div>
+      </div>
+      <ErrorNote>{papers.error || err}</ErrorNote>
+
+      {adding && <PaperForm timed={adding === "timed"} subjects={subjects} onDone={() => (setAdding(null), papers.reload())} onCancel={() => setAdding(null)} />}
+
+      <div className="g a start">
+        <div className="c3 t"><span className="big" style={{ fontSize: 30 }}>{list.length}</span><span className="sm dm">papers done</span></div>
+        <div className="c3 t"><span className="big" style={{ fontSize: 30 }}>{avg === null ? "–" : `${avg}%`}</span><span className="sm dm">average score</span></div>
+        <div className="c3 t"><span className="big" style={{ fontSize: 30 }}>{fmtMin(minutes)}</span><span className="sm dm">under exam conditions</span></div>
+        <div className="c3 t"><span className="big" style={{ fontSize: 30, color: overTime ? "var(--orange)" : undefined }}>{overTime}</span><span className="sm dm">went over time</span></div>
+      </div>
+
+      <div className="work-layout">
+        <section className="st" style={{ gap: 12, minWidth: 0 }}>
+          {papers.loading ? (
+            <Rows n={3} h={64} />
+          ) : list.length === 0 ? (
+            <section className="t work-empty">
+              <Pal state="thinking" size={96} />
+              <b style={{ fontSize: 20 }}>No papers yet</b>
+              <p className="dm" style={{ maxWidth: "46ch" }}>Pick a past paper from your board&apos;s website, press &ldquo;Sit a timed paper&rdquo;, and do it like the real exam. Then mark it with the mark scheme and log what you lost marks on.</p>
+            </section>
+          ) : (
+            <div className="t work-list">
+              {list.map((p) => {
+                const g = gradeFor(p.score, p.thresholds ?? {});
+                const n = nextGrade(p.score, p.thresholds ?? {});
+                const pct = p.score === null ? null : Math.round((100 * p.score) / p.max_score);
+                return (
+                  <div key={p.id} className="st" style={{ gap: 0 }}>
+                    <button type="button" className="row work-row pp-row" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? null : p.id)}>
+                      <span className="pp-grade" data-none={!g || undefined}>{g?.grade ?? (pct === null ? "–" : `${pct}%`)}</span>
+                      <span className="st work-main">
+                        <span>{p.subjects?.name ?? "No subject"} · {p.paper}{p.code ? ` (${p.code})` : ""}</span>
+                        <span className="sm dm">{sessionLabel(p.session)} {p.year} · {p.score ?? "?"}/{p.max_score}{p.minutes ? ` · ${p.minutes} min${p.limit_minutes ? ` of ${p.limit_minutes}` : ""}` : ""}{p.mistakes?.length ? ` · ${p.mistakes.length} mistake${p.mistakes.length > 1 ? "s" : ""} logged` : ""}</span>
+                      </span>
+                      {n && <span className="tag">{n.need} more for {n.grade}</span>}
+                      {p.minutes && p.limit_minutes && p.minutes > p.limit_minutes ? <span className="tag" style={{ color: "var(--orange)" }}>over time</span> : null}
+                    </button>
+                    {open === p.id && <PaperDetail paper={p} onSaved={papers.reload} onDelete={() => remove(p)} onError={setErr} />}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <aside className="st" style={{ gap: 12 }}>
+          <section className="t">
+            <h2>Where you lose marks</h2>
+            {weak.length ? weak.map((w) => (
+              <div key={w.topic} className="fx" style={{ flexWrap: "nowrap" }}>
+                <span className="sm" style={{ flex: 1, textTransform: "capitalize" }}>{w.topic}</span>
+                <span className="tag" style={{ color: "var(--orange)" }}>−{w.marks} marks</span>
+              </div>
+            )) : <span className="sm dm">Log mistakes on a paper and your weakest topics show up here.</span>}
+            {weak.length > 0 && <p className="sm dm">Revise these first. Make flashcards from them in Study → Notes.</p>}
+          </section>
+          <section className="t">
+            <h2>Trend by subject</h2>
+            {bySubject.length ? bySubject.map((s) => (
+              <div key={s.name} className="st" style={{ gap: 4 }}>
+                <div className="fx sp sm"><span className="fx"><span className="dot" style={{ background: s.color }} />{s.name}</span><span className="dm">{s.pts.join(" → ")}%</span></div>
+                <div className="pp-spark">{s.pts.map((v, i) => <i key={i} style={{ height: `${Math.max(6, v)}%`, background: s.color }} />)}</div>
+              </div>
+            )) : <span className="sm dm">Scores appear here as you log papers.</span>}
+          </section>
+          <section className="t">
+            <h2>How grades work</h2>
+            <p className="sm dm">Boards turn raw marks into grades using a threshold table for each paper and session. Copy the thresholds into a paper and GrindPal shows your grade and how many marks you need for the next one. Without them it shows your percentage only.</p>
+          </section>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function PaperForm({ timed, subjects, onDone, onCancel }: { timed: boolean; subjects: Subj[]; onDone: () => void; onCancel: () => void }) {
+  const [f, setF] = useState({ subject_id: "", board: "cambridge", code: "", year: "2024", session: "may_june", paper: "Paper 1", max_score: "", score: "", limit: "90", minutes: "" });
+  const [th, setTh] = useState<Record<string, string>>({});
+  const [run, setRun] = useState<{ sessionId: string | null; started: number } | null>(null);
+  const [now, setNow] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof f, v: string) => setF({ ...f, [k]: v });
+
+  useEffect(() => {
+    if (!run) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [run]);
+  const elapsed = run ? Math.floor((now - run.started) / 1000) : 0;
+  const limitS = Number(f.limit || 0) * 60;
+  const left = limitS - elapsed;
+
+  const start = async () => {
+    setBusy(true);
+    let sessionId: string | null = null;
+    try {
+      // Counts as focus time, so parents and Progress see exam practice too.
+      sessionId = (await api<{ sessionId: string }>("/api/focus", { body: { taskId: null, subjectId: f.subject_id || null } })).sessionId;
+    } catch {
+      /* the timer still works without a focus session */
+    }
+    setRun({ sessionId, started: Date.now() });
+    setNow(Date.now());
+    setBusy(false);
+  };
+  const stop = async () => {
+    if (run?.sessionId) await api(`/api/focus/${run.sessionId}/stop`, { method: "POST" }).catch(() => {});
+    set("minutes", String(Math.max(1, Math.round(elapsed / 60))));
+    setRun(null);
+  };
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      const thresholds = Object.fromEntries(Object.entries(th).filter(([, v]) => v !== "").map(([k, v]) => [k, Number(v)]));
+      await api("/api/papers", {
+        body: {
+          subject_id: f.subject_id || null, board: f.board, code: f.code || null, year: Number(f.year), session: f.session, paper: f.paper,
+          max_score: Number(f.max_score), score: f.score === "" ? null : Number(f.score),
+          limit_minutes: f.limit ? Number(f.limit) : null, minutes: f.minutes ? Number(f.minutes) : null, thresholds,
+        },
+      });
+      toast.success("Paper logged");
+      onDone();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const ready = f.paper.trim() && Number(f.max_score) > 0 && Number(f.year) >= 2000;
+  return (
+    <form className="t pp-form" onSubmit={(e) => (e.preventDefault(), save())}>
+      <div className="fx sp"><h2>{timed ? "Sit a timed paper" : "Log a paper"}</h2><button type="button" className="copy" onClick={onCancel}>Cancel</button></div>
+      <div className="pp-fields">
+        <div className="lb st"><span>Subject</span><Select label="Subject" placeholder="Subject" value={f.subject_id} onChange={(v) => set("subject_id", v)} options={subjects.map((s) => ({ value: s.id, label: s.name }))} /></div>
+        <div className="lb st"><span>Board</span><Select label="Board" value={f.board} onChange={(v) => set("board", v)} options={[{ value: "cambridge", label: "Cambridge" }, { value: "edexcel", label: "Pearson Edexcel" }, { value: "other", label: "Other" }]} /></div>
+        <label className="lb st">Paper<input className="in" value={f.paper} maxLength={60} onChange={(e) => set("paper", e.target.value)} placeholder="Paper 2" /></label>
+        <label className="lb st">Code (optional)<input className="in" value={f.code} maxLength={20} onChange={(e) => set("code", e.target.value)} placeholder="5054/22" /></label>
+        <label className="lb st">Year<input className="in" type="number" min={2000} max={2100} value={f.year} onChange={(e) => set("year", e.target.value)} /></label>
+        <div className="lb st"><span>Session</span><Select label="Session" value={f.session} onChange={(v) => set("session", v)} options={SESSIONS} /></div>
+        <label className="lb st">Time allowed (min)<input className="in" type="number" min={1} max={600} value={f.limit} onChange={(e) => set("limit", e.target.value)} /></label>
+        <label className="lb st">Total marks<input className="in" type="number" min={1} max={1000} value={f.max_score} onChange={(e) => set("max_score", e.target.value)} placeholder="80" /></label>
+      </div>
+
+      {timed && (
+        <div className="pp-timer" data-over={run && left < 0 ? "" : undefined}>
+          {!run ? (
+            <>
+              <span className="sm dm">Put your phone away, open the paper, and start. Mark it with the mark scheme when the time is up.</span>
+              <button type="button" className="btn pri" disabled={busy || !f.limit} onClick={start}>Start {f.limit} min</button>
+            </>
+          ) : (
+            <>
+              <span className="big" role="timer" style={{ fontSize: 40 }}>{left < 0 ? "+" : ""}{String(Math.floor(Math.abs(left) / 60)).padStart(2, "0")}:{String(Math.abs(left) % 60).padStart(2, "0")}</span>
+              <span className="sm dm" style={{ flex: 1 }}>{left < 0 ? "Time's up. In the real exam you'd stop now. Note how far over you went." : "Exam conditions. Pal is keeping time."}</span>
+              <button type="button" className="btn pri" onClick={stop}>I&apos;ve finished</button>
+            </>
+          )}
+        </div>
+      )}
+
+      {!run && (
+        <>
+          <div className="pp-fields">
+            <label className="lb st">Your score<input className="in" type="number" min={0} max={1000} step="0.5" value={f.score} onChange={(e) => set("score", e.target.value)} placeholder="Mark it first" /></label>
+            <label className="lb st">Minutes taken<input className="in" type="number" min={1} max={600} value={f.minutes} onChange={(e) => set("minutes", e.target.value)} /></label>
+          </div>
+          <details className="gp-details">
+            <summary className="sm">Grade thresholds for this paper (from the board&apos;s table)</summary>
+            <div className="pp-fields" style={{ marginTop: 8 }}>
+              {GRADES.map((g) => (
+                <label key={g} className="lb st">{g}<input className="in" type="number" min={0} max={1000} value={th[g] ?? ""} onChange={(e) => setTh({ ...th, [g]: e.target.value })} /></label>
+              ))}
+            </div>
+            <span className="sm dm">Find them in your board&apos;s grade threshold table for that session. GrindPal never guesses thresholds.</span>
+          </details>
+          <button className="btn pri" style={{ alignSelf: "flex-start" }} disabled={busy || !ready}>{busy ? "Saving…" : "Save paper"}</button>
+        </>
+      )}
+    </form>
+  );
+}
+
+function PaperDetail({ paper, onSaved, onDelete, onError }: { paper: Paper; onSaved: () => void; onDelete: () => void; onError: (e: string) => void }) {
+  const [m, setM] = useState({ topic: "", marks: "1", note: "" });
+  const mistakes = paper.mistakes ?? [];
+  const save = async (next: Mistake[]) => {
+    try {
+      await api(`/api/papers/${paper.id}`, { method: "PATCH", body: { mistakes: next } });
+      onSaved();
+    } catch (e) {
+      onError((e as Error).message);
+    }
+  };
+  return (
+    <div className="pp-detail">
+      <b className="sm">Mistake log</b>
+      <p className="sm dm">For each question you lost marks on: which topic, how many marks, and why (didn&apos;t know it, misread the command word, ran out of time…).</p>
+      {mistakes.map((x, i) => (
+        <div key={i} className="row" style={{ minHeight: 40 }}>
+          <span className="tag" style={{ color: "var(--orange)" }}>−{x.marks}</span>
+          <span className="st" style={{ flex: 1, gap: 0 }}><b className="sm">{x.topic}</b>{x.note && <span className="sm dm">{x.note}</span>}</span>
+          <button type="button" className="copy" onClick={() => save(mistakes.filter((_, j) => j !== i))}>Remove</button>
+        </div>
+      ))}
+      <form className="fx" style={{ gap: 6 }} onSubmit={(e) => (e.preventDefault(), m.topic.trim() && (save([...mistakes, { topic: m.topic.trim(), marks: Number(m.marks) || 1, note: m.note.trim() }]), setM({ topic: "", marks: "1", note: "" })))}>
+        <input className="in" aria-label="Topic" placeholder="Topic, e.g. Moments" maxLength={80} style={{ flex: "2 1 160px", minHeight: 40 }} value={m.topic} onChange={(e) => setM({ ...m, topic: e.target.value })} />
+        <input className="in" aria-label="Marks lost" type="number" min={0} max={100} style={{ width: 80, minHeight: 40 }} value={m.marks} onChange={(e) => setM({ ...m, marks: e.target.value })} />
+        <input className="in" aria-label="Why" placeholder="Why? (optional)" maxLength={300} style={{ flex: "3 1 200px", minHeight: 40 }} value={m.note} onChange={(e) => setM({ ...m, note: e.target.value })} />
+        <button className="btn" style={{ minHeight: 40 }} disabled={!m.topic.trim()}>Add</button>
+      </form>
+      <div className="fx sp" style={{ marginTop: 4 }}>
+        <span className="sm dm">Done on {new Date(`${paper.done_on}T12:00:00`).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" })}</span>
+        <button type="button" className="copy" onClick={onDelete}>Delete paper</button>
+      </div>
+    </div>
+  );
+}

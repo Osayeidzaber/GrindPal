@@ -1,4 +1,5 @@
 import "./app.css";
+import "./kit.css";
 import { Suspense } from "react";
 import { Shell } from "@/components/gp/shell";
 

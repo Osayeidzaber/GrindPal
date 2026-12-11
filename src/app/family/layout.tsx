@@ -1,4 +1,5 @@
 import "../(app)/app.css";
+import "../(app)/kit.css";
 import "./family.css";
 import { Suspense } from "react";
 import { FamilyTop } from "./top";

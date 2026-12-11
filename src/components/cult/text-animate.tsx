@@ -1,6 +1,7 @@
 "use client";
+import { useReducedMotion } from "@/components/gp/reduce-motion";
 // Adapted from Cult UI "TextAnimate" (https://www.cult-ui.com, MIT), "calmInUp": words rise in one after another.
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 
 export function TextAnimate({ text, className }: { text: string; className?: string }) {
   const reduce = useReducedMotion();

@@ -1,4 +1,5 @@
 'use client';
+import { useReducedMotion } from "@/components/gp/reduce-motion";
 
 import React, {
   useEffect,
@@ -9,7 +10,7 @@ import React, {
   type KeyboardEvent,
   type PointerEvent
 } from 'react';
-import { animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform, useVelocity } from 'motion/react';
+import { animate, motion, useMotionValue, useSpring, useTransform, useVelocity } from 'motion/react';
 export interface SquishSwitchProps {
   checked?: boolean;
   defaultChecked?: boolean;

@@ -1,4 +1,5 @@
 'use client';
+import { useReducedMotion } from "@/components/gp/reduce-motion";
 
 import React, {
   useEffect,
@@ -10,17 +11,7 @@ import React, {
   type PointerEvent,
   type ReactNode
 } from 'react';
-import {
-  animate,
-  motion,
-  useMotionTemplate,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-  useTransform,
-  type AnimationPlaybackControls,
-  type MotionStyle
-} from 'motion/react';
+import {animate, motion, useMotionTemplate, useMotionValue, useSpring, useTransform, type AnimationPlaybackControls, type MotionStyle} from 'motion/react';
 
 export type FlipCardAxis = 'x' | 'y';
 

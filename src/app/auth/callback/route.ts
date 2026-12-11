@@ -21,6 +21,14 @@ export async function GET(request: NextRequest) {
 
   // First login with Discord: pick a nickname and grade before anything else.
   const profile = await getProfile(db, data.user.id).catch(() => null);
+  // Discord sends its display name as global_name / full_name, not "nickname", so new accounts would all be
+  // called "Student". Use the Discord name instead (they can still change it in setup or Settings).
+  const meta = data.user.user_metadata ?? {};
+  const discordName = String(meta.custom_claims?.global_name ?? meta.full_name ?? meta.name ?? meta.user_name ?? "").trim().slice(0, 40);
+  if (profile && !profile.onboarded && profile.nickname === "Student" && discordName) {
+    const { error: nameError } = await db.from("profiles").update({ nickname: discordName }).eq("id", data.user.id);
+    if (nameError) console.error("[auth] discord nickname", nameError.message);
+  }
   const next = profile?.onboarded ? safeNext(searchParams.get("next")) : "/setup";
   return NextResponse.redirect(new URL(next, origin));
 }

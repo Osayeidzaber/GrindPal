@@ -183,7 +183,7 @@ export async function loadGame(db: DB, profile: Profile, { write = false }: { wr
       .filter((x) => x.subject_id && x.subject_id === e.subject_id && x.created_at >= e.created_at)
       .reduce((s, x) => s + x.xp, 0);
     const hp = Math.max(0, maxHp - damage);
-    const name = `${BOSS_ADJ[h % BOSS_ADJ.length]} ${subject?.name ?? "Exam"} ${BOSS_NOUN[(h >> 3) % BOSS_NOUN.length]}`;
+    const name = `${BOSS_ADJ[h % BOSS_ADJ.length]} ${subject?.name ?? "Exam"} ${BOSS_NOUN[(h >>> 3) % BOSS_NOUN.length]}`;
     const hpPercent = Math.round((100 * hp) / maxHp);
     return {
       examId: e.id,
@@ -270,6 +270,7 @@ export async function loadGame(db: DB, profile: Profile, { write = false }: { wr
     study: studyWithShare,
     nextUp: nextUp.slice(0, 3),
     missions,
+    todayCounts: { cardsReviewed: cardsToday, minutes: minutesToday, tasksDone: tasksDoneToday },
     bosses,
     achievements: ACH.map(({ key, title, desc }) => ({ key, title, desc, unlocked: unlocked.has(key), new: newlyUnlocked.includes(key) })),
     recentXp: xpEvents.slice(0, 15).map((e) => ({ xp: e.xp, coins: e.coins, label: e.label, source: e.source, at: e.created_at })),

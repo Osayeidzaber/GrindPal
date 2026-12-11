@@ -1,7 +1,8 @@
 'use client';
+import { useReducedMotion } from "@/components/gp/reduce-motion";
 
 import React, { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from 'motion/react';
+import { animate, useMotionValue, useMotionValueEvent } from 'motion/react';
 import { Tick02Icon } from '@hugeicons/core-free-icons';
 
 export type StrikeSide = 'left' | 'center' | 'right' | 'none';

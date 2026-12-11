@@ -14,7 +14,7 @@ export function FamilyTop() {
   return (
     <header className="gp-top fm-top">
       <BrandLogo href="/family" />
-      <span className="fm-tag">Parent &amp; teacher</span>
+      <span className="tag">Parent &amp; teacher</span>
       <button type="button" className="gp-btn fm-out" onClick={logout}>Log out</button>
     </header>
   );

@@ -7,12 +7,14 @@ import { isoDateInTz } from "@/lib/schedule";
 export const GET = route(async (request: NextRequest) => {
   const { db, user, profile } = await requireStudent();
   const p = request.nextUrl.searchParams;
-  let q = db.from("flashcards").select("id, subject_id, note_id, front, back, box, due_on, source").eq("user_id", user.id).order("due_on").limit(500);
+  let q = db.from("flashcards").select("id, subject_id, topic, note_id, front, back, box, due_on, source").eq("user_id", user.id).order("due_on").limit(500);
   const subject = p.get("subject");
   if (subject) {
     if (!z.uuid().safeParse(subject).success) throw new HttpError(400, "Bad subject id.");
     q = q.eq("subject_id", subject);
   }
+  const topic = p.get("topic");
+  if (topic) q = q.eq("topic", topic.slice(0, 80));
   if (p.get("due") === "1") q = q.lte("due_on", isoDateInTz(new Date(), profile.timezone));
   return Response.json({ cards: check(await q, "load flashcards") });
 });
@@ -22,6 +24,7 @@ const Card = z.object({
   back: z.string().trim().min(1).max(600),
   subject_id: z.uuid().nullable().optional(),
   note_id: z.uuid().nullable().optional(),
+  topic: z.string().trim().min(1).max(80).nullable().optional(),
   source: z.enum(["manual", "ai"]).default("manual"),
 });
 const Body = z.object({ cards: z.array(Card).min(1).max(30) });

@@ -7,7 +7,7 @@ import { CountUp } from "@/components/gp/motion";
 import { CutoutCard } from "@/components/cult/cutout-card";
 import { TextureCard } from "@/components/cult/texture-card";
 import type { Mood } from "@/lib/game/companions";
-import { Bar, ErrorNote, PageHead, Rows, Segmented, Swap } from "@/components/gp/ui";
+import { Bar, ErrorNote, Rows } from "@/components/gp/ui";
 
 type Mission = { key: string; title: string; goal: number; have: number; xp: number; coins: number; complete: boolean; claimed: boolean };
 type Boss = {
@@ -29,7 +29,6 @@ const SHOWN = new Set(["consumable", "title"]);
 export default function Play() {
   const game = useApi<Game>("/api/game", "POST");
   const shop = useApi<Shop>("/api/game/shop");
-  const [tab, setTab] = useState<"missions" | "bosses" | "shop" | "badges">("missions");
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -57,52 +56,33 @@ export default function Play() {
 
   const g = game.data;
   const p = g?.player;
+  const unlocked = g?.achievements.filter((a) => a.unlocked).length ?? 0;
   return (
-    <>
-      <PageHead title="Pal & rewards" sub="XP comes from real study: homework, focus time, quizzes and flashcards.">
-        <Segmented
-          label="Show"
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: "missions", label: "Missions" },
-            { value: "bosses", label: "Bosses" },
-            { value: "shop", label: "Shop" },
-            { value: "badges", label: "Badges" },
-          ]}
-        />
-      </PageHead>
+    <div className="st" style={{ gap: 14 }}>
       <ErrorNote>{game.error || shop.error || err}</ErrorNote>
-
       {!g || !p ? (
-        <Rows n={2} h={96} />
+        <Rows n={2} h={120} />
       ) : (
-        <section className="gp-hero" aria-label="Your level">
-          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <Pal state={g.companion.mood} size={64} />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <span className="gp-sub">{g.companion.nickname} · {g.companion.species}</span>
-              <p style={{ marginTop: 4 }}>{g.companion.line}</p>
+        <div className="g a">
+          <section className="c8 t hero stack-sm" aria-label="Your level" style={{ flexDirection: "row", alignItems: "center", gap: 20, padding: 22 }}>
+            <Pal state={g.companion.mood} size={120} />
+            <div className="st" style={{ flex: 1, minWidth: 0, gap: 8 }}>
+              <span className="dm sm">{g.companion.nickname} · {g.companion.species}: &ldquo;{g.companion.line}&rdquo;</span>
+              <div className="fx"><h1>Level {p.level}</h1><span className="tag">{p.rank}</span>{p.title && <span className="tag">{shop.data?.items.find((i) => i.key === p.title)?.name}</span>}</div>
+              <Bar percent={p.progress} color="var(--pink)" />
+              <div className="fx sp sm dm"><span><CountUp value={p.xpIntoLevel} /> / {p.xpForNext} XP</span><span>XP comes from real study</span></div>
             </div>
-          </div>
-          <div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
-              <span className="gp-big" style={{ fontSize: 28 }}>Level {p.level} · {p.rank}</span>
-              <span className="gp-sub"><CountUp value={p.xpIntoLevel} /> / {p.xpForNext} XP</span>
-            </div>
-            <div style={{ marginTop: 10 }}><Bar percent={p.progress} /></div>
-            {p.title && <p className="gp-sub" style={{ marginTop: 8 }}>{shop.data?.items.find((i) => i.key === p.title)?.name.replace(/^Title: /, "")}</p>}
-          </div>
-          <div className="gp-list gp-stats" aria-label="Totals">
-            <div><b><CountUp value={p.coins} /></b><span className="gp-sub">coins</span></div>
-            <div><b><CountUp value={p.streak} /></b><span className="gp-sub">day streak</span></div>
-            <div><b><CountUp value={p.streakFreezes} /></b><span className="gp-sub">freezes</span></div>
-          </div>
-        </section>
+          </section>
+          <section className="c4 g" style={{ gap: 12 }} aria-label="Totals">
+            {([[p.coins, "coins"], [p.streak, "day streak"], [p.streakFreezes, "streak freezes"], [unlocked, "badges"]] as const).map(([v, l]) => (
+              <div key={l} className="c6 t" style={{ gap: 2 }}><span className="big roll" style={{ fontSize: 30 }}><CountUp value={v} /></span><span className="sm dm">{l}</span></div>
+            ))}
+          </section>
+        </div>
       )}
-
-      <Swap k={tab}>
-        {!g ? null : tab === "missions" ? (
+      {g && (
+        <div className="g a">
+          <section className="c4 t"><div className="fx sp"><h2>Today&apos;s missions</h2><span className="sm dm">reset at midnight</span></div>
           <div className="gp-list" aria-label="Today's missions">
             {g.missions.map((m) => (
               <div key={m.key} style={{ flexWrap: "wrap" }}>
@@ -121,8 +101,9 @@ export default function Play() {
               </div>
             ))}
           </div>
-        ) : tab === "bosses" ? (
-          g.bosses.length === 0 ? (
+          </section>
+          <section className="c4 t"><div className="fx sp"><h2>Exam bosses</h2><span className="tag">{g.bosses.filter((b) => !b.defeated).length} live</span></div>
+          {g.bosses.length === 0 ? (
             <p className="gp-dim">No exams yet. Each exam you add becomes a boss, and study in that subject does damage.</p>
           ) : (
             <div className="gp-list" aria-label="Exam bosses">
@@ -143,9 +124,25 @@ export default function Play() {
                 </div>
               ))}
             </div>
-          )
-        ) : tab === "shop" ? (
-          !shop.data ? (
+          )}
+          </section>
+          <section className="c4 t"><div className="fx sp"><h2>Badges</h2><span className="sm dm">{unlocked} of {g.achievements.length}</span></div>
+          <div className="tx-grid" aria-label="Badges">
+            {g.achievements.map((a) => (
+              <div key={a.key} style={{ opacity: a.unlocked ? 1 : 0.5 }}>
+                <TextureCard glow={a.unlocked ? "var(--mint)" : undefined}>
+                  <span className="cc-label">{a.unlocked ? "Unlocked" : "Locked"}</span>
+                  <b>{a.title}</b>
+                  <span className="gp-sub">{a.desc}</span>
+                </TextureCard>
+              </div>
+            ))}
+          </div>
+          </section>
+        </div>
+      )}
+      <section className="t a"><div className="fx sp"><h2>Shop</h2><span className="sm dm">{shop.data?.coins ?? 0} coins to spend</span></div>
+      {!shop.data ? (
             <Rows n={3} h={58} />
           ) : (
             <div className="cc-grid" aria-label="Shop">
@@ -172,21 +169,8 @@ export default function Play() {
                 );
               })}
             </div>
-          )
-        ) : (
-          <div className="tx-grid" aria-label="Badges">
-            {g.achievements.map((a) => (
-              <div key={a.key} style={{ opacity: a.unlocked ? 1 : 0.5 }}>
-                <TextureCard glow={a.unlocked ? "var(--mint)" : undefined}>
-                  <span className="cc-label">{a.unlocked ? "Unlocked" : "Locked"}</span>
-                  <b>{a.title}</b>
-                  <span className="gp-sub">{a.desc}</span>
-                </TextureCard>
-              </div>
-            ))}
-          </div>
-        )}
-      </Swap>
-    </>
+          )}
+      </section>
+    </div>
   );
 }

@@ -1,7 +1,8 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { api, fmtMin, useApi } from "@/lib/client";
-import { Bar, Dot, ErrorNote, PageHead, Rows } from "@/components/gp/ui";
+import { Bar, ErrorNote, Rows } from "@/components/gp/ui";
 import { Select } from "@/components/gp/select";
 
 type Topic = { id: string; title: string; status: "not_started" | "in_progress" | "covered" };
@@ -67,82 +68,79 @@ export default function Subjects() {
 
   const subjects = data?.subjects ?? [];
   return (
-    <>
-      <PageHead title="Subjects" sub="How much you've studied each one, and which topics you're sure of.">
-        <button type="button" className="gp-btn gp-primary" aria-expanded={adding} onClick={() => setAdding(!adding)}>Add subject</button>
-      </PageHead>
+    <div className="st" style={{ gap: 14 }}>
+      <div className="head">
+        <div className="st" style={{ gap: 4 }}>
+          <h1 className="ta"><span>Subjects</span></h1>
+          <span className="dm">{subjects.length} subjects · {fmtMin(subjects.reduce((t, x) => t + x.minutesWeek, 0))} this week · tap a topic to rate how sure you feel</span>
+        </div>
+        <div className="fx">
+          <span className="fx sm">
+            {(["not_started", "in_progress", "covered"] as const).map((k) => (
+              <span key={k} className="tag" style={{ background: k === "not_started" ? "var(--raised)" : k === "in_progress" ? "oklch(0.82 0.12 65 / .25)" : "oklch(0.88 0.08 180 / .2)", color: k === "not_started" ? "var(--dim)" : k === "in_progress" ? "var(--orange)" : "var(--mint)" }}>{RAG[k].label}</span>
+            ))}
+          </span>
+          <button type="button" className="btn pri" aria-expanded={adding} onClick={() => setAdding(!adding)}>Add subject</button>
+        </div>
+      </div>
       {adding && <SubjectForm onDone={() => (setAdding(false), refresh())} onError={setErr} />}
       <ErrorNote>{error || err}</ErrorNote>
       {loading ? (
         <Rows n={4} h={120} />
       ) : subjects.length === 0 ? (
-        <p className="gp-dim">No subjects yet. Add one above, or scan your timetable from the Planner.</p>
+        <section className="t" style={{ alignItems: "center", textAlign: "center", padding: 30 }}>
+          <b style={{ fontSize: 18 }}>No subjects yet</b>
+          <p className="dm">Add one above, or scan your timetable from the Planner.</p>
+          <Link href="/setup" className="btn">Scan timetable</Link>
+        </section>
       ) : (
-        <div className="gp-grid gp-in">
-          {subjects.map((s) => (
-            <article key={s.subject.id} className="gp-tile gp-stack" style={{ gridColumn: "span 6", gap: 12, padding: 18 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <Dot color={s.subject.color} />
-                <h2 className="gp-title" style={{ flex: 1, fontSize: 17 }}>{s.subject.name}</h2>
-                <span style={{ fontWeight: 650, fontSize: 15 }}>{fmtMin(s.minutesWeek)}</span>
-                <span className="gp-dim" style={{ fontSize: 13 }}>/ {fmtMin(s.weeklyTarget)}</span>
-              </div>
-              <Bar percent={(100 * s.minutesWeek) / Math.max(1, s.weeklyTarget)} color={s.subject.color} />
-              {(() => {
-                const list = topics.data?.subjects.find((x) => x.id === s.subject.id)?.topics ?? [];
-                return (
+        <div className="g a start">
+          {subjects.map((s) => {
+            const full = topics.data?.subjects.find((x) => x.id === s.subject.id);
+            const list = full?.topics ?? [];
+            return (
+              <article key={s.subject.id} className="c4 t spot" style={{ borderTop: `3px solid ${s.subject.color}` }}>
+                <div className="fx sp">
+                  <h2 style={{ fontSize: 18 }}>{s.subject.name}</h2>
+                  <span className="tag" style={{ color: s.mastery >= 60 ? "var(--mint)" : "var(--orange)" }}>{s.mastery}% mastery</span>
+                </div>
+                <div className="fx" style={{ alignItems: "baseline", gap: 6 }}>
+                  <span className="big roll" style={{ fontSize: 32 }}>{fmtMin(s.minutesWeek)}</span>
+                  <span className="dm sm">/ {fmtMin(s.weeklyTarget)} this week</span>
+                </div>
+                <Bar percent={(100 * s.minutesWeek) / Math.max(1, s.weeklyTarget)} color={s.subject.color} />
+                <div className="fx" style={{ gap: 6 }}>
+                  {list.map((t) => (
+                    <button key={t.id} type="button" onClick={() => cycle(s.subject.id, t)} className="tag" title={`${RAG[t.status].label}: tap to change`} style={{ border: 0, cursor: "pointer", minHeight: 30, background: t.status === "covered" ? "oklch(0.88 0.08 180 / .2)" : t.status === "in_progress" ? "oklch(0.82 0.12 65 / .25)" : "var(--raised)", color: t.status === "covered" ? "var(--mint)" : t.status === "in_progress" ? "var(--orange)" : "var(--text)", transition: "background .25s, color .25s, transform .15s" }}>
+                      {t.title}
+                    </button>
+                  ))}
+                  {!list.length && <span className="sm dm">No topics yet. Add them as your class reaches them.</span>}
+                </div>
+                <div className="g" style={{ gap: 6 }}>
+                  {[
+                    [`${s.homeworkDone}/${s.homeworkDone + s.homeworkOpen}`, "homework"],
+                    [s.quizAverage === null ? "–" : `${s.quizAverage}%`, "quiz avg"],
+                    [`${s.sharePercent}%`, "of week"],
+                  ].map(([v, k]) => (
+                    <div key={k} className="c4 row" style={{ flexDirection: "column", alignItems: "flex-start", gap: 0, minHeight: 0, padding: 8 }}><b>{v}</b><span className="sm dm">{k}</span></div>
+                  ))}
+                </div>
+                <AddTopics subjectId={s.subject.id} onAdded={topics.reload} onError={setErr} />
+                {full && (
                   <details className="gp-details">
-                    <summary>
-                      <span style={{ color: s.mastery >= 60 ? "var(--mint)" : "var(--orange)", fontWeight: 650 }}>{s.mastery}% mastery</span>
-                      <span className="gp-dim"> · {s.topicsCovered}/{s.topicsTotal} topics · {s.homeworkOpen} open</span>
-                    </summary>
-                    <div className="gp-stack" style={{ gap: 12, paddingTop: 12 }}>
-                      <dl style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8, margin: 0 }}>
-                        {[
-                          ["Homework done", s.homeworkDone],
-                          ["Still open", s.homeworkOpen],
-                          ["Share of week", `${s.sharePercent}%`],
-                          ["Quiz average", s.quizAverage === null ? "–" : `${s.quizAverage}%`],
-                        ].map(([k, v]) => (
-                          <div key={k as string} style={{ padding: 10, borderRadius: 12, background: "var(--raised)" }}>
-                            <dd style={{ margin: 0, fontSize: 18, fontWeight: 650 }}>{v}</dd>
-                            <dt className="gp-dim" style={{ fontSize: 11, marginTop: 2 }}>{k}</dt>
-                          </div>
-                        ))}
-                      </dl>
-                      <span className="gp-dim" style={{ fontSize: 13 }}>
-                        {list.length ? "Topics: tap to rate how sure you feel" : "No topics yet. Add them as your class reaches them."}
-                      </span>
-                      {list.length > 0 && (
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                          {list.map((t) => (
-                            <button key={t.id} type="button" onClick={() => cycle(s.subject.id, t)} className="gp-tag" title={`${RAG[t.status].label}: tap to change`} style={{ background: "var(--raised)", color: RAG[t.status].bg === "var(--raised)" ? "var(--dim)" : RAG[t.status].bg, border: 0, cursor: "pointer", minHeight: 32, transition: "background .25s, color .25s" }}>
-                              {t.title}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                      <AddTopics subjectId={s.subject.id} onAdded={topics.reload} onError={setErr} />
-                      {(() => {
-                        const full = topics.data?.subjects.find((x) => x.id === s.subject.id);
-                        return full ? (
-                          <details className="gp-details">
-                            <summary className="gp-dim">Edit or delete {s.subject.name}</summary>
-                            <SubjectForm subject={full} onDone={refresh} onError={setErr} />
-                          </details>
-                        ) : null;
-                      })()}
-                    </div>
+                    <summary className="sm dm">Edit or delete {s.subject.name}</summary>
+                    <SubjectForm subject={full} onDone={refresh} onError={setErr} />
                   </details>
-                );
-              })()}
-            </article>
-          ))}
+                )}
+              </article>
+            );
+          })}
         </div>
       )}
 
       {subjects.length > 0 && (
-        <section className="gp-tile" style={{ display: "flex", gap: 12, alignItems: "flex-end", flexWrap: "wrap" }}>
+        <section className="t a" style={{ flexDirection: "row", gap: 12, alignItems: "flex-end", flexWrap: "wrap" }}>
           <div style={{ flex: "1 1 220px" }}>
             <h2 className="gp-title">Studied without the timer?</h2>
             <p className="gp-dim" style={{ fontSize: 14, marginTop: 4 }}>At tuition or the library, log it here so it counts.</p>
@@ -159,7 +157,7 @@ export default function Subjects() {
           {msg && <span role="status" className="gp-dim">{msg}</span>}
         </section>
       )}
-    </>
+    </div>
   );
 }
 

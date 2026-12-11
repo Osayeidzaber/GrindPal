@@ -6,6 +6,8 @@ import { AI_DISCLAIMER, generateJson, type ChatMessage } from "@/lib/ai/openrout
 import { diaryExtraction, type DiaryExtraction } from "@/lib/ai/schemas";
 import { addDays, dayIndex, dayName, isoDateInTz, nextClass, nextWeekday, type Slot } from "@/lib/schedule";
 import { questXp } from "@/lib/game/levels";
+import { normalise, parseDiary, tooThin } from "@/lib/ai/precheck";
+import { HttpError } from "@/lib/api";
 
 export const maxDuration = 60;
 
@@ -61,24 +63,29 @@ export const POST = route(async (request: Request) => {
     userContent.push({ type: "image_url", image_url: { url: photo.dataUrl } });
   }
 
-  // Same diary text (or photo) on the same day → cached answer, no new AI call.
+  // Logic first: typed lines we can read ourselves ("Physics: worksheet by Fri") never reach the AI.
   const subjectNames = subjectList.map((s) => s.name);
-  const { result: data, cached } = await withAI(
-    supabase,
-    user.id,
-    "diary",
-    { content: body.content.trim(), photo: photo ? sha256(photo.bytes) : null, today, subjects: subjectNames },
-    () =>
-      generateJson({
-        schema: diaryExtraction,
-        vision: Boolean(photo),
-        maxTokens: 2000,
-        messages: [
-          { role: "system", content: systemPrompt(today, subjectNames) },
-          { role: "user", content: userContent },
-        ],
-      }),
-  );
+  if (!photo && tooThin(body.content)) throw new HttpError(400, "That's too short to read. Write what was set, e.g. \"Maths: ex 4B by Fri\".");
+  const local = photo ? null : parseDiary(body.content, subjectNames);
+  // Same diary (ignoring spacing and case) for the same day → the saved answer, never a second AI call.
+  const { result: data, cached } = local
+    ? { result: local, cached: true }
+    : await withAI(
+        supabase,
+        user.id,
+        "diary",
+        { content: normalise(body.content), photo: photo ? sha256(photo.bytes) : null, today, subjects: subjectNames },
+        () =>
+          generateJson({
+            schema: diaryExtraction,
+            vision: Boolean(photo),
+            maxTokens: 2000,
+            messages: [
+              { role: "system", content: systemPrompt(today, subjectNames) },
+              { role: "user", content: userContent },
+            ],
+          }),
+      );
   if (photo) await discardPhoto(supabase, photo.upload.id, photo.upload.storage_path);
 
   const subjectId = (name: string | null) =>
@@ -117,7 +124,10 @@ export const POST = route(async (request: Request) => {
       continue;
     }
     // Plan it for the night before it's due (or tonight if that's already passed).
-    const planned = due ? (addDays(due, -1) < today ? today : addDays(due, -1)) : today;
+    // Old diary pages still work: anything planned in the past is planned for the real today instead.
+    const realToday = isoDateInTz(new Date(), profile.timezone);
+    const plannedRaw = due ? (addDays(due, -1) < today ? today : addDays(due, -1)) : today;
+    const planned = plannedRaw < realToday ? realToday : plannedRaw;
     tasks.push({
       title: item.title,
       subject_id: sid,
@@ -128,7 +138,7 @@ export const POST = route(async (request: Request) => {
       est_minutes: item.est_minutes ?? 30,
       status: item.already_done ? "done" : "todo",
       source: "ai",
-      reason: item.already_done ? "Marked done: your note says it's finished." : reason,
+      reason: item.already_done ? "Marked done: your note says it's finished." : due && due < isoDateInTz(new Date(), profile.timezone) ? `${reason} That's already passed, so it's on tonight's list as overdue.` : reason,
       xp: questXp(item.est_minutes ?? 30), // preview; the database pays it on completion
     });
   }
@@ -155,6 +165,7 @@ export const POST = route(async (request: Request) => {
         : `Found ${tasks.length + exams.length} ${(tasks.length + exams.length) === 1 ? "item" : "items"}.`,
     },
     cached,
-    disclaimer: AI_DISCLAIMER,
+    ai: !local,
+    disclaimer: local ? "Read by GrindPal's own rules, no AI used. Check the dates." : AI_DISCLAIMER,
   });
 });

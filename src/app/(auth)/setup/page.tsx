@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/client";
@@ -34,7 +35,7 @@ function ScanStep<T>({ kind, title, hint, onDone }: { kind: "timetable"; title: 
   };
 
   return (
-    <section className="gp-tile gp-stack" style={{ gap: 16, padding: 28 }}>
+    <section className="t" style={{ gap: 14, padding: 22 }}>
       <h2 style={{ fontSize: 26 }}>{title}</h2>
       <p className="gp-dim">{hint}</p>
       <ErrorNote>{err}</ErrorNote>
@@ -61,6 +62,26 @@ function ScanStep<T>({ kind, title, hint, onDone }: { kind: "timetable"; title: 
             />
             <span>{STATUS[res.report.status][0]}: {res.report.summary}</span>
           </div>
+          {(() => {
+            const classes = (res.draft as unknown as TT | null)?.classes ?? [];
+            const per = new Map<string, number>();
+            for (const c of classes) per.set(c.subject, (per.get(c.subject) ?? 0) + 1);
+            const flagged = (n: string) => res.report.needsCheck.some((x) => x.toLowerCase().includes(n.toLowerCase()));
+            return per.size > 0 ? (
+              <>
+                <div className="fx sp"><b>Subjects found</b><span className="tag">{classes.length} lessons · {per.size} subjects</span></div>
+                <div className="g a" style={{ gap: 6 }}>
+                  {[...per].map(([n, k]) => (
+                    <div key={n} className="c4 row" style={{ minHeight: 42 }}>
+                      <span className={`mk ${flagged(n) ? "warn" : "ok"}`}>{flagged(n) ? "!" : "✓"}</span>
+                      <span className="sm" style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{n}</span>
+                      <span className="sm dm">{k}/wk</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : null;
+          })()}
           <div className="gp-grid">
             <div className="gp-stack" style={{ gridColumn: "span 6" }}>
               <b>What we read</b>
@@ -127,7 +148,7 @@ function TypeSubjects() {
   };
 
   return (
-    <section className="gp-tile gp-stack" style={{ gap: 16, padding: 28 }}>
+    <section className="t" style={{ gap: 14, padding: 22 }}>
       <h2 style={{ fontSize: 22 }}>No photo? Type your subjects</h2>
       <p className="gp-dim">Add the subjects you study. You can scan your timetable later so due dates match your classes.</p>
       <ErrorNote>{err}</ErrorNote>
@@ -185,8 +206,17 @@ export default function Setup() {
 
   return (
     <div className="gp-stack" style={{ maxWidth: 760, width: "100%", margin: "0 auto", gap: 20 }}>
-      <div className="gp-stack" style={{ gap: 6 }}>
-        <h1 style={{ fontSize: 40 }}>Set up your study space</h1>
+      <div className="fx sp">
+        <div className="fx sm" aria-label="Steps">
+          <span className="tag" style={{ color: "var(--dim)" }}>✓ Account</span><span className="dm">—</span>
+          <span className="tag" style={{ background: "var(--mint)", color: "var(--ink)" }}>2 Timetable</span><span className="dm">—</span>
+          <span className="tag">3 First diary</span>
+        </div>
+        <Link href="/dashboard" className="btn" style={{ minHeight: 38 }}>Skip for now</Link>
+      </div>
+      <div className="st" style={{ gap: 4 }}>
+        <h1 className="ta">{"Set up your study space".split(" ").map((w, i) => <span key={i}>{w} </span>)}</h1>
+        <span className="dm">Snap your class timetable once. Pal uses it to turn &ldquo;next lesson&rdquo; into real due dates.</span>
       </div>
       <ErrorNote>{err}</ErrorNote>
       {saving ? (

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { parseBody, requireStudent, route } from "@/lib/api";
 import { AI_DISCLAIMER, generateText } from "@/lib/ai/openrouter";
+import { normalise, tooThin } from "@/lib/ai/precheck";
 import { withAI } from "@/lib/ai/guard";
 
 export const maxDuration = 60;
@@ -16,7 +17,19 @@ export const POST = route(async (request: Request) => {
   const { db, user, profile } = await requireStudent();
   const body = await parseBody(request, Body);
 
-  const { result: reply, cached } = await withAI(db, user.id, "explain", { m: body.message, s: body.subject, h: body.history }, () =>
+  // Logic first: greetings, thanks and empty messages get a reply here, without spending an AI call.
+  const said = normalise(body.message).replace(/[^\p{L}\p{N} ]/gu, "");
+  const canned = tooThin(body.message)
+    ? "Ask me about any topic, like \"why is v = f × λ?\""
+    : /^(hi|hey|hello|yo|hii+|sup|good (morning|evening|afternoon))( pal)?$/.test(said)
+      ? "Hey! What are you studying? Ask me about a topic and I'll explain it step by step."
+      : /^(thanks|thank you|thx|ty|ok|okay|cool|nice|got it)( pal)?$/.test(said)
+        ? "Any time. Want a quick quiz on it, or flashcards?"
+        : null;
+  if (canned) return Response.json({ reply: canned, cached: true, ai: false, disclaimer: "" });
+
+  // Same question (ignoring spacing and case) → the saved answer.
+  const { result: reply, cached } = await withAI(db, user.id, "explain", { m: normalise(body.message), s: body.subject, h: body.history }, () =>
     generateText([
       {
         role: "system",

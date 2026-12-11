@@ -1,8 +1,9 @@
 "use client";
+import { useReducedMotion } from "@/components/gp/reduce-motion";
 // Adapted from Cult UI "MorphSurface" (https://www.cult-ui.com, MIT): a pill that morphs into a small form.
 // Our tokens, a real submit button (not just ⌘Enter), Escape/click-outside close, errors kept in the box.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 
 export function MorphSurface({ label, placeholder, submitLabel = "Add", icon, onSubmit }: {
   label: string; placeholder: string; submitLabel?: string; icon?: ReactNode; onSubmit: (text: string) => Promise<void>;

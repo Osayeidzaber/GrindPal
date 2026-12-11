@@ -2,16 +2,16 @@
 import { useState } from "react";
 import { api, useApi } from "@/lib/client";
 import { CountUp } from "@/components/gp/motion";
-import { ErrorNote, PageHead, Ring, Rows, Segmented, Swap } from "@/components/gp/ui";
-import { Select } from "@/components/gp/select";
+import { ErrorNote, Ring, Rows, Segmented, Swap } from "@/components/gp/ui";
+import { Pal } from "@/components/gp/pal";
 import { ExpandableScreen } from "@/components/cult/expandable-screen";
 
 type Goal = { id: string; title: string; kind: string; target: number; current_value: number; percent: number; completed: boolean };
 const KINDS = [
-  { value: "tasks", label: "Finish homework", unit: "tasks" },
-  { value: "study_minutes", label: "Study time", unit: "minutes" },
-  { value: "quiz_score", label: "Quiz score", unit: "%" },
-  { value: "custom", label: "Anything else", unit: "times" },
+  { value: "tasks", label: "Finish homework", tab: "Homework", unit: "tasks" },
+  { value: "study_minutes", label: "Study time", tab: "Study time", unit: "minutes" },
+  { value: "quiz_score", label: "Quiz score", tab: "Quiz score", unit: "%" },
+  { value: "custom", label: "Anything else", tab: "Other", unit: "times" },
 ] as const;
 
 export default function Goals() {
@@ -47,56 +47,79 @@ export default function Goals() {
   const goals = (data?.goals ?? []).filter((g) => (tab === "done" ? g.completed : !g.completed));
   const unit = KINDS.find((k) => k.value === form.kind)!.unit;
 
+  const all = data?.goals ?? [];
+  const finished = all.filter((g) => g.completed);
+  const kindLabel = (k: string) => KINDS.find((x) => x.value === k)?.label ?? "Goal";
+  const color = (p: number) => (p >= 100 ? "var(--mint)" : p >= 50 ? "var(--lav)" : "var(--orange)");
+
   return (
-    <>
-      <PageHead title="Goals" sub="Progress fills in by itself.">
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <Segmented label="Show" value={tab} onChange={setTab} options={[{ value: "active", label: "Active" }, { value: "done", label: "Done" }]} />
-          <button type="button" className="gp-btn gp-primary" aria-expanded={open} onClick={() => setOpen(!open)}>
-            New goal
-          </button>
+    <div className="st" style={{ gap: 14 }}>
+      <div className="head">
+        <div className="st" style={{ gap: 4 }}>
+          <h1 className="ta"><span>Goals</span></h1>
+          <span className="dm">{all.length - finished.length} active · progress fills in by itself</span>
         </div>
-      </PageHead>
+        <div className="fx">
+          <Segmented label="Show" value={tab} onChange={setTab} options={[{ value: "active", label: "Active" }, { value: "done", label: "Finished" }]} />
+          <button type="button" className="btn pri" aria-expanded={open} onClick={() => setOpen(!open)}>New goal</button>
+        </div>
+      </div>
       <ErrorNote>{error || err}</ErrorNote>
-      {open && (
-        <form className="gp-tile gp-reveal" style={{ display: "flex", gap: 12, alignItems: "flex-end", flexWrap: "wrap" }} onSubmit={(e) => (e.preventDefault(), add())}>
-          <label className="gp-label" style={{ flex: "1 1 260px" }}>
-            Goal
-            <input className="gp-input" required maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Finish all homework this week" />
-          </label>
-          <div className="gp-label">
-            Counts
-            <Select label="Counts" value={form.kind} onChange={(kind) => setForm({ ...form, kind })} options={KINDS} />
-          </div>
-          <label className="gp-label">
-            Target ({unit})
-            <input type="number" className="gp-input" min={1} max={form.kind === "quiz_score" ? 100 : 100000} value={form.target} onChange={(e) => setForm({ ...form, target: Number(e.target.value) })} style={{ width: 120 }} />
-          </label>
-          <button className="gp-btn gp-primary">Add goal</button>
-        </form>
-      )}
+
       <Swap k={tab}>{loading ? (
-        <Rows n={3} h={72} />
+        <Rows n={3} h={140} />
       ) : goals.length === 0 ? (
-        <p className="gp-dim">{tab === "active" ? "No active goals. Add one to start tracking." : "No finished goals yet."}</p>
+        <section className="t" style={{ alignItems: "center", textAlign: "center", padding: 28 }}>
+          <b style={{ fontSize: 18 }}>{tab === "active" ? "No active goals" : "No finished goals yet"}</b>
+          <p className="dm">{tab === "active" ? "Add one and it tracks itself from your homework, focus time and quizzes." : "Finish one and it lands here."}</p>
+          {tab === "active" && <button type="button" className="btn pri" onClick={() => setOpen(true)}>New goal</button>}
+        </section>
       ) : (
-        <div className="gp-list">
+        <div className="g a">
           {goals.map((g) => (
-            <div key={g.id} style={{ paddingTop: 14, paddingBottom: 14 }}>
-              <Ring percent={g.percent} size={44} stroke={5} color="var(--mint)" />
-              <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                <b>{g.title}</b>
-                <span className="gp-sub">{Math.round(g.current_value)} of {g.target} · <CountUp value={g.percent} />%</span>
-              </span>
-              <GoalEdit goal={g} onSaved={reload} />
-              <button type="button" className="gp-btn" style={{ minHeight: 44, fontSize: 13 }} onClick={() => remove(g.id)} aria-label={`Delete goal: ${g.title}`}>
-                Delete
-              </button>
-            </div>
+            <section key={g.id} className="c4 t spot">
+              <div className="fx sp">
+                <span className="tag">{kindLabel(g.kind)}</span>
+                <span className="fx" style={{ gap: 4 }}>
+                  <GoalEdit goal={g} onSaved={reload} />
+                  <button type="button" className="copy" onClick={() => remove(g.id)} aria-label={`Delete goal: ${g.title}`}>Delete</button>
+                </span>
+              </div>
+              <h2 style={{ fontSize: 20 }}>{g.title}</h2>
+              <div className="fx" style={{ gap: 14 }}>
+                <Ring percent={g.percent} size={84} stroke={10} color={color(g.percent)} />
+                <div className="st" style={{ gap: 2 }}>
+                  <span className="big roll" style={{ fontSize: 28 }}><CountUp value={g.percent} />%</span>
+                  <span className="sm dm">{Math.round(g.current_value)} of {g.target} {KINDS.find((k) => k.value === g.kind)?.unit}</span>
+                </div>
+              </div>
+              <span className="sm" style={{ color: g.percent >= 100 ? "var(--mint)" : "var(--dim)" }}>{g.percent >= 100 ? "Reached. Keep it or finish the goal." : g.completed ? "Finished." : "Counting by itself as you study."}</span>
+            </section>
           ))}
         </div>
       )}</Swap>
-    </>
+
+      <div className="g a">
+        <form className="c7 t" style={open ? { outline: "1px solid var(--mint)" } : undefined} onSubmit={(e) => (e.preventDefault(), add())}>
+          <h2>New goal</h2>
+          <Segmented label="Counts" value={form.kind} onChange={(kind) => setForm({ ...form, kind })} options={KINDS.map((k) => ({ value: k.value, label: k.tab }))} />
+          <div className="g" style={{ gap: 10, alignItems: "end" }}>
+            <label className="c8 lb st" style={{ gap: 4 }}>Goal<input className="in" required maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Finish all homework this week" /></label>
+            <label className="c4 lb st" style={{ gap: 4 }}>Target ({unit})<input type="number" className="in" min={1} max={form.kind === "quiz_score" ? 100 : 100000} value={form.target} onChange={(e) => setForm({ ...form, target: Number(e.target.value) })} /></label>
+          </div>
+          <div className="fx"><button className="btn pri" disabled={!form.title.trim()}>Create goal</button><span className="sm dm">Progress fills in from what you already do.</span></div>
+        </form>
+        <section className="c5 t">
+          <div className="fx sp"><h2>Finished</h2><span className="sm dm">{finished.length} so far</span></div>
+          <div className="g" style={{ gap: 8 }}>
+            {finished.slice(0, 6).map((g) => (
+              <div key={g.id} className="c6 tex"><Pal state="done" size={40} /><b className="sm">{g.title}</b><span className="sm dm">{Math.round(g.current_value)} of {g.target}</span></div>
+            ))}
+          </div>
+          {!finished.length && <span className="sm dm">Your finished goals collect here.</span>}
+        </section>
+      </div>
+    </div>
   );
 }
 

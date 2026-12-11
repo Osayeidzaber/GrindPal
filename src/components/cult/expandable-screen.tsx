@@ -1,8 +1,9 @@
 "use client";
+import { useReducedMotion } from "@/components/gp/reduce-motion";
 // Adapted from Cult UI "ExpandableScreen" (https://www.cult-ui.com, MIT): a button that morphs into a full-screen panel.
 // Our tokens; locks page scroll, Escape closes, focus moves in and back.
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 
 export function ExpandableScreen({ open, onOpenChange, trigger, title, children }: {
   open: boolean; onOpenChange: (v: boolean) => void; trigger: ReactNode; title: string; children: ReactNode;

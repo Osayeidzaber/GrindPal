@@ -3,8 +3,9 @@ import { useRouter } from "next/navigation";
 import { api, useApi } from "@/lib/client";
 import { Popover } from "@/components/cult/popover";
 import { clearPrefs } from "@/components/gp/prefs";
+import { Avatar } from "./avatar";
 
-type Me = { email: string | null; demo: boolean; profile: { nickname: string; role: string; companion: string } };
+type Me = { email: string | null; demo: boolean; profile: { nickname: string; role: string; companion: string; avatar?: string | null } };
 
 /** Who's signed in, at a glance: initial, name, email. Tap for account actions. */
 export function AccountChip() {
@@ -20,12 +21,12 @@ export function AccountChip() {
   return (
     <Popover align="right" label={
       <span className="ac">
-        <span className="ac-av" aria-hidden>{profile.nickname.trim().charAt(0).toUpperCase() || "?"}</span>
-        <span className="ac-txt"><b>{profile.nickname}</b><small>{demo ? "Demo account" : email}</small></span>
+        <Avatar value={profile.avatar} name={profile.nickname} size={36} />
+        <span className="ac-txt"><b>{profile.nickname}</b><small>{demo ? "Demo account" : "Account"}</small></span>
       </span>
     }>
       <div className="ac-card">
-        <span className="ac-av ac-av-lg" aria-hidden>{profile.nickname.trim().charAt(0).toUpperCase() || "?"}</span>
+        <Avatar value={profile.avatar} name={profile.nickname} size={64} />
         <b>{profile.nickname}</b>
         <span className="gp-sub">{email}</span>
         <span className="gp-sub">{profile.role.charAt(0).toUpperCase() + profile.role.slice(1)} account{demo ? " · demo, resets before judging" : ""}</span>

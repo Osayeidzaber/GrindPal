@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
-import { ErrorNote, Rows } from "@/components/gp/ui";
+import { ErrorNote, Ring, Rows } from "@/components/gp/ui";
 import LatticeLoader from "@/components/rb/LatticeLoader";
 import StatusMark from "@/components/rb/StatusMark";
 
@@ -19,6 +19,19 @@ type Plan = {
 // Red / amber / green, the way students rate their own topics.
 const rag = (r: Ranked) => (r.wrong > 0 || r.status === "not_started" ? ["Red", "var(--pink)"] : r.status === "in_progress" ? ["Amber", "var(--orange)"] : ["Green", "var(--mint)"]);
 
+// One request per exam per page visit: a remounted effect (React dev / Strict Mode) reuses it instead of
+// spending a second AI call, which the per-user AI gap would refuse with 429.
+const inflight = new Map<string, Promise<Plan>>();
+const loadPlan = (id: string) => {
+  let p = inflight.get(id);
+  if (!p) {
+    p = api<Plan>(`/api/exams/${id}/plan`, { method: "POST" });
+    inflight.set(id, p);
+    p.finally(() => setTimeout(() => inflight.delete(id), 2000)).catch(() => {});
+  }
+  return p;
+};
+
 export default function ExamPlan() {
   const { id } = useParams<{ id: string }>();
   const [data, setData] = useState<Plan | null>(null);
@@ -27,7 +40,7 @@ export default function ExamPlan() {
   // One cached AI call: the same topic state returns the saved plan without a new call.
   useEffect(() => {
     let live = true;
-    api<Plan>(`/api/exams/${id}/plan`, { method: "POST" }).then(
+    loadPlan(id).then(
       (d) => live && setData(d),
       (e: Error) => live && setErr(e.message),
     );
@@ -54,65 +67,70 @@ export default function ExamPlan() {
       </div>
     );
 
+  const n = data.ranked.length;
+  const ready = n ? Math.round((100 * data.ranked.filter((r) => rag(r)[0] === "Green").length + 50 * data.ranked.filter((r) => rag(r)[0] === "Amber").length) / n) : 0;
+  const near = data.exam.daysLeft <= 3;
   return (
-    <>
-      <div className="gp-grid">
-        <div className="gp-tile gp-solid gp-stack" style={{ gridColumn: "span 4", background: "var(--pink)", gap: 6 }}>
-          <span className="gp-big" style={{ fontSize: 72 }}>
-            {data.exam.daysLeft}
-            <span style={{ fontSize: 22 }}> {data.exam.daysLeft === 1 ? "day" : "days"}</span>
-          </span>
-          <b>until {data.exam.title}</b>
-        </div>
-        <div className="gp-tile gp-solid gp-stack" style={{ gridColumn: "span 8", background: "var(--mint)", gap: 8, justifyContent: "center" }}>
-          <span style={{ fontWeight: 600 }}>Start here, in the next 10 minutes</span>
-          <p style={{ fontSize: 24, fontWeight: 650, lineHeight: 1.25 }}>{data.plan.firstStep}</p>
-          <Link href="/focus" className="gp-btn" style={{ alignSelf: "flex-start", background: "var(--ink)", color: "#fff", borderColor: "var(--ink)" }}>
-            Start a 10-minute session
-          </Link>
-        </div>
+    <div className="st" style={{ gap: 14 }}>
+      <div className="g a">
+        <section className="c8 t solid stack-sm" style={{ background: near ? "var(--pink)" : "var(--lav)", flexDirection: "row", alignItems: "center", gap: 20, padding: 22 }}>
+          <span className="big" style={{ fontSize: 96 }}>{data.exam.daysLeft}</span>
+          <div className="st" style={{ flex: 1, gap: 2 }}>
+            <span className="sm dm">{data.exam.daysLeft === 1 ? "day" : "days"} until</span>
+            <h1 style={{ fontSize: 34 }}>{data.exam.title}</h1>
+          </div>
+          <Image className="pal" src={near ? "/pal/panic.svg" : "/pal/thinking.svg"} alt="" width={110} height={110} />
+        </section>
+        <section className="c4 t">
+          <h2>Readiness</h2>
+          <div className="fx" style={{ gap: 14 }}>
+            <Ring percent={ready} size={96} stroke={10} color={ready >= 70 ? "var(--mint)" : "var(--orange)"} />
+            <div className="st" style={{ gap: 2 }}><span className="big roll" style={{ fontSize: 30 }}>{ready}%</span><span className="sm dm">from quiz mistakes and topic ratings</span></div>
+          </div>
+          <Link href="/tonight" className="btn pri" style={{ marginTop: "auto" }}>Go to tonight</Link>
+        </section>
       </div>
 
-      <div className="gp-grid">
-        <section className="gp-tile gp-stack" style={{ gridColumn: "span 5" }}>
-          <h2 className="gp-title">Your topics, weakest first</h2>
-          <p className="gp-dim" style={{ fontSize: 13 }}>Ranked by rules, not AI: quiz mistakes count most, then topics you haven&apos;t covered yet.</p>
+      <section className="t hero a" style={{ flexDirection: "row", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+        <div className="st" style={{ flex: "1 1 280px", gap: 4 }}>
+          <span className="lb">Start here, in the next 10 minutes</span>
+          <p style={{ fontSize: 22, fontWeight: 650, lineHeight: 1.25 }}>{data.plan.firstStep}</p>
+        </div>
+        <div className="star" style={{ minWidth: 240 }}><Link href="/focus" className="btn pri" style={{ minHeight: 50 }}>Start a 10-minute session</Link></div>
+      </section>
+
+      <div className="g a">
+        <section className="c5 t">
+          <div className="fx sp"><h2>Your topics, weakest first</h2><span className="tag">rules, no AI</span></div>
           {data.ranked.map((r) => {
             const [label, color] = rag(r);
             return (
-              <div key={r.title} className="gp-row" style={{ minHeight: 48 }}>
-                <StatusMark
-                  status={label === "Green" ? "done" : label === "Amber" ? "running" : "failed"}
-                  progress={label === "Amber" ? 0.5 : undefined}
-                  color={color}
-                  doneColor={color}
-                  errorColor={color}
-                  size={18}
-                />
-                <span className="gp-sub" style={{ color, fontWeight: 650, minWidth: 48 }}>{label}</span>
-                <span style={{ flex: 1 }}>{r.title}</span>
-                <span className="gp-dim" style={{ fontSize: 12 }}>{r.reason}</span>
+              <div key={r.title} className="row">
+                <StatusMark status={label === "Green" ? "done" : label === "Amber" ? "running" : "failed"} progress={label === "Amber" ? 0.5 : undefined} color={color} doneColor={color} errorColor={color} size={18} />
+                <div className="st" style={{ flex: 1, gap: 4, minWidth: 0 }}>
+                  <div className="fx sp"><b>{r.title}</b><span className="sm" style={{ color }}>{r.reason}</span></div>
+                  <div className="bar" style={{ height: 6 }}><i style={{ width: label === "Green" ? "100%" : label === "Amber" ? "55%" : "20%", background: color }} /></div>
+                </div>
               </div>
             );
           })}
+          {!n && <span className="sm dm">Add topics to this subject to rank them.</span>}
         </section>
-        <section className="gp-tile gp-stack" style={{ gridColumn: "span 7" }}>
-          <h2 className="gp-title">Day by day</h2>
+        <section className="c7 t">
+          <h2>Day by day</h2>
           {data.plan.days.map((d) => (
-            <div key={d.day} className="gp-row" style={{ alignItems: "flex-start", padding: 14 }}>
-              <span className="gp-big" style={{ fontSize: 22, width: 64, flex: "none" }}>
-                {d.day === 1 ? "Today" : `Day ${d.day}`}
-              </span>
-              <span className="gp-stack" style={{ gap: 4, flex: 1 }}>
+            <div key={d.day} className="row" style={{ alignItems: "flex-start", padding: 14, outline: d.day === 1 ? "1px solid var(--mint)" : undefined }}>
+              <span className="big" style={{ fontSize: 20, width: 64, flex: "none" }}>{d.day === 1 ? "Today" : `Day ${d.day}`}</span>
+              <span className="st" style={{ gap: 4, flex: 1 }}>
                 <b>{d.topics.join(" + ")}</b>
-                <span className="gp-dim" style={{ fontSize: 14 }}>{d.how}</span>
+                <span className="sm dm">{d.how}</span>
               </span>
-              <span style={{ fontSize: 13, fontWeight: 600, flex: "none" }}>{d.minutes} min</span>
+              <span className="tag">{d.minutes} min</span>
             </div>
           ))}
-          <span className="gp-note">The order comes from your quiz results and topics; the AI wrote the daily plan. {data.disclaimer}</span>
+          <span className="sm dm">The order comes from your quiz results and topics; the AI wrote the daily plan. {data.disclaimer}</span>
         </section>
       </div>
-    </>
+    </div>
   );
 }

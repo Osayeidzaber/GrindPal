@@ -1,7 +1,8 @@
 "use client";
+import { useReducedMotion } from "@/components/gp/reduce-motion";
 // Adapted from Cult UI "RollingNumber" (https://www.cult-ui.com, MIT). Added: starts from 0, honours reduced motion.
 import { useEffect } from "react";
-import { motion, useReducedMotion, useSpring, useTransform } from "motion/react";
+import { motion, useSpring, useTransform } from "motion/react";
 
 export function RollingNumber({
   value,

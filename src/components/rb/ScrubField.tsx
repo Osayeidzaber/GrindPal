@@ -1,16 +1,8 @@
 'use client';
+import { useReducedMotion } from "@/components/gp/reduce-motion";
 
 import React, { useEffect, useId, useRef, useState } from 'react';
-import {
-  animate,
-  motion,
-  useMotionTemplate,
-  useMotionValue,
-  useMotionValueEvent,
-  useReducedMotion,
-  useTransform,
-  type MotionStyle
-} from 'motion/react';
+import {animate, motion, useMotionTemplate, useMotionValue, useMotionValueEvent, useTransform, type MotionStyle} from 'motion/react';
 
 export type ScrubFieldSize = 'sm' | 'md' | 'lg';
 

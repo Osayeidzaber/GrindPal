@@ -1,86 +1,266 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, ViewTransition, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, ViewTransition, type ReactNode } from "react";
 import { MotionConfig } from "motion/react";
 import { Toaster } from "sonner";
 import { useApi } from "@/lib/client";
 import { BrandLogo } from "./brand";
-import { MoreSheet } from "./sheet";
 import { applyPrefs } from "./prefs";
 import { Buddy } from "./buddy";
+import { Tour } from "./tour";
+import { Avatar } from "./avatar";
+import { WipeReveal } from "./wipe";
+import { MotionKit } from "./motion-kit";
 import { useSlidingPill } from "./ui";
 import { useHomeworkReminder } from "./reminder";
 
-const MID_SHOWN = 6;
-const NAV = [
-  { href: "/dashboard", label: "Today" },
-  { href: "/tonight", label: "Tonight" },
-  { href: "/diary", label: "Diary" },
-  { href: "/schedule", label: "Planner" },
-  { href: "/subjects", label: "Subjects" },
-  { href: "/learn", label: "Study" },
-  { href: "/focus", label: "Focus" },
-  { href: "/goals", label: "Goals" },
-  { href: "/progress", label: "Progress" },
-  { href: "/friends", label: "Friends" },
-  { href: "/play", label: "Rewards" },
-];
-
-// Phone tab bar: the 4 most-used places, the rest under "More".
-const ICON: Record<string, string> = {
-  "/dashboard": "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
-  "/diary": "M6 3h11a2 2 0 0 1 2 2v16l-4-2-4 2-4-2-3 2V5a2 2 0 0 1 2-2zM9 8h6M9 12h6",
-  "/learn": "M2 8l10-5 10 5-10 5zM6 10v5c0 2 3 4 6 4s6-2 6-4v-5",
-  "/focus": "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l3 2M9 2h6",
-  more: "M3 6h18M3 12h18M3 18h18",
+// Nav v2 (user decision 11 Dec 2026): a short pill (4 places + Menu), centred in the top bar on desktop,
+// floating at the bottom on phones; everything else lives in a push-over drawer.
+const P: Record<string, string> = {
+  home: "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
+  moon: "M20 15A8 8 0 1 1 9 4a6 6 0 0 0 11 11z",
+  book: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5",
+  timer: "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2 2M9 2h6",
+  menu: "M4 7h16M4 12h10M4 17h16",
+  cam: "M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z",
+  cal: "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4",
+  flag: "M5 21V4h11l-2 4 2 4H5",
+  target: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+  note: "M6 3h9l4 4v14H6zM9 12h7M9 16h5",
+  grid: "M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z",
+  chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
+  gift: "M3 8h18v13H3zM12 8v13M3 12h18M12 8S10 3 7.5 4.5 9 8 12 8s4.5-2 4.5-3.5S12 8 12 8",
+  users: "M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6",
+  cog: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",
+  close: "M6 6l12 12M18 6L6 18",
+  chat: "M4 5h16v11H9l-5 4z",
 };
-const TABS = ["/dashboard", "/diary", "/learn", "/focus"];
-const Icon = ({ d }: { d: string }) => (
-  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+const Icon = ({ d, size = 18 }: { d: string; size?: number }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d={d} />
   </svg>
 );
+const DOCK = [
+  { href: "/dashboard", label: "Today", icon: "home" },
+  { href: "/tonight", label: "Tonight", icon: "moon" },
+  { href: "/learn", label: "Study", icon: "book" },
+  { href: "/focus", label: "Focus", icon: "timer" },
+];
+const GROUPS: { name: string; items: { href: string; label: string; icon: string }[] }[] = [
+  { name: "Today", items: [DOCK[0], DOCK[1], { href: "/work", label: "My work", icon: "note" }, { href: "/diary", label: "Snap diary", icon: "cam" }] },
+  { name: "Plan", items: [{ href: "/schedule", label: "Planner & calendar", icon: "cal" }, { href: "/schedule#exams", label: "Exams", icon: "flag" }, { href: "/papers", label: "Past papers", icon: "note" }, { href: "/goals", label: "Goals", icon: "target" }] },
+  { name: "Learn", items: [{ href: "/learn", label: "Flashcards & tests", icon: "book" }, { href: "/learn#notes", label: "Notes", icon: "note" }, { href: "/learn#technique", label: "Exam technique", icon: "target" }, { href: "/subjects", label: "Subjects", icon: "grid" }, DOCK[3]] },
+  { name: "You", items: [{ href: "/progress", label: "Progress", icon: "chart" }, { href: "/play", label: "Pal & rewards", icon: "gift" }, { href: "/friends", label: "Friends", icon: "users" }, { href: "/settings", label: "Settings", icon: "cog" }, { href: "/about", label: "How it works & AI", icon: "chat" }] },
+];
+const ORDER = ["/dashboard", "/tonight", "/work", "/papers", "/diary", "/schedule", "/goals", "/learn", "/subjects", "/focus", "/progress", "/play", "/friends", "/settings"];
+const TITLES: Record<string, string> = { "/dashboard": "Today", "/tonight": "Tonight", "/work": "My work", "/papers": "Past papers", "/diary": "Diary", "/schedule": "Planner", "/goals": "Goals", "/learn": "Study", "/subjects": "Subjects", "/focus": "Focus", "/progress": "Progress", "/play": "Rewards", "/friends": "Friends", "/settings": "Settings", "/exam": "Exam" };
 
-function TabBar({ path, current }: { path: string; current: number }) {
-  const [open, setOpen] = useState(false);
-  const rest = NAV.filter((n) => !TABS.includes(n.href));
-  const inMore = rest.some((n) => path.startsWith(n.href)) || path.startsWith("/settings");
-  // A pill slides behind the active tab, like iOS.
-  const { ref: barRef, pill: barPill } = useSlidingPill('[aria-current="page"]', [path]);
+function Drawer({ open, path, onClose, name, avatar }: { open: boolean; path: string; onClose: () => void; name?: string; avatar?: string | null }) {
+  const [q, setQ] = useState("");
+  const match = (label: string) => !q.trim() || label.toLowerCase().includes(q.trim().toLowerCase());
   return (
-    <>
-      <MoreSheet open={open} onOpenChange={setOpen} items={[...rest, { href: "/settings", label: "Settings" }]} path={path} />
-      <nav ref={barRef} className="gp-tabbar" aria-label="Main">
-        {barPill}
-        {TABS.map((href) => {
-          const i = NAV.findIndex((n) => n.href === href);
-          return (
-            <Link key={href} href={href} transitionTypes={[i > current ? "gp-fwd" : "gp-back"]} aria-current={path.startsWith(href) ? "page" : undefined} onClick={() => setOpen(false)}>
-              <Icon d={ICON[href]} />
-              <span className="gp-tl">{NAV[i].label}</span>
+    <aside className="gp-drawer" aria-label="All pages" aria-hidden={!open} inert={!open}>
+      <button type="button" className="gp-drawer-x" aria-label="Close menu" onClick={onClose}>
+        <Icon d={P.close} />
+      </button>
+      <Link href="/settings" className="gp-drawer-me">
+        <Avatar value={avatar} name={name} size={44} />
+        <span><b>{name ?? "You"}</b><small>Profile and settings</small></span>
+      </Link>
+      {GROUPS.filter((g) => g.items.some((n) => match(n.label))).map((g) => (
+        <div key={g.name} className="gp-drawer-grp">
+          <span>{g.name}</span>
+          {g.items.filter((n) => match(n.label)).map((n) => {
+            const on = !n.href.includes("#") && path.startsWith(n.href);
+            return (
+              <Link key={n.href + n.label} href={n.href} aria-current={on ? "page" : undefined}>
+                <Icon d={P[n.icon]} />
+                {n.label}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
+      <input className="gp-drawer-search" type="search" placeholder="Search pages…" aria-label="Search pages" value={q} onChange={(e) => setQ(e.target.value)} />
+      <button type="button" className="gp-drawer-close" onClick={onClose}>
+        <Icon d={P.close} />
+        Close menu
+      </button>
+    </aside>
+  );
+}
+
+// Press and hold a tab for shortcuts.
+const SHORTCUTS: Record<string, { href: string; label: string }[]> = {
+  "/dashboard": [{ href: "/diary", label: "Snap today's diary" }, { href: "/schedule", label: "This week" }],
+  "/tonight": [{ href: "/tonight", label: "Start tonight" }, { href: "/schedule#exams", label: "Next exam" }],
+  "/learn": [{ href: "/learn", label: "Practice test" }, { href: "/learn#notes", label: "Notes" }],
+  "/focus": [{ href: "/focus", label: "25-minute focus" }, { href: "/goals", label: "Goals" }],
+};
+
+function Dock({ path, current, open, onMenu }: { path: string; current: number; open: boolean; onMenu: () => void }) {
+  const { ref, pill } = useSlidingPill('[aria-current="page"]', [path]);
+  const [held, setHeld] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const fired = useRef(false);
+  useEffect(() => {
+    if (!held) return;
+    const close = (e: PointerEvent) => !(e.target as HTMLElement).closest(".gp-shortcuts") && setHeld(null);
+    const t = setTimeout(() => window.addEventListener("pointerdown", close), 0);
+    return () => (clearTimeout(t), window.removeEventListener("pointerdown", close));
+  }, [held]);
+  return (
+    <nav ref={ref} className="gp-dock" aria-label="Main">
+      {pill}
+      {DOCK.map((n) => {
+        const i = ORDER.indexOf(n.href);
+        return (
+          <span key={n.href} className="gp-dock-item">
+            <Link
+              href={n.href}
+              transitionTypes={[i > current ? "gp-fwd" : "gp-back"]}
+              aria-current={path.startsWith(n.href) ? "page" : undefined}
+              aria-haspopup="menu"
+              onPointerDown={() => {
+                fired.current = false;
+                timer.current = setTimeout(() => ((fired.current = true), navigator.vibrate?.(10), setHeld(n.href)), 450);
+              }}
+              onPointerUp={() => clearTimeout(timer.current)}
+              onPointerLeave={() => clearTimeout(timer.current)}
+              onContextMenu={(e) => e.preventDefault()}
+              onClick={(e) => fired.current && e.preventDefault()}
+            >
+              <Icon d={P[n.icon]} />
+              <span className="gp-tl">{n.label}</span>
             </Link>
-          );
-        })}
-        <button type="button" aria-expanded={open} aria-current={inMore ? "page" : undefined} onClick={() => setOpen(!open)}>
-          <Icon d={ICON.more} />
-          <span className="gp-tl">More</span>
-        </button>
-      </nav>
-    </>
+            {held === n.href && (
+              <span className="gp-shortcuts" role="menu" aria-label={`${n.label} shortcuts`}>
+                {SHORTCUTS[n.href].map((x) => (
+                  <Link key={x.label} href={x.href} role="menuitem" onClick={() => setHeld(null)}>{x.label}</Link>
+                ))}
+              </span>
+            )}
+          </span>
+        );
+      })}
+      <span className="gp-dock-sep" aria-hidden />
+      <button type="button" aria-expanded={open} aria-label={open ? "Close menu" : "Menu, all pages"} onClick={onMenu}>
+        <span className="gp-morph" key={open ? "x" : "m"}><Icon d={open ? P.close : P.menu} /></span>
+        <span className="gp-tl">{open ? "Close" : "Menu"}</span>
+      </button>
+    </nav>
   );
 }
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
+  // Phone: pages outside the 4 main tabs get a Back button (history if we came from inside the app, else Today).
+  const router = useRouter();
+  const isTab = DOCK.some((t) => path.startsWith(t.href));
+  const visits = useRef(0); // pages opened inside the app this session
+  useEffect(() => {
+    visits.current += 1;
+  }, [path]);
+  const goBack = useCallback(() => {
+    if (visits.current > 1) router.back();
+    else router.push("/dashboard");
+  }, [router]);
   // Display preferences from the profile (large text, contrast, motion).
-  const me = useApi<{ profile: { large_text: boolean; high_contrast: boolean; reduce_motion: boolean; study_start?: string } }>("/api/me");
+  const me = useApi<{ profile: { large_text: boolean; high_contrast: boolean; reduce_motion: boolean; study_start?: string; nickname?: string; avatar?: string | null } }>("/api/me");
   useHomeworkReminder(me.data?.profile.study_start);
   useEffect(() => {
     if (me.data) applyPrefs(me.data.profile);
   }, [me.data]);
-  const current = NAV.findIndex((n) => path.startsWith(n.href));
-  const title = path.startsWith("/settings") ? "Settings" : path.startsWith("/tonight") ? "Tonight" : NAV[current]?.label ?? "";
+  const current = ORDER.findIndex((h) => path.startsWith(h));
+  const title = Object.entries(TITLES).find(([h]) => path.startsWith(h))?.[1] ?? "";
+  const [menu, setMenuState] = useState(false);
+  // The page card keeps your scroll position: read it at the moment the menu opens.
+  const scrollAt = useRef(0);
+  const setMenu = useCallback((open: boolean) => {
+    if (open && !document.documentElement.hasAttribute("data-menu")) scrollAt.current = window.scrollY;
+    setMenuState(open);
+  }, []);
+  // Push-over drawer: the page you're on becomes a card that slides right, kept at your scroll position.
+  const stage = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = stage.current;
+    if (!el || !menu) return;
+    const y = scrollAt.current;
+    document.documentElement.setAttribute("data-menu", "");
+    const f = requestAnimationFrame(() => (el.scrollTop = y)); // the stage is now a fixed card: scroll it to where you were
+    return () => {
+      cancelAnimationFrame(f);
+      const at = el.scrollTop; // where the card was when you closed it (top of a new page, if you navigated)
+      document.documentElement.removeAttribute("data-menu");
+      window.scrollTo(0, at);
+    };
+  }, [menu]);
+  // Phones:
+  //  - swipe right from the left edge opens the drawer, swipe left closes it;
+  //  - on Today/Tonight/Study/Focus, a sideways swipe anywhere moves to the next or previous tab;
+  //  - on any other page, swiping right from anywhere goes back.
+  useEffect(() => {
+    let x0 = -1, y0 = 0, edge = false, t0 = 0;
+    const blocked = (el: EventTarget | null) =>
+      !!(el as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable], .gp-seg, .gp-dock, [data-noswipe], .gp-tour2, .lp-stage");
+    const start = (e: TouchEvent) => {
+      const t = e.touches[0];
+      x0 = blocked(e.target) && !menu ? -1 : t.clientX;
+      y0 = t.clientY;
+      edge = t.clientX < 28;
+      t0 = Date.now();
+    };
+    const move = (e: TouchEvent) => {
+      if (x0 < 0) return;
+      const t = e.touches[0];
+      const dx = t.clientX - x0;
+      if (Math.abs(t.clientY - y0) > 40) return void (x0 = -1);
+      if (menu) {
+        if (dx < -60) {
+          setMenu(false);
+          x0 = -1;
+        }
+        return;
+      }
+      if (edge && dx > 60) return void (setMenu(true), (x0 = -1));
+      if (Math.abs(dx) < 90 || Date.now() - t0 > 600) return;
+      x0 = -1;
+      const tab = DOCK.findIndex((d) => path.startsWith(d.href));
+      if (tab >= 0) {
+        const next = DOCK[tab + (dx < 0 ? 1 : -1)];
+        if (next) router.push(next.href, { transitionTypes: [dx < 0 ? "gp-fwd" : "gp-back"] } as never);
+      } else if (dx > 0) goBack();
+    };
+    window.addEventListener("touchstart", start, { passive: true });
+    window.addEventListener("touchmove", move, { passive: true });
+    return () => (window.removeEventListener("touchstart", start), window.removeEventListener("touchmove", move));
+  }, [menu, setMenu, path, router, goBack]);
+  // Desktop: resting the mouse on the left edge for a moment opens it; leaving the drawer closes it again.
+  useEffect(() => {
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onMove = (e: MouseEvent) => {
+      if (e.clientX <= 8 && !menu) {
+        timer ??= setTimeout(() => setMenu(true), 280);
+      } else if (timer) {
+        clearTimeout(timer);
+        timer = undefined;
+      }
+    };
+    window.addEventListener("mousemove", onMove);
+    return () => (window.removeEventListener("mousemove", onMove), clearTimeout(timer));
+  }, [menu, setMenu]);
+  // Navigating from the drawer keeps it open; the card shows the new page from its top.
+  useEffect(() => {
+    if (stage.current && document.documentElement.hasAttribute("data-menu")) stage.current.scrollTop = 0;
+  }, [path]);
+  useEffect(() => {
+    if (!menu) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [menu, setMenu]);
   // Phone: title collapses into the top bar once scrolled; tab bar shrinks while scrolling down.
   useEffect(() => {
     let last = window.scrollY;
@@ -101,23 +281,12 @@ export function Shell({ children }: { children: ReactNode }) {
       window.removeEventListener("scroll", onScroll);
     };
   }, [path]);
-  const { ref, pill } = useSlidingPill('[aria-current="page"]', [path]);
-  const [moreOpen, setMoreOpen] = useState(false);
   const reduce = me.data?.profile.reduce_motion;
-  // Phone: pages outside the 4 main tabs get a Back button (history if we came from inside the app, else Today).
-  const router = useRouter();
-  const isTab = TABS.some((t) => path.startsWith(t));
-  const visits = useRef(0); // pages opened inside the app this session
-  useEffect(() => {
-    visits.current += 1;
-  }, [path]);
-  const goBack = () => {
-    if (visits.current > 1) router.back();
-    else router.push("/dashboard");
-  };
   return (
     <MotionConfig reducedMotion={reduce ? "always" : "user"} transition={{ type: "spring", stiffness: 380, damping: 34 }}>
-    <div className="gp">
+    <div className="gp gp-nav2" data-menu={menu || undefined}>
+      <Drawer open={menu} path={path} name={me.data?.profile.nickname} avatar={me.data?.profile.avatar} onClose={() => setMenu(false)} />
+      <div ref={stage} className="gp-stage">
       <div className="gp-top" style={{ viewTransitionName: "gp-header" }}>
         {!isTab && (
           <button type="button" className="gp-back" aria-label="Go back" onClick={goBack}>
@@ -129,26 +298,18 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
         <BrandLogo href="/dashboard" className={isTab ? undefined : "gp-logo-sub"} transitionTypes={["gp-back"]} />
         <span className="gp-top-title" aria-hidden>{title}</span>
-        <nav ref={ref} aria-label="Main" className="gp-nav">
-          {pill}
-          {NAV.map((n, i) => (
-            <Link key={n.href} href={n.href} className={i >= MID_SHOWN ? "gp-nav-extra" : undefined} transitionTypes={[i > current ? "gp-fwd" : "gp-back"]} aria-current={i === current ? "page" : undefined}>
-              {n.label}
-            </Link>
-          ))}
-          {/* Mid-width laptops: the last items move into a More sheet instead of scrolling sideways. */}
-          <button type="button" className="gp-nav-more" data-on={current >= MID_SHOWN || undefined} aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>More</button>
-        </nav>
-        <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} items={NAV.slice(MID_SHOWN)} path={path} />
-        <div style={{ display: "flex", gap: 8 }}>
+        <Dock path={path} current={current} open={menu} onMenu={() => setMenu(!menu)} />
+        <div className="gp-top-end">
           <Buddy />
-          <Link href="/settings" className="gp-btn" aria-current={path.startsWith("/settings") ? "page" : undefined}>Settings</Link>
         </div>
       </div>
       <ViewTransition key={path} enter={{ "gp-fwd": "gp-fwd", "gp-back": "gp-back", default: "none" }} exit={{ "gp-fwd": "gp-fwd", "gp-back": "gp-back", default: "none" }} default="none">
         <main className="gp-main">{children}</main>
       </ViewTransition>
-      <TabBar path={path} current={current} />
+      </div>
+      <Tour />
+      <WipeReveal />
+      <MotionKit />
       <Toaster position="top-center" theme="dark" offset={16} mobileOffset={{ top: 12 }} toastOptions={{ className: "gp-sonner", duration: 2600 }} />
     </div>
     </MotionConfig>

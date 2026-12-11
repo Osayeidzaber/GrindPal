@@ -1,8 +1,9 @@
 "use client";
+import { useReducedMotion } from "@/components/gp/reduce-motion";
 // Adapted from Cult UI "Popover" (https://www.cult-ui.com, MIT): a small floating panel that grows out of its trigger.
 // Our tokens; Escape and click-outside close; focus goes in on open and back to the trigger on close.
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { AnimatePresence, motion, MotionConfig, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, MotionConfig } from "motion/react";
 
 const Ctx = createContext<{ open: boolean; setOpen: (v: boolean) => void; uid: string }>({ open: false, setOpen: () => {}, uid: "" });
 export const usePopover = () => useContext(Ctx);

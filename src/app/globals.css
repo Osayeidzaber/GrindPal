@@ -40,3 +40,56 @@ body {
 
 /* Wordmark: "Pal" in hot pink */
 .gp-logo-pal { color: #ff2d95; font-weight: inherit; }
+
+/* Page wipe (landing → log in / sign up) */
+.gp-wipe { position: fixed; inset: 0; z-index: 1000; pointer-events: none; display: grid; place-items: center; }
+.gp-wipe-sheet { position: absolute; inset: -10vh -10vw; background: radial-gradient(120% 120% at 30% 20%, oklch(0.5 0.2 318), oklch(0.26 0.12 298) 60%, oklch(0.18 0.06 290)); }
+.gp-wipe-mark { position: relative; font: 900 clamp(40px, 8vw, 88px) var(--font-nunito), sans-serif; letter-spacing: -0.03em; color: #fff; opacity: 0; }
+.gp-wipe-mark b { color: #ff2d95; font-weight: 900; }
+.gp-wipe-in .gp-wipe-sheet { animation: gp-wipe-in .52s cubic-bezier(.76, 0, .24, 1) both; }
+.gp-wipe-in .gp-wipe-mark { animation: gp-wipe-mark .5s .18s cubic-bezier(.32, .72, 0, 1) both; }
+.gp-wipe-out .gp-wipe-sheet { animation: gp-wipe-out .75s .08s cubic-bezier(.76, 0, .24, 1) both; }
+.gp-wipe-out .gp-wipe-mark { animation: gp-wipe-mark-out .35s cubic-bezier(.32, .72, 0, 1) both; }
+@keyframes gp-wipe-in { from { clip-path: circle(0% at var(--wx, 85%) var(--wy, 6%)); } to { clip-path: circle(150% at var(--wx, 85%) var(--wy, 6%)); } }
+@keyframes gp-wipe-out { from { transform: translateY(0); } to { transform: translateY(-110%); } }
+@keyframes gp-wipe-mark { from { opacity: 0; transform: translateY(16px) scale(.96); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes gp-wipe-mark-out { from { opacity: 1; } to { opacity: 0; transform: translateY(-20px); } }
+
+/* ── Motion layer (MotionKit): same design, more feedback ── */
+/* Press: shrink a touch, spring back. Transitions (not keyframes), so a change of mind reverses instantly. */
+.gp :is(button, .btn, .gp-btn, a.t, .row[role="button"]):not(:disabled) { transition: transform .4s cubic-bezier(.34, 1.3, .64, 1), translate .5s cubic-bezier(.22, 1, .36, 1), background-color .2s, border-color .2s, color .2s; }
+.gp :is(button, .btn, .gp-btn, a.t):not(:disabled):active { transform: scale(.96); transition-duration: .08s; }
+/* Connected light: tiles near the cursor share one light, on their border as well as their surface. */
+.gp :is(.t, .gp-tile, .gp-list, .lp2-tile)::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none; opacity: 0; transition: opacity .4s cubic-bezier(.32, .72, 0, 1);
+  background: radial-gradient(180px circle at var(--mx, 50%) var(--my, 50%), oklch(0.88 0.08 180 / .2), transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.gp :is(.t, .gp-tile, .gp-list, .lp2-tile)[data-glow]::before { opacity: 1; }
+.gp .gp-list { position: relative; }
+/* Tick burst */
+.gp-burst { position: fixed; z-index: 900; width: 0; height: 0; pointer-events: none; }
+.gp-burst i { position: absolute; left: -2px; top: -2px; width: 4px; height: 10px; border-radius: 2px; background: oklch(0.88 0.08 180); transform: rotate(var(--a)) translateY(-8px); animation: gp-burst .6s cubic-bezier(.32, .72, 0, 1) forwards; }
+@keyframes gp-burst { to { transform: rotate(var(--a)) translateY(-26px) scaleY(.3); opacity: 0; } }
+.gp input[type="checkbox"]:checked { animation: gp-tick .4s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes gp-tick { 40% { transform: scale(1.25); } }
+@media (prefers-reduced-motion: reduce) { .gp :is(button, .btn, .gp-btn):active { transform: none; } .gp-burst { display: none; } }
+
+/* Hover lift: tasks and other rows you can act on rise slightly under the pointer, so it's clear what you're on. */
+@media (hover: hover) and (pointer: fine) {
+  .gp :is(label.row, a.row, button.row, .gp-reorder-item .row, .alist > .row, .gp-list > label, .gp-list > a, .gp-list > button, .gp-li) {
+    transition: transform .35s cubic-bezier(.22, 1, .36, 1), box-shadow .35s cubic-bezier(.22, 1, .36, 1), background-color .2s;
+  }
+  .gp :is(label.row, a.row, button.row, .gp-reorder-item .row, .alist > .row, .gp-list > label, .gp-list > a, .gp-list > button, .gp-li):hover {
+    transform: translateY(-2px);
+    background-color: oklch(0.255 0.009 285);
+    box-shadow: 0 8px 20px oklch(0 0 0 / .35);
+    position: relative;
+    z-index: 1;
+  }
+  .gp :is(label.row, a.row, button.row, .gp-reorder-item .row):active { transform: translateY(0) scale(.99); transition-duration: .08s; }
+}
+@media (prefers-reduced-motion: reduce) { .gp :is(.row, .gp-li):hover { transform: none !important; } }
+
+/* GPU hints for the big movers, so the drawer, dock and wipe glide instead of stutter */
+.gp-drawer, .gp-wipe-sheet, .gp-tour2-spot { will-change: transform; }
+/* Only while the drawer is open: a will-change on the page card would trap the fixed phone tab bar inside it. */
+.gp-nav2[data-menu] .gp-stage { will-change: transform; }

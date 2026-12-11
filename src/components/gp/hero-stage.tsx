@@ -3,7 +3,6 @@
 import { useState, type MouseEvent } from "react";
 import RubberSegment from "@/components/rb/RubberSegment";
 import { Pal, type PalState } from "./pal";
-import { StageHeat } from "./landing-fx";
 import { useSpark } from "./motion";
 
 type ScenarioKey = "normal" | "exam" | "messy";
@@ -201,7 +200,6 @@ export function HeroStage() {
 
   return (
     <div className="lp-stage" role="region" aria-label="Interactive diary to tonight's plan demo">
-      <StageHeat />
 
       <div className="lp-stage-top">
         <RubberSegment

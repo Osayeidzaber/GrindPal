@@ -4,7 +4,7 @@ import { AvatarCircles } from "@/components/magic/avatar-circles";
 import { CopyButton } from "@/components/cult/copy-button";
 import { useState } from "react";
 import { api, fmtMin, useApi } from "@/lib/client";
-import { ErrorNote, PageHead, Rows, Segmented } from "@/components/gp/ui";
+import { ErrorNote, Rows, Segmented } from "@/components/gp/ui";
 
 type Friends = { myCode: string; friends: { user_id: string; nickname: string; status: string; incoming: boolean }[] };
 type Board = { board: { rank: number; nickname: string; isMe: boolean; points: number; homeworkDone: number; studyMinutes: number }[]; subjects: Record<string, { nickname: string; isMe: boolean; homeworkDone: number }[]> };
@@ -12,7 +12,7 @@ type Board = { board: { rank: number; nickname: string; isMe: boolean; points: n
 export default function FriendsPage() {
   const [days, setDays] = useState<"1" | "7" | "30">("7");
   const friends = useApi<Friends>("/api/friends");
-  const board = useApi<Board>(`/api/leaderboard?days=${days}`);
+  const board = useApi<Board>(`/api/leaderboard?days=${days}`, "GET", { keep: true });
   const [code, setCode] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -55,20 +55,24 @@ export default function FriendsPage() {
   const rows = board.data?.board ?? [];
 
   return (
-    <>
-      <PageHead title="Friends" sub="Friends only see these totals, never your tasks or marks.">
+    <div className="st" style={{ gap: 14 }}>
+      <div className="head">
+        <div className="st" style={{ gap: 4 }}>
+          <h1 className="ta"><span>Friends</span></h1>
+          <span className="dm">Friends only see these totals, never your tasks or marks.</span>
+        </div>
         <Segmented label="Period" value={days} onChange={setDays} options={[{ value: "1", label: "Today" }, { value: "7", label: "Week" }, { value: "30", label: "Month" }]} />
-      </PageHead>
+      </div>
       <ErrorNote>{err || board.error}</ErrorNote>
       <div className="gp-grid" style={{ alignItems: "start" }}>
-        <div className="gp-stack" style={{ gridColumn: "span 7", gap: 12 }}>
-          <div className="gp-sec"><h2>Leaderboard</h2></div>
+        <section className="t" style={{ gridColumn: "span 7" }}>
+          <div className="fx sp"><h2>Leaderboard</h2><span className="sm dm">points from homework and focus</span></div>
           {board.loading ? (
             <Rows n={3} h={60} />
           ) : (
-            <div className="gp-list">
+            <div className="st alist">
               {rows.map((r) => (
-                <div key={r.rank} style={{ background: r.isMe ? "oklch(0.88 0.08 180 / .06)" : undefined }}>
+                <div key={r.rank} className="row" style={{ outline: r.isMe ? "1px solid var(--mint)" : undefined }}>
                   <b style={{ width: 22, color: r.rank === 1 ? "var(--orange)" : "var(--dim)" }}>{r.rank}</b>
                   <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                     <b>{r.isMe ? "You" : r.nickname}</b>
@@ -82,10 +86,10 @@ export default function FriendsPage() {
           {!board.loading && rows.length <= 1 && <p className="gp-sub" style={{ padding: "0 4px" }}>Add a friend with their code to compare.</p>}
           {incoming.length > 0 && (
             <>
-              <div className="gp-sec"><h2>Requests</h2></div>
-              <div className="gp-list">
+              <span className="lb">Requests</span>
+              <div className="st">
                 {incoming.map((f) => (
-                  <div key={f.user_id}>
+                  <div key={f.user_id} className="row">
                     <b style={{ flex: 1 }}>{f.nickname}</b>
                     <button type="button" className="gp-btn" style={{ minHeight: 44 }} onClick={() => respond(f.user_id, false)}>Decline</button>
                     <button type="button" className="gp-btn gp-primary" style={{ minHeight: 44 }} onClick={() => respond(f.user_id, true)}>Accept</button>
@@ -94,51 +98,57 @@ export default function FriendsPage() {
               </div>
             </>
           )}
-        </div>
+        </section>
         <div className="gp-stack" style={{ gridColumn: "span 5", gap: 12 }}>
-          <div className="gp-sec"><h2>Add friends</h2></div>
-          <div className="gp-list">
-            <div>
+          <section className="t">
+          <h2>Add friends</h2>
+          <div className="st">
+            <div className="row">
               <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
                 <span className="gp-sub">Your code</span>
                 <b style={{ fontSize: 22, letterSpacing: "0.08em", fontVariantNumeric: "tabular-nums" }}>{friends.data?.myCode ?? "–"}</b>
               </span>
               {friends.data && <CopyButton value={friends.data.myCode} onFail={() => setMsg("Couldn't copy. Select the code and copy it by hand.")} />}
             </div>
-            <form onSubmit={(e) => (e.preventDefault(), add())}>
+            <form className="fx" style={{ flexWrap: "nowrap" }} onSubmit={(e) => (e.preventDefault(), add())}>
               <input className="gp-input" aria-label="Friend's code" style={{ flex: 1 }} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Their code" maxLength={12} autoComplete="off" />
               <button className="gp-btn gp-primary" style={{ minHeight: 46 }} disabled={code.length < 6}>Add</button>
             </form>
           </div>
-          {msg && <span role="status" className="gp-sub" style={{ padding: "0 4px" }}>{msg}</span>}
+          {msg && <span role="status" className="sm dm">{msg}</span>}
+          </section>
           {mine.length > 0 && (
             <>
-              <div className="gp-sec"><h2>Your friends</h2><AvatarCircles names={mine.filter((f) => f.status === "accepted").map((f) => f.nickname)} /></div>
-              <AnimatedList className="gp-list gp-anim">
+              <section className="t">
+              <div className="fx sp"><h2>Your friends</h2><AvatarCircles names={mine.filter((f) => f.status === "accepted").map((f) => f.nickname)} /></div>
+              <AnimatedList className="st gp-anim">
                 {mine.map((f) => (
-                  <div key={f.user_id}>
+                  <div key={f.user_id} className="row">
                     <span style={{ flex: 1, minWidth: 0 }}>{f.nickname}{f.status === "pending" && <span className="gp-sub"> · request sent</span>}</span>
                     <button type="button" className="gp-btn" onClick={() => unfriend(f.user_id, f.nickname, f.status === "pending")}>{f.status === "pending" ? "Cancel" : "Remove"}</button>
                   </div>
                 ))}
               </AnimatedList>
+              </section>
             </>
           )}
           {board.data && Object.keys(board.data.subjects).length > 0 && (
             <>
-              <div className="gp-sec"><h2>Homework by subject</h2></div>
-              <div className="gp-list">
+              <section className="t">
+              <h2>Homework by subject</h2>
+              <div className="st">
                 {Object.entries(board.data.subjects).map(([subject, people]) => (
-                  <div key={subject} style={{ flexDirection: "column", alignItems: "flex-start", gap: 2 }}>
+                  <div key={subject} className="row" style={{ flexDirection: "column", alignItems: "flex-start", gap: 2 }}>
                     <b>{subject}</b>
                     <span className="gp-sub">{people.map((p) => `${p.isMe ? "You" : p.nickname} ${p.homeworkDone}`).join(" · ")}</span>
                   </div>
                 ))}
               </div>
+              </section>
             </>
           )}
         </div>
       </div>
-    </>
+    </div>
   );
 }

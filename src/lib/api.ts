@@ -41,6 +41,7 @@ export type Profile = {
   equipped_theme: string | null;
   equipped_title: string | null;
   friend_code: string;
+  avatar?: string | null;
 };
 
 const PROFILE_COLS =

@@ -1,5 +1,6 @@
 "use client";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "@/components/gp/reduce-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { fmtMin, useApi } from "@/lib/client";

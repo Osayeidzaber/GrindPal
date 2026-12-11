@@ -1,9 +1,10 @@
 "use client";
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { api, fmtMin, useApi } from "@/lib/client";
 import { CountUp } from "@/components/gp/motion";
 import { Popover, usePopover } from "@/components/cult/popover";
-import { Dot, ErrorNote, PageHead, Rows, Segmented, Swap } from "@/components/gp/ui";
+import { Dot, ErrorNote, Rows } from "@/components/gp/ui";
 import { Select } from "@/components/gp/select";
 import { WhatIf } from "@/components/gp/what-if";
 import { WeekReview } from "@/components/gp/review";
@@ -28,17 +29,21 @@ type Progress = {
 };
 
 export default function ProgressPage() {
-  const [tab, setTab] = useState<"grades" | "habits">("grades");
   return (
-    <>
-      <PageHead title="Progress" sub="Your marks, predicted grades and study time.">
-        <div className="rv-head">
-          <WeekReview />
-          <Segmented label="Show" value={tab} onChange={setTab} options={[{ value: "grades", label: "Grades" }, { value: "habits", label: "Study habits" }]} />
+    <div className="st" style={{ gap: 14 }}>
+      <div className="head">
+        <div className="st" style={{ gap: 4 }}>
+          <h1 className="ta"><span>Progress</span></h1>
+          <span className="dm">Your study time, marks and predicted grades.</span>
         </div>
-      </PageHead>
-      <Swap k={tab}>{tab === "grades" ? <Grades /> : <Habits />}</Swap>
-    </>
+        <WeekReview />
+      </div>
+      <Habits />
+      <section className="t a">
+        <h2>Marks and predicted grades</h2>
+        <Grades />
+      </section>
+    </div>
   );
 }
 
@@ -186,44 +191,49 @@ function Habits() {
   if (error || !data) return <ErrorNote>{error}</ErrorNote>;
   const max = Math.max(30, ...data.daily.map((d) => d.studyMinutes));
   const subjMax = Math.max(1, ...data.bySubject.map((s) => s.studyMinutes));
+  const days14 = data.daily.reduce((t, d) => t + d.studyMinutes, 0);
+  const best = data.daily.reduce((b, d) => (d.studyMinutes > b.studyMinutes ? d : b), data.daily[0]);
+  const stat = (v: ReactNode, l: string, sub: string, c?: string) => (
+    <div className="c3 t" style={{ gap: 2 }}><span className="sm dm">{l}</span><span className="big roll" style={{ fontSize: 30, color: c }}>{v}</span><span className="sm dm">{sub}</span></div>
+  );
   return (
-    <div className="gp-grid">
-      <div className="gp-list gp-stats" style={{ gridColumn: "span 12", gridTemplateColumns: "repeat(3, 1fr)" }}>
-        <div><b><CountUp value={data.totals.studyMinutesThisWeek} format={fmtMin} /></b><span className="gp-sub">studied, 7 days</span></div>
-        <div><b><CountUp value={data.totals.tasksDoneThisWeek} /></b><span className="gp-sub">tasks done</span></div>
-        <div><b style={{ color: data.totals.overdueTasks ? "var(--pink)" : undefined }}><CountUp value={data.totals.overdueTasks} /></b><span className="gp-sub">overdue · {data.totals.openTasks} open</span></div>
+    <>
+      <div className="g a">
+        {stat(<CountUp value={days14} format={fmtMin} />, "studied, 14 days", `${fmtMin(data.totals.studyMinutesThisWeek)} in the last 7`)}
+        {stat(<CountUp value={data.totals.tasksDoneThisWeek} />, "homework done", "this week")}
+        {stat(<CountUp value={data.totals.overdueTasks} />, "overdue", `${data.totals.openTasks} still open`, data.totals.overdueTasks ? "var(--pink)" : undefined)}
+        {stat(<CountUp value={data.totals.streakDays} />, "day streak", data.totals.streakDays ? "keep it going" : "start one tonight")}
       </div>
-
-      <section className="gp-tile gp-stack" style={{ gridColumn: "span 8" }}>
-        <h2 className="gp-title">Minutes studied per day</h2>
-        <div role="img" aria-label="Study minutes for the last 14 days" style={{ display: "grid", gridTemplateColumns: `repeat(${data.daily.length}, 1fr)`, gap: 6, alignItems: "end", height: 180 }}>
-          {data.daily.map((d) => (
-            <div key={d.date} title={`${d.date}: ${d.studyMinutes} min`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, height: "100%", justifyContent: "flex-end" }}>
-              <div style={{ width: "100%", height: `${(100 * d.studyMinutes) / max}%`, minHeight: d.studyMinutes ? 4 : 2, borderRadius: 8, background: d.studyMinutes ? "var(--mint)" : "var(--raised)", transition: "height .6s cubic-bezier(.2,.8,.2,1)" }} />
-              <span className="gp-dim" style={{ fontSize: 11 }}>{new Date(`${d.date}T12:00:00`).toLocaleDateString("en", { weekday: "narrow" })}</span>
+      <div className="g a">
+        <section className="c8 t">
+          <div className="fx sp"><h2>Minutes studied per day</h2>{best && best.studyMinutes > 0 && <span className="sm dm">best: {new Date(`${best.date}T12:00:00`).toLocaleDateString("en", { weekday: "short", day: "numeric" })}, {fmtMin(best.studyMinutes)}</span>}</div>
+          <div role="img" aria-label="Study minutes for the last 14 days" style={{ display: "grid", gridTemplateColumns: `repeat(${data.daily.length}, 1fr)`, gap: 6, alignItems: "end", height: 180 }}>
+            {data.daily.map((d, k) => (
+              <div key={d.date} title={`${d.date}: ${d.studyMinutes} min`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, height: "100%", justifyContent: "flex-end" }}>
+                <div className="pg-bar" style={{ height: `${(100 * d.studyMinutes) / max}%`, minHeight: d.studyMinutes ? 4 : 2, background: d.studyMinutes ? "var(--mint)" : "var(--raised)", animationDelay: `${k * 15}ms` }} />
+                <span className="dm" style={{ fontSize: 11 }}>{new Date(`${d.date}T12:00:00`).toLocaleDateString("en", { weekday: "narrow" })}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="c4 t">
+          <h2>By subject (14 days)</h2>
+          {data.bySubject.map((s) => (
+            <div key={s.subject.id} className="fx" style={{ flexWrap: "nowrap" }}>
+              <span className="dot" style={{ background: s.subject.color }} />
+              <span className="sm" style={{ width: 80, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.subject.name}</span>
+              <div className="bar"><i style={{ width: `${(100 * s.studyMinutes) / subjMax}%`, background: s.subject.color }} /></div>
+              <span className="sm dm" style={{ width: 48, textAlign: "right" }}>{fmtMin(s.studyMinutes)}</span>
             </div>
           ))}
-        </div>
-      </section>
-
-      <section className="gp-tile gp-stack" style={{ gridColumn: "span 4" }}>
-        <h2 className="gp-title">By subject (14 days)</h2>
-        {data.bySubject.map((s) => (
-          <div key={s.subject.id} className="gp-stack" style={{ gap: 6 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
-              <span style={{ display: "flex", gap: 8, alignItems: "center" }}><Dot color={s.subject.color} />{s.subject.name}</span>
-              <span className="gp-dim">{fmtMin(s.studyMinutes)}</span>
-            </div>
-            <div className="gp-bar"><div style={{ width: `${(100 * s.studyMinutes) / subjMax}%`, background: s.subject.color }} /></div>
+          {!data.bySubject.length && <span className="sm dm">No study time yet.</span>}
+          <div className="st" style={{ marginTop: "auto", gap: 6 }}>
+            <span className="lb">Quiz scores</span>
+            {data.quizScores.length < 2 ? <span className="sm dm">Take a couple of practice tests to see your trend.</span> : <Spark points={data.quizScores.map((q) => q.percent)} color="var(--mint)" label="Quiz scores" />}
           </div>
-        ))}
-      </section>
-
-      <section className="gp-tile gp-stack" style={{ gridColumn: "span 12" }}>
-        <h2 className="gp-title">Quiz scores</h2>
-        {data.quizScores.length < 2 ? <p className="gp-dim">Take a couple of practice tests to see your trend.</p> : <Spark points={data.quizScores.map((q) => q.percent)} color="var(--mint)" label="Quiz scores" />}
-      </section>
-    </div>
+        </section>
+      </div>
+    </>
   );
 }
 

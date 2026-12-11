@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { startTransition, useEffect, useRef, useState, ViewTransition } from "react";
 import { api, fmtMin, useApi } from "@/lib/client";
+import { itemKey, useTonightOrder } from "@/lib/tonight-order";
+import { ReorderList } from "@/components/gp/reorder-list";
 import { addDaysIso, pickToMove } from "@/lib/tonight";
 import { ErrorNote, Ring, Rows } from "@/components/gp/ui";
 import { useSpark } from "@/components/gp/motion";
@@ -23,6 +25,7 @@ export default function TonightMode() {
   const { data, error, setData } = useApi<Tonight>("/api/tonight");
   const [step, setStepRaw] = useState<Step>("start");
   const [i, setI] = useState(0);
+  const order = useTonightOrder(data?.date);
   const [stats, setStats] = useState({ minutes: 0, done: 0 });
   const [err, setErr] = useState<string | null>(null);
   const [moved, setMoved] = useState<string[]>([]);
@@ -31,7 +34,7 @@ export default function TonightMode() {
 
   if (error) return <ErrorNote>{error}</ErrorNote>;
   if (!data) return <Rows n={1} h={360} />;
-  const items = data.items;
+  const items = order.apply(data.items);
   const item = items[i];
 
   const lighten = async () => {
@@ -52,25 +55,28 @@ export default function TonightMode() {
     setStep("break");
   };
 
+  const total = items.reduce((t, x) => t + x.minutes, 0);
   return (
-    <div style={{ maxWidth: 760, width: "100%", margin: "0 auto" }} className="gp-stack">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-        <span className="gp-dim">
-          {items.length ? `${Math.min(i + 1, items.length)} of ${items.length} tonight` : "Tonight"}
-        </span>
-        <Link href="/dashboard" className="gp-btn" style={{ minHeight: 40 }}>
-          Stop here
-        </Link>
-      </div>
-      <div style={{ display: "flex", gap: 6 }} aria-hidden>
-        {items.map((_, k) => (
-          <span key={k} style={{ flex: 1, height: 6, borderRadius: 999, background: k < i || step === "done" ? "var(--mint)" : k === i ? "#fff" : "var(--raised)", transition: "background .4s" }} />
-        ))}
+    <div className="st" style={{ gap: 14 }}>
+      <div className="head">
+        <div className="st" style={{ gap: 4 }}>
+          <h1 className="ta"><span>Tonight</span></h1>
+          <span className="dm">{items.length ? `${items.length} thing${items.length > 1 ? "s" : ""} · about ${fmtMin(total)}` : "Nothing planned yet"}</span>
+        </div>
+        <div className="fx" style={{ gap: 6, flex: 1, maxWidth: 520 }} aria-hidden>
+          {items.map((_, k) => (
+            <div key={k} className="bar" style={{ height: 6 }}><i style={{ width: k < i || step === "done" ? "100%" : k === i && step !== "start" ? "45%" : "0%", background: "var(--mint)", transition: "width .5s var(--ease)" }} /></div>
+          ))}
+          {items.length > 0 && <span className="sm dm">{Math.min(i + 1, items.length)} of {items.length}</span>}
+        </div>
+        <Link href="/dashboard" className="btn" style={{ minHeight: 40 }}>Stop here</Link>
       </div>
       <ErrorNote>{err}</ErrorNote>
 
+      <div className="g a">
+      <div className="c8">
       <ViewTransition key={step + i} enter="gp-deck" exit="gp-deck" default="none">
-        <section className="gp-tile gp-stack" style={{ padding: 36, gap: 22, minHeight: 420 }}>
+        <section className="t hero gp-stack" style={{ padding: 28, gap: 20, minHeight: 460 }}>
           {step === "start" &&
             (items.length === 0 ? (
               <Empty />
@@ -137,6 +143,51 @@ export default function TonightMode() {
           )}
         </section>
       </ViewTransition>
+      </div>
+      <aside className="c4 st" style={{ gap: 12 }}>
+        <section className="t">
+          <h2>Up next</h2>
+          <ReorderList
+            className="st"
+            items={items}
+            keyOf={itemKey}
+            locked={(_, idx) => step === "done" || idx < i || (idx === i && step !== "start")}
+            onReorder={order.save}
+            render={(x, grip, idx) => {
+              const isDone = idx < i || step === "done";
+              const now = idx === i && step !== "done";
+              return (
+                <div className="row" style={now ? { outline: "1px solid var(--mint)" } : undefined}>
+                  {grip ?? <StatusMark status={isDone ? "done" : now && step !== "start" ? "running" : "pending"} size={20} color="var(--mint)" />}
+                  <span className={isDone ? "done" : undefined} style={{ flex: 1, minWidth: 0 }}>{x.title}</span>
+                  <span className="sm dm">{now && step === "run" ? "now" : `${x.minutes}m`}</span>
+                </div>
+              );
+            }}
+          />
+          {items.length > 1 && step !== "done" && <span className="sm dm">Drag the handle to change the order.</span>}
+          {!items.length && <span className="sm dm">Nothing yet.</span>}
+        </section>
+        <section className="t">
+          <div className="fx sp"><h2>Too much tonight?</h2><span className="tag">rules, no AI</span></div>
+          <p className="sm dm">Moves anything not due tomorrow to the next free evening.</p>
+          {moved.length > 0 && <p role="status" className="sm">{moved.join(" · ")}</p>}
+          <button type="button" className="btn" onClick={lighten} disabled={!items.length}>Lighten tonight</button>
+        </section>
+        <section className="t solid" style={{ background: "var(--orange)", flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <Image src="/pal/thinking.svg" alt="" width={54} height={54} />
+          <p style={{ fontWeight: 600 }}>After each task: a two-minute recall. Pal shows it to you cold next time.</p>
+        </section>
+        <section className="t">
+          <h2>Tonight so far</h2>
+          <div className="g" style={{ gap: 8 }}>
+            <div className="c6 row" style={{ flexDirection: "column", alignItems: "flex-start", gap: 0 }}><span className="big roll" style={{ fontSize: 24 }}>{fmtMin(stats.minutes)}</span><span className="sm dm">focused</span></div>
+            <div className="c6 row" style={{ flexDirection: "column", alignItems: "flex-start", gap: 0 }}><span className="big roll" style={{ fontSize: 24 }}>{stats.done}</span><span className="sm dm">finished</span></div>
+          </div>
+          <div className="fx sp"><span className="sm dm">Break after each one</span><span className="tag">5 min</span></div>
+        </section>
+      </aside>
+      </div>
     </div>
   );
 }

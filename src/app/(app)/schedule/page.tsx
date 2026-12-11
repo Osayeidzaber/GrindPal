@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
 import { Pal } from "@/components/gp/pal";
-import { startTransition, useState } from "react";
+import { Fragment, startTransition, useState } from "react";
 import { useApi } from "@/lib/client";
 import { ExamsSection } from "@/components/gp/exams";
 import { WeekLoad } from "@/components/gp/week-load";
 import { HomeworkCalendar } from "@/components/gp/calendar";
-import { Dot, ErrorNote, PageHead, Rows, Segmented, Swap, useSlidingPill } from "@/components/gp/ui";
+import { Dot, ErrorNote, PageHead, Rows, Swap, useSlidingPill } from "@/components/gp/ui";
 
 type Slot = { id: string; day_of_week: number; start_time: string; end_time: string | null; room: string | null };
 type Subjects = { subjects: { id: string; name: string; color: string; slots: Slot[] }[] };
@@ -22,7 +22,6 @@ export default function Schedule() {
   const tasks = useApi<Tasks>("/api/tasks?status=open");
   const exams = useApi<Exams>("/api/exams");
   const [pick, setPick] = useState<string | null>(null);
-  const [view, setView] = useState<"day" | "month">("day");
   const { ref, pill } = useSlidingPill('[aria-selected="true"]', [pick, !!subs.data]);
 
   // Dates only after data loads: they must come from the browser, not the prerender.
@@ -55,18 +54,68 @@ export default function Schedule() {
   const ex = (exams.data?.exams ?? []).filter((e) => e.exam_date === sel);
   const busy = (d: Date) => all.some((s) => s.slots.some((x) => x.day_of_week === d.getDay())) || (tasks.data?.tasks ?? []).some((t) => t.due_date === iso(d));
 
-  return (
-    <>
-      <PageHead title="Planner" sub={selDate.toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" })}>
-        <Link href="/setup" className="gp-btn" style={{ minHeight: 40 }}>{all.some((s) => s.slots.length) ? "Rescan timetable" : "Scan timetable"}</Link>
-      </PageHead>
-      <ErrorNote>{subs.error || tasks.error}</ErrorNote>
-      <WeekLoad onChanged={tasks.reload} />
-      <ExamsSection subjects={all} />
-      <Segmented label="View" value={view} onChange={setView} options={[{ value: "day", label: "Day" }, { value: "month", label: "Homework calendar" }]} />
-      {view === "month" ? <HomeworkCalendar subjects={all} /> : <>
+  // Week grid: one column per school day, one row per period.
+  const school = days.filter((d) => all.some((s) => s.slots.some((x) => x.day_of_week === d.getDay())));
+  const perDay = (d: Date) => all.flatMap((s) => s.slots.filter((x) => x.day_of_week === d.getDay()).map((x) => ({ ...x, s }))).sort((p, q) => p.start_time.localeCompare(q.start_time));
+  const periods = Math.max(0, ...school.map((d) => perDay(d).length));
 
-      <div ref={ref} role="tablist" aria-label="Day" className="gp-seg gp-days">
+  return (
+    <div className="st" style={{ gap: 14 }}>
+      <div className="head">
+        <div className="st" style={{ gap: 4 }}>
+          <h1 className="ta"><span>Planner</span></h1>
+          <span className="dm">{days[0].toLocaleDateString("en", { day: "numeric", month: "long" })} – {days[6].toLocaleDateString("en", { day: "numeric", month: "long" })}</span>
+        </div>
+        <Link href="/setup" className="btn">{all.some((s) => s.slots.length) ? "Rescan timetable" : "Scan timetable"}</Link>
+      </div>
+      <ErrorNote>{subs.error || tasks.error}</ErrorNote>
+      <div className="g a">
+        <section className="c8 t" style={{ padding: 14 }} aria-label="This week's timetable">
+          {school.length ? (
+            <div className="pl-week" style={{ gridTemplateColumns: `40px repeat(${school.length}, minmax(0, 1fr))` }}>
+              <span />
+              {school.map((d) => (
+                <button key={iso(d)} type="button" className="pl-dayhead" data-today={iso(d) === today || undefined} aria-pressed={iso(d) === sel} onClick={() => startTransition(() => setPick(iso(d)))}>
+                  {d.toLocaleDateString("en", { weekday: "short", day: "numeric" })}{iso(d) === today ? " · today" : ""}
+                </button>
+              ))}
+              {Array.from({ length: periods }, (_, p) => (
+                <Fragment key={p}>
+                  <span className="sm dm" style={{ alignSelf: "center" }}>P{p + 1}</span>
+                  {school.map((d) => {
+                    const x = perDay(d)[p];
+                    if (!x) return <span key={iso(d)} />;
+                    const dueHere = (tasks.data?.tasks ?? []).some((t) => t.due_date === iso(d) && t.subject_id === x.s.id);
+                    return (
+                      <button key={iso(d)} type="button" className="row pl-cell" style={{ borderLeft: `3px solid ${x.s.color}`, outline: iso(d) === sel ? "1px solid var(--mint)" : undefined }} onClick={() => startTransition(() => setPick(iso(d)))}>
+                        <b>{x.s.name}</b>
+                        <span className="sm" style={{ color: dueHere ? "var(--orange)" : "var(--dim)" }}>{dueHere ? "homework due" : x.room ?? hm(x.start_time)}</span>
+                      </button>
+                    );
+                  })}
+                </Fragment>
+              ))}
+            </div>
+          ) : (
+            <div className="st" style={{ alignItems: "center", textAlign: "center", padding: 30, gap: 10 }}>
+              <Pal state="thinking" size={88} />
+              <b style={{ fontSize: 18 }}>No timetable yet</b>
+              <p className="dm">Snap your school routine and Pal fills in every day for you.</p>
+              <Link href="/setup" className="btn pri">Scan your timetable</Link>
+            </div>
+          )}
+        </section>
+        <aside className="c4 st" style={{ gap: 12 }}>
+          <section className="t">
+            <div className="fx sp"><h2>Homework calendar</h2><span className="sm dm">tap a day</span></div>
+            <HomeworkCalendar subjects={all} />
+          </section>
+        </aside>
+      </div>
+      <div className="g a">
+        <section className="c6 t">
+          <div className="fx sp"><h2>{selDate.toLocaleDateString("en", { weekday: "long", day: "numeric", month: "short" })}</h2><span className="tag">{slots.length} classes · {due.length + ex.length} due</span></div>
+      <div ref={ref} role="tablist" aria-label="Day" className="gp-seg gp-days pl-phone-days">
         {pill}
         {days.map((d) => {
           const key = iso(d);
@@ -128,7 +177,14 @@ export default function Schedule() {
           )}
         </div>
       </Swap>
-      </>}
-    </>
+        </section>
+        <section className="c6 t">
+          <WeekLoad onChanged={tasks.reload} />
+        </section>
+      </div>
+      <section id="exams" className="t a" style={{ scrollMarginTop: 90 }}>
+        <ExamsSection subjects={all} />
+      </section>
+    </div>
   );
 }

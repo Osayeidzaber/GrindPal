@@ -1,11 +1,14 @@
 import { z } from "zod";
-import { check, getProfile, parseBody, requireUser, route } from "@/lib/api";
+import { check, getProfile, HttpError, parseBody, requireUser, route } from "@/lib/api";
 import { aiDailyLimit } from "@/lib/env";
 
 /** Current user, profile, settings and today's AI allowance. */
 export const GET = route(async () => {
   const { db, user } = await requireUser();
   const profile = await getProfile(db, user.id);
+  // Avatar lives in its own query so the app keeps working before its migration is applied.
+  const { data: av } = await db.from("profiles").select("avatar").eq("id", user.id).maybeSingle();
+  profile.avatar = (av as { avatar?: string | null } | null)?.avatar ?? null;
   const { data: used } = await db.rpc("ai_calls_today");
   return Response.json({
     email: user.email,
@@ -36,6 +39,7 @@ const Body = z
     companion: z.enum(["kai", "mochi", "volt", "sora"]),
     companion_name: z.string().trim().min(1).max(24).nullable(),
     vibe: z.enum(["formal", "fun", "brainrot"]),
+    avatar: z.string().regex(/^[a-z]{3,12}:[a-z]{3,8}$/).nullable(),
   })
   .partial()
   .strict();
@@ -45,5 +49,22 @@ export const PATCH = route(async (request: Request) => {
   const { db, user } = await requireUser();
   const body = await parseBody(request, Body);
   check(await db.from("profiles").update(body).eq("id", user.id), "save settings");
-  return Response.json({ profile: await getProfile(db, user.id) });
+  const profile = await getProfile(db, user.id);
+  if ("avatar" in body) profile.avatar = body.avatar ?? null;
+  return Response.json({ profile });
+});
+
+const Confirm = z.object({ confirm: z.literal("DELETE") });
+
+/** Settings → Delete my account. The student types DELETE; everything they own goes with it. */
+export const DELETE = route(async (request: Request) => {
+  const { db } = await requireUser();
+  await parseBody(request, Confirm);
+  const { error } = await db.rpc("delete_my_account");
+  if (error) {
+    console.error("[delete-account]", error);
+    throw new HttpError(500, "Couldn't delete the account. Try again.");
+  }
+  await db.auth.signOut();
+  return Response.json({ ok: true });
 });

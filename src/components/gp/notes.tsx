@@ -3,17 +3,21 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { api, useApi } from "@/lib/client";
 import { ErrorNote, Rows } from "./ui";
+import { Select } from "./select";
 import LatticeLoader from "@/components/rb/LatticeLoader";
 
-type Note = { id: string; title: string; content: string; summary: Summary | null; subject_id: string | null; updated_at: string };
+type Note = { id: string; title: string; content: string; summary: Summary | null; subject_id: string | null; topic: string | null; updated_at: string };
+type Subjects = { subjects: { id: string; name: string; color: string; topics: { title: string }[] }[] };
 type Summary = { key_points: string[]; key_terms: { term: string; meaning: string }[] };
-type Draft = { front: string; back: string; note_id: string; subject_id: string | null; source: "ai"; keep: boolean };
+type Draft = { front: string; back: string; note_id: string; subject_id: string | null; topic: string | null; source: "ai" | "manual"; keep: boolean };
 
 /** Study → Notes: write notes, then AI summary and AI flashcards (both cached; drafts are checked before saving). */
 export function Notes() {
   const { data, error, loading, reload } = useApi<{ notes: Note[] }>("/api/notes");
   const [openId, setOpenId] = useState<string | null>(null);
+  const subs = useApi<Subjects>("/api/subjects");
   const [form, setForm] = useState({ title: "", content: "" });
+  const [about, setAbout] = useState({ subject_id: "", topic: "" });
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [summary, setSummary] = useState<{ s: Summary; disclaimer: string } | null>(null);
@@ -23,6 +27,7 @@ export function Notes() {
   const open = (n: Note | null) => {
     setOpenId(n?.id ?? null);
     setForm({ title: n?.title ?? "", content: n?.content ?? "" });
+    setAbout({ subject_id: n?.subject_id ?? "", topic: n?.topic ?? "" });
     setSummary(n?.summary ? { s: n.summary, disclaimer: "AI wrote this summary. AI can make mistakes, so check it against your notes." } : null);
     setDrafts(null);
     setErr(null);
@@ -63,13 +68,15 @@ export function Notes() {
   const makeCards = () =>
     note &&
     run("cards", async () => {
-      const r = await api<{ cards: Omit<Draft, "keep">[]; disclaimer: string }>(`/api/notes/${note.id}/flashcards`, { body: { count: 8 } });
+      if (!about.subject_id || !about.topic.trim()) throw new Error("Pick the subject and topic these cards are about.");
+      const r = await api<{ cards: Omit<Draft, "keep">[]; disclaimer: string }>(`/api/notes/${note.id}/flashcards`, { body: { count: 8, subject_id: about.subject_id, topic: about.topic.trim() } });
+      reload();
       setDrafts({ cards: r.cards.map((c) => ({ ...c, keep: true })), disclaimer: r.disclaimer });
     });
   const saveCards = () =>
     drafts &&
     run("savecards", async () => {
-      const cards = drafts.cards.filter((c) => c.keep).map(({ front, back, note_id, subject_id, source }) => ({ front, back, note_id, subject_id, source }));
+      const cards = drafts.cards.filter((c) => c.keep).map(({ front, back, note_id, subject_id, topic, source }) => ({ front, back, note_id, subject_id, topic, source }));
       if (!cards.length) throw new Error("Tick at least one card to keep.");
       await api("/api/flashcards", { body: { cards } });
       toast.success(`${cards.length} flashcard${cards.length > 1 ? "s" : ""} added`);
@@ -112,12 +119,23 @@ export function Notes() {
             {note && (
               <>
                 <button type="button" className="gp-btn" disabled={busy !== null || dirty} onClick={summarise}>Summarise</button>
-                <button type="button" className="gp-btn" disabled={busy !== null || dirty} onClick={makeCards}>Make flashcards</button>
+                <button type="button" className="gp-btn" disabled={busy !== null || dirty || !about.subject_id || !about.topic.trim()} onClick={makeCards}>Make flashcards</button>
                 <button type="button" className="gp-btn" disabled={busy !== null} onClick={remove}>Delete</button>
               </>
             )}
           </div>
           {note && dirty && <span className="gp-sub">Save first, then Pal can summarise or make cards from it.</span>}
+          {note && !dirty && (
+            <div className="row" style={{ flexWrap: "wrap", alignItems: "flex-end", gap: 10, padding: 12 }}>
+              <span className="lb" style={{ width: "100%" }}>Flashcards are about…</span>
+              <div style={{ flex: "1 1 160px" }}>
+                <Select label="Subject" placeholder="Subject" value={about.subject_id} onChange={(subject_id) => setAbout({ ...about, subject_id })} options={(subs.data?.subjects ?? []).map((x) => ({ value: x.id, label: x.name }))} />
+              </div>
+              <input className="gp-input" list="note-topics" aria-label="Topic" placeholder="Topic, e.g. Photosynthesis" maxLength={80} style={{ flex: "1 1 180px", minHeight: 44 }} value={about.topic} onChange={(e) => setAbout({ ...about, topic: e.target.value })} />
+              <datalist id="note-topics">{(subs.data?.subjects.find((x) => x.id === about.subject_id)?.topics ?? []).map((t) => <option key={t.title} value={t.title} />)}</datalist>
+              <span className="sm dm" style={{ width: "100%" }}>&ldquo;Term: meaning&rdquo; lines become cards without AI. A short note gets cards on the topic itself.</span>
+            </div>
+          )}
         </form>
         <ErrorNote>{err}</ErrorNote>
         {(busy === "sum" || busy === "cards") && <LatticeLoader label={busy === "sum" ? "Summarising…" : "Making cards…"} pattern="ripple" color="var(--mint)" />}

@@ -1,15 +1,8 @@
 'use client';
+import { useReducedMotion } from "@/components/gp/reduce-motion";
 
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
-import {
-  animate,
-  motion,
-  motionValue,
-  useMotionValue,
-  useReducedMotion,
-  useTransform,
-  type MotionValue
-} from 'motion/react';
+import {animate, motion, motionValue, useMotionValue, useTransform, type MotionValue} from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Tick02Icon } from '@hugeicons/core-free-icons';
 

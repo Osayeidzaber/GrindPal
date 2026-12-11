@@ -1,7 +1,8 @@
 "use client";
+import { useReducedMotion } from "@/components/gp/reduce-motion";
 // Adapted from Magic UI "AnimatedList" (https://magicui.design, MIT): items pop in one by one, then stay.
 import { Children, useEffect, useMemo, useState, type ReactNode, type ReactElement } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 
 export function AnimatedList({ children, delay = 160, className }: { children: ReactNode; delay?: number; className?: string }) {
   const items = useMemo(() => Children.toArray(children), [children]);

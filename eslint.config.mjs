@@ -13,6 +13,7 @@ const eslintConfig = defineConfig([
   // Override default ignores of eslint-config-next.
   globalIgnores([
     "supabase/functions/**",
+    "design/**", // canvas source (artboard snippets, not app code)
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",

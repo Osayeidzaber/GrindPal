@@ -30,7 +30,7 @@ Start with `docs/PROJECT.md`, which covers what's built, the design system, the 
   - Dark bento with the `.gp-*` classes in `src/app/(app)/app.css` and the components in `src/components/gp/`.
   - Mint is the only CTA colour.
   - Follow the "avoid / do" rules in PROJECT.md.
-  - Don't bring back the CRM, game or light looks. Nav: top pill bar on desktop; on phones (≤720px) a bottom tab bar with 4 tabs + More (user decision, Dec 2026).
+  - Don't bring back the CRM, game or light looks. Nav: a short pill (Today, Tonight, Study, Focus + Menu) centred in the top bar on desktop, floating at the bottom on phones (≤720px), plus a push-over drawer with every other page (user decision, 11 Dec 2026). Page layout uses the canvas kit classes in `src/app/(app)/kit.css` (`.g`/`.c4`…, `.t`, `.row`, `.head`).
 - **Next 16 pitfalls:**
   - `new Date()` / `Date.now()` during render breaks the prerender. Compute dates only after data loads, or in effects.
   - Calling setState directly inside an effect body fails lint.

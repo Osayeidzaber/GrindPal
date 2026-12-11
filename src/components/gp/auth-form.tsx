@@ -21,6 +21,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [err, setErr] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const signup = mode === "signup";
+  const pw = f.password;
+  const strength = pw.length < 8 ? (pw ? 1 : 0) : 1 + Number(pw.length >= 12) + Number(/\d/.test(pw) && /[a-z]/i.test(pw)) + Number(/[^a-z0-9]/i.test(pw));
   const oauthFailed = params.get("error") === "oauth";
   const linkFailed = params.get("error") === "link";
   // proxy.ts sends signed-out visitors to /login?next=<page>. Only same-site paths are honoured (no open redirect).
@@ -58,7 +60,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <form className="gp-stack" style={{ width: "100%", maxWidth: 420, gap: 18 }} onSubmit={(e) => (e.preventDefault(), submit())}>
-      <h1 className="gp-big" style={{ fontSize: 44 }}>{signup ? (adult ? "Follow a student's progress" : "Make your study space") : "Welcome back"}</h1>
+      <h1 className="ta">{(signup ? (adult ? "Follow a student's progress" : "Make your study space") : "Welcome back").split(" ").map((w, i) => <span key={i}>{w} </span>)}</h1>
       {signup && (
         <RubberSegment
           aria-label="I am a"
@@ -114,6 +116,12 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       <label className="gp-label">
         Password
         <input className="gp-input" type="password" required minLength={8} maxLength={72} autoComplete={signup ? "new-password" : "current-password"} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+        {signup && f.password && (
+          <>
+            <span className="au-meter" aria-hidden>{[0, 1, 2, 3].map((k) => <i key={k} style={{ background: k < strength ? (strength >= 3 ? "var(--mint)" : "var(--orange)") : undefined }} />)}</span>
+            <span className="sm dm">{f.password.length < 8 ? `${8 - f.password.length} more characters` : strength >= 3 ? "Good." : "OK. Mix in numbers or symbols to make it stronger."}</span>
+          </>
+        )}
         {!signup && <Link href="/forgot" style={{ fontSize: 14 }}>Forgot your password?</Link>}
       </label>
       <button className="gp-btn gp-primary" disabled={busy} style={{ minHeight: 54, fontSize: 16 }}>

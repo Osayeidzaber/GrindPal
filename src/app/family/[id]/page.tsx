@@ -15,7 +15,7 @@ type Linked = { students: { link_id: string; student_id: string }[] };
 export default function StudentView() {
   const { id } = useParams<{ id: string }>();
   const [days, setDays] = useState<"14" | "30">("14");
-  const { data: v, error, loading } = useApi<GuardianView>(`/api/family/${id}?days=${days}`);
+  const { data: v, error, loading } = useApi<GuardianView>(`/api/family/${id}?days=${days}`, "GET", { keep: true });
   const { data: links } = useApi<Linked>("/api/family");
   const router = useRouter();
   const [err, setErr] = useState<string | null>(null);
@@ -43,25 +43,28 @@ export default function StudentView() {
   return (
     <>
       <Link href="/family" className="fm-back">← All students</Link>
-      <section className="fm-head">
-        <h1>{name}{v.student.grade ? <span className="gp-dim"> · Grade {v.student.grade}</span> : null}</h1>
-        <p className="gp-dim">Focus time is timed by GrindPal&apos;s server from real study sessions. You&apos;re linked as their {v.viewer.role}.</p>
-      </section>
+      <div className="head">
+        <div className="fx">
+          <i className="av"><i style={{ background: "var(--lav)", width: 48, height: 48, fontSize: 16 }}>{name.slice(0, 2).toUpperCase()}</i></i>
+          <div className="st" style={{ gap: 2 }}>
+            <h1 className="ta"><span>{name}</span></h1>
+            <span className="dm">{v.student.grade ? `Grade ${v.student.grade} · ` : ""}linked as their {v.viewer.role} · totals only</span>
+          </div>
+        </div>
+        <Segmented label="Range" value={days} onChange={setDays} options={[{ value: "14", label: "14 days" }, { value: "30", label: "30 days" }]} />
+      </div>
       <ErrorNote>{err}</ErrorNote>
 
-      <section className="fm-stats" aria-label="Last 7 days">
-        <div className="gp-tile"><span className="gp-dim">Focus time, 7 days</span><b>{fmtMin(s.weekMinutes)}</b>
+      <section className="g a" aria-label="Last 7 days">
+        <div className="c3 t solid" style={{ background: "var(--mint)" }}><span className="sm dm">Focus time, 7 days</span><b className="big roll" style={{ fontSize: 30 }}>{fmtMin(s.weekMinutes)}</b>
           <small className={s.weekMinutes >= s.prevWeekMinutes ? "fm-up" : "fm-warn"}>{s.weekMinutes >= s.prevWeekMinutes ? "▲" : "▼"} {fmtMin(Math.abs(s.weekMinutes - s.prevWeekMinutes))} vs week before</small></div>
-        <div className="gp-tile"><span className="gp-dim">Homework done</span><b>{s.weekDone}</b><small className="gp-dim">{v.tasks.dueThisWeek} more due this week</small></div>
-        <div className="gp-tile"><span className="gp-dim">Active days</span><b>{s.activeDays}/7</b><small className="gp-dim">studied or finished work</small></div>
-        <div className="gp-tile"><span className="gp-dim">Overdue</span><b className={v.tasks.overdue ? "fm-warn" : undefined}>{v.tasks.overdue}</b><small className="gp-dim">{v.tasks.open} tasks open</small></div>
+        <div className="c3 t solid" style={{ background: "var(--lav)" }}><span className="sm dm">Homework done</span><b className="big roll" style={{ fontSize: 30 }}>{s.weekDone}</b><small className="dm">{v.tasks.dueThisWeek} more due this week</small></div>
+        <div className="c3 t solid" style={{ background: "var(--orange)" }}><span className="sm dm">Active days</span><b className="big roll" style={{ fontSize: 30 }}>{s.activeDays}/7</b><small className="dm">studied or finished work</small></div>
+        <div className="c3 t solid" style={{ background: v.tasks.overdue ? "var(--pink)" : "var(--raised)", color: v.tasks.overdue ? "var(--ink)" : "var(--text)" }}><span className="sm dm">Overdue</span><b className="big roll" style={{ fontSize: 30 }}>{v.tasks.overdue}</b><small className="dm">{v.tasks.open} tasks open</small></div>
       </section>
 
-      <section className="gp-tile">
-        <div className="fm-row-head">
-          <h2>Focus minutes per day</h2>
-          <Segmented label="Range" value={days} onChange={setDays} options={[{ value: "14", label: "14 days" }, { value: "30", label: "30 days" }]} />
-        </div>
+      <section className="t a">
+        <div className="fx sp"><h2>Focus minutes per day</h2><span className="sm dm">last {days} days</span></div>
         <div className="fm-bars" style={{ gridTemplateColumns: `repeat(${v.daily.length}, 1fr)` }} role="img"
           aria-label={`Daily focus minutes: ${v.daily.map((d) => `${shortDate(d.date)} ${d.studyMinutes}`).join(", ")}`}>
           {v.daily.map((d) => (
@@ -73,8 +76,8 @@ export default function StudentView() {
         </div>
       </section>
 
-      <div className="fm-two">
-        <section className="gp-tile">
+      <div className="g a">
+        <section className="c7 t">
           <h2>Grades and predictions</h2>
           {graded.length === 0 ? <p className="gp-dim">No marks added yet.</p> : (
             <ul className="fm-list">
@@ -91,7 +94,7 @@ export default function StudentView() {
           <p className="gp-note fm-note">Prediction is a straight-line trend through the marks so far: a guide, not a forecast.</p>
         </section>
 
-        <section className="gp-tile">
+        <section className="c5 t">
           <h2>Coming up</h2>
           {v.exams.length === 0 ? <p className="gp-dim">No tests in the next 45 days.</p> : (
             <ul className="fm-list">
@@ -109,8 +112,8 @@ export default function StudentView() {
         </section>
       </div>
 
-      <div className="fm-two">
-        <section className="gp-tile">
+      <div className="g a">
+        <section className="c7 t">
           <h2>Time per subject</h2>
           {v.subjects.length === 0 ? <p className="gp-dim">No subjects yet.</p> : (
             <ul className="fm-list">
@@ -123,7 +126,7 @@ export default function StudentView() {
             </ul>
           )}
         </section>
-        <section className="gp-tile">
+        <section className="c5 t">
           <h2>Recent focus sessions</h2>
           {v.focusSessions.length === 0 ? <p className="gp-dim">No focus sessions in this period.</p> : (
             <ul className="fm-list">

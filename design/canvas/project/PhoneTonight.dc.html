@@ -4,31 +4,75 @@
 <meta charset="utf-8">
 <title>PhoneTonight</title>
 <script src="./support.js"></script>
-<link rel="stylesheet" href="/_blob/e2e82349a13a087eb6384f5f4dd20145">
+<link rel="stylesheet" href="/_blob/bae90eb0440961bffd01b1ea4545f7ac">
 </head>
 <body>
 <x-dc>
 <helmet>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&amp;family=Nunito:wght@800;900&amp;display=swap" rel="stylesheet">
 <style>body{margin:0;background:#121016}</style>
+<style>.gp.nav2.phn{width:390px;height:844px}.phn .drawer{width:262px;padding:20px 14px;overflow:auto}.phn .shell{height:844px;min-height:0;overflow:hidden}.phn .shell.open{transform:translateX(246px) scale(.88);border-radius:32px}.phn .shell.open~.dock{transform:translateX(246px) scale(.88);opacity:0;pointer-events:none}.dock.ph{position:absolute;left:12px;right:12px;bottom:12px;width:auto;justify-content:space-between;transition:transform .5s var(--e),opacity .3s}.dock.ph a,.dock.ph button{flex-direction:column;gap:3px;height:56px;padding:0;flex:1;justify-content:center;font-size:11px}.phn .askp{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:70%;animation-name:askup}@keyframes askup{from{transform:translateY(40px);opacity:0}}</style>
 </helmet>
-<div class="gp">
-<div style="width:390px;height:844px;position:relative;overflow:hidden;background:var(--bg)"><header class="fx sp" style="padding:14px 16px"><span class="logo" style="font-size:18px"><img src="/_blob/0d7b82251c22b141b7bc15f6940b3ab0" alt="" style="width:30px;height:30px">Grind<b>Pal</b></span><button class="btn" style="min-height:38px">Ask Pal</button></header><main class="st a" style="padding:0 14px 110px;gap:10px">
+<div class="gp nav2 phn">
+<aside class="drawer" aria-label="All pages">
+<div class="fx" style="gap:10px;padding:0 6px 14px"><i class="av"><i style="background:var(--lav);width:42px;height:42px;font-size:14px">DE</i></i><div class="st" style="gap:0"><b>Demo</b><span class="sm dm">Level 3 · 13 day streak</span></div></div>
+<span class="grp">Today</span>
+<a href="Dashboard.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Today</a>
+<a href="Tonight.dc.html" class="on" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15A8 8 0 1 1 9 4a6 6 0 0 0 11 11z"/></svg>Tonight</a>
+<a href="Diary.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Snap diary</a>
+<span class="grp">Plan</span>
+<a href="Planner.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Planner &amp; calendar</a>
+<a href="Exams.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>Exams</a>
+<a href="Goals.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>Goals</a>
+<span class="grp">Learn</span>
+<a href="Study.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>Flashcards &amp; tests</a>
+<a href="Notes.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg>Notes</a>
+<a href="Subjects.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Subjects</a>
+<a href="Focus.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>Focus</a>
+<span class="grp">You</span>
+<a href="Progress.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progress</a>
+<a href="Rewards.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8S10 3 7.5 4.5 9 8 12 8s4.5-2 4.5-3.5S12 8 12 8"/></svg>Pal &amp; rewards</a>
+<a href="Friends.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6"/></svg>Friends</a>
+<a href="Settings.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Settings</a>
+<button class="dl" style="margin-top:auto" onClick="{{ toggleMenu }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Close menu</button>
+</aside>
+<div class="shell {{ shellClass }}" onClick="{{ shellClick }}">
+<header class="fx sp" style="padding:14px 16px"><a class="logo" href="PhoneToday.dc.html" style="font-size:18px"><img src="/_blob/0d7b82251c22b141b7bc15f6940b3ab0" alt="" style="width:30px;height:30px"><span>Grind<b>Pal</b></span></a><div class="fx" style="gap:6px"><span class="tag" style="height:30px;padding:0 10px" title="AI used today">AI 6/20</span><button class="btn" style="min-height:38px" onClick="{{ toggleAsk }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Ask Pal</button></div></header>
+<main class="st a" style="padding:0 14px 110px;gap:10px">
 <div class="fx" style="gap:4px"><div class="bar" style="height:5px"><i style="width:100%;background:var(--mint)"></i></div><div class="bar" style="height:5px"><i style="width:45%;background:var(--mint)"></i></div><div class="bar" style="height:5px"></div></div>
 <div class="t hero" style="padding:18px;align-items:center;text-align:center;gap:12px"><span class="tag"><span class="dot" style="background:var(--lav)"></span>Physics · due tomorrow</span><h2 style="font-size:24px">Physics worksheet, Q1–6</h2><img class="pal" src="/_blob/c347a48925b89dbcb5ec34b5f7c2dbd2" alt="" style="width:110px"><span class="big" style="font-size:72px">07:12</span><span class="sm dm">of just 10 minutes</span><div class="bar" style="width:100%"><i style="width:72%;background:var(--mint)"></i></div><button class="btn pri fuse" style="width:100%;min-height:54px;font-size:16px">Done with this</button><div class="fx" style="width:100%"><button class="btn" style="flex:1">+10 min</button><button class="btn" style="flex:1">Skip</button></div></div>
 <div class="row"><span class="chk"></span><span class="sm" style="flex:1">Next: Maths ex 4B</span><span class="sm dm">25m</span></div>
-</main><nav aria-label="App" style="position:absolute;left:12px;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(5,1fr);padding:6px;border-radius:32px;background:var(--sf);border:1px solid var(--ln);box-shadow:0 16px 32px oklch(0 0 0 / .4)">
-<a href="#" style="min-height:52px;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--mint);background:oklch(0.88 0.08 180 / .14)"><span style="width:18px;height:18px;border-radius:6px;border:2px solid currentColor"></span>Today</a>
-<a href="#" style="min-height:52px;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--dm)"><span style="width:18px;height:18px;border-radius:6px;border:2px solid currentColor"></span>Diary</a>
-<a href="#" style="min-height:52px;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--dm)"><span style="width:18px;height:18px;border-radius:6px;border:2px solid currentColor"></span>Study</a>
-<a href="#" style="min-height:52px;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--dm)"><span style="width:18px;height:18px;border-radius:6px;border:2px solid currentColor"></span>Focus</a>
-<a href="#" style="min-height:52px;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--dm)"><span style="width:18px;height:18px;border-radius:6px;border:2px solid currentColor"></span>More</a>
-</nav></div>
+</main>
+</div>
+<nav class="dock ph" aria-label="Main"><a href="PhoneToday.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Today</span></a><a href="PhoneTonight.dc.html" class="on" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15A8 8 0 1 1 9 4a6 6 0 0 0 11 11z"/></svg><span>Tonight</span></a><a href="Study.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg><span>Study</span></a><a href="PhoneFocus.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span>Focus</span></a><button onClick="{{ toggleMenu }}" aria-expanded="{{ menuOpen }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h16"/></svg><span>Menu</span></button></nav>
+<sc-if value="{{ askOpen }}" hint-placeholder-val="{{ false }}">
+<aside class="askp" aria-label="Ask Pal">
+<div class="fx sp"><div class="fx"><img src="/_blob/0a21770a53b0dd6ea463aee2c057e39f" alt="" style="width:40px"><div class="st" style="gap:0"><b>Ask Pal</b><span class="sm dm">Knows your subjects and tonight's plan</span></div></div><button class="copy" onClick="{{ toggleAsk }}">Close</button></div>
+<div class="st" style="gap:10px;flex:1;overflow:auto">
+<div class="row" style="align-self:flex-end;background:var(--mint);color:var(--ink);min-height:0;padding:10px 14px;max-width:85%">Why is v = f × λ?</div>
+<div class="row" style="min-height:0;padding:12px 14px;max-width:92%;align-items:flex-start"><span class="sm">Each second, f waves pass you, and each is λ long. So the wave moves f × λ metres a second. 50 waves of 4 m is 200 m/s.</span></div>
+<div class="fx"><button class="copy">Make 3 flashcards</button><button class="copy">Quiz me</button><button class="copy">Plan my evening</button></div>
+</div>
+<span class="sm dm">Pal is AI and can make mistakes. Check with your teacher. 6 of 20 questions used today.</span>
+<div class="fx"><input class="in" style="flex:1" placeholder="Ask about any topic…" aria-label="Ask Pal"><button class="btn pri" style="min-height:44px">Send</button></div>
+</aside>
+</sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-renderVals() { return {}; }
+constructor(props) { super(props); this.state = Object.assign({ menu: false, ask: false }, this.init ? this.init() : {}); }
+renderVals() {
+const s = this.state;
+const base = {
+menuOpen: s.menu, askOpen: s.ask, shellClass: s.menu ? 'open' : '',
+toggleMenu: () => this.setState({ menu: !this.state.menu }),
+shellClick: () => { if (this.state.menu) this.setState({ menu: false }); },
+toggleAsk: () => this.setState({ ask: !this.state.ask })
+};
+return Object.assign(base, this.extra ? this.extra(s) : {});
+}
+
 }
 </script>
 </body>

@@ -38,6 +38,18 @@ export function ExamsSection({ subjects }: { subjects: Subj[] }) {
     }
   };
 
+  const [edit, setEdit] = useState<{ id: string; title: string; exam_date: string; subject_id: string } | null>(null);
+  const saveEdit = async () => {
+    if (!edit) return;
+    setErr(null);
+    try {
+      await api(`/api/exams/${edit.id}`, { method: "PATCH", body: { title: edit.title, exam_date: edit.exam_date, subject_id: edit.subject_id || null } });
+      setEdit(null);
+      reload();
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
   const list = (data?.exams ?? []).filter((e) => e.daysLeft >= 0);
   const subj = (id: string | null) => subjects.find((s) => s.id === id);
   return (
@@ -68,7 +80,15 @@ export function ExamsSection({ subjects }: { subjects: Subj[] }) {
         <p className="gp-dim">No upcoming exams. Add one and GrindPal plans your revision for it.</p>
       ) : (
         <div className="gp-list">
-          {list.map((e) => (
+          {list.map((e) => edit?.id === e.id ? (
+            <form key={e.id} style={{ flexWrap: "wrap", alignItems: "flex-end" }} onSubmit={(ev) => (ev.preventDefault(), saveEdit())}>
+              <input className="gp-input" aria-label="Exam name" required maxLength={200} style={{ flex: "1 1 180px", minHeight: 44 }} value={edit.title} onChange={(ev) => setEdit({ ...edit, title: ev.target.value })} />
+              <div style={{ minWidth: 150 }}><Select label="Subject" placeholder="Subject" value={edit.subject_id} onChange={(subject_id) => setEdit({ ...edit, subject_id })} options={subjects.map((s) => ({ value: s.id, label: s.name }))} /></div>
+              <input className="gp-input" type="date" aria-label="Exam date" required style={{ minHeight: 44, width: "auto" }} value={edit.exam_date} onChange={(ev) => setEdit({ ...edit, exam_date: ev.target.value })} />
+              <button className="gp-btn gp-primary">Save</button>
+              <button type="button" className="gp-btn" onClick={() => setEdit(null)}>Cancel</button>
+            </form>
+          ) : (
             <div key={e.id}>
               <Dot color={subj(e.subject_id)?.color} />
               <Link href={`/exam/${e.id}`} style={{ flex: 1, minWidth: 0 }}>
@@ -77,6 +97,7 @@ export function ExamsSection({ subjects }: { subjects: Subj[] }) {
                   {e.daysLeft === 0 ? "Today" : `In ${e.daysLeft} day${e.daysLeft === 1 ? "" : "s"}`} · revision plan
                 </span>
               </Link>
+              <button type="button" className="gp-btn" aria-label={`Edit ${e.title}`} onClick={() => setEdit({ id: e.id, title: e.title, exam_date: e.exam_date, subject_id: e.subject_id ?? "" })}>Edit</button>
               <button type="button" className="gp-btn" aria-label={`Delete ${e.title}`} onClick={() => remove(e.id, e.title)}>Delete</button>
             </div>
           ))}
