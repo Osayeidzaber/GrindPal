@@ -1,4 +1,5 @@
 "use client";
+import { haptic } from "@/components/gp/haptic";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api, useApi } from "@/lib/client";
@@ -47,9 +48,9 @@ export default function Play() {
     }
   };
   const claimMission = (m: Mission) =>
-    act(m.key, async () => (await api("/api/game/missions/claim", { body: { key: m.key } }), `+${m.xp} XP, +${m.coins} coins`));
+    act(m.key, async () => (await api("/api/game/missions/claim", { body: { key: m.key } }), haptic("success"), `+${m.xp} XP, +${m.coins} coins`));
   const claimBoss = (b: Boss) =>
-    act(b.examId, async () => (await api("/api/game/bosses/claim", { body: { examId: b.examId } }), `${b.name} defeated: +250 XP, +50 coins`));
+    act(b.examId, async () => (await api("/api/game/bosses/claim", { body: { examId: b.examId } }), haptic("success"), `${b.name} defeated: +250 XP, +50 coins`));
   const buy = (key: string, name: string) => act(key, async () => (await api("/api/game/shop", { body: { item: key } }), `Bought ${name}`));
   const equip = (key: string | null) =>
     act(key ?? "none", async () => (await api("/api/game/equip", { body: { slot: "title", item: key } }), key ? "Title equipped" : "Title removed"));

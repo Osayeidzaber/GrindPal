@@ -1,4 +1,5 @@
 "use client";
+import { haptic } from "./haptic";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
@@ -135,7 +136,7 @@ export function HomeworkCalendar({ subjects }: { subjects: Subj[] }) {
               <div key={t.id} className="hc-item hc-item-task">
                 <i style={{ background: t.subjects?.color ?? "var(--dim)" }} />
                 <span>
-                  <SpringCheck label={<b>{t.title}</b>} ariaLabel={`Mark ${t.title} done`} checked={false} onChange={(v) => v && finish(t)} fontSize={15} />
+                  <SpringCheck label={<b>{t.title}</b>} ariaLabel={`Mark ${t.title} done`} checked={false} onChange={(v) => v && (haptic("tap"), finish(t))} fontSize={15} />
                   <span className="hc-meta">
                     <span>{t.subjects?.name ?? "No subject"}</span>
                     {l && <span>Hand in at {l.at}</span>}

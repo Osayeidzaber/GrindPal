@@ -8,17 +8,11 @@ Updated 11 Dec 2026. GrindPal is a study app for students aged about 12–18: a 
 3. `DEMO.md`: **the hackathon guide mapped to every feature**, the rules checklist, where the AI is, and a 3-minute demo script.
 4. `docs/PROJECT.md` and `docs/BACKEND.md`: code map and every API. These are older than this file; where they disagree, this file wins.
 
-## Do these first (not done yet)
-1. **Push the two newest database migrations** (the app keeps working without them, but these features stay empty until you do):
-   ```bash
-   cd GrindPal && supabase db push --remote
-   ```
-   - `20261219000200_profile_avatar.sql`: profile pictures (Settings → You and your Pal).
-   - `20261220000000_past_papers.sql`: the Past papers page. Until pushed it shows "Could not load past papers".
-   - Already pushed: `20261219000000_topics_on_notes_cards.sql`, `20261219000100_delete_account.sql`.
-2. **Set env vars on Vercel:** `DEMO_EMAIL`, `DEMO_PASSWORD` (a sample student account) and `CLAIM_SECRET`. "Try the demo" needs the first two.
-3. **Build a sample demo student with real-looking data** (subjects, timetable, 5–6 tasks across overdue/today/tomorrow, an exam in 3–5 days, marks, a week of focus sessions, 2–3 past papers with mistakes, a linked parent). Empty screens demo badly.
-4. Run a production build before deploying: `SUPABASE_URL=https://dummy.supabase.co SUPABASE_PUBLISHABLE_KEY=dummy npx next build` (stop other `next dev` servers in this folder first). The last few sessions only ran `tsc` and `lint`, because another dev server was running in the folder.
+## Status of the launch list (checked 11 Dec)
+1. **Database migrations: done.** All are live, including `profile_avatar` and `past_papers` (checked through the app's APIs).
+2. **Vercel env vars: still yours to do.** Set `DEMO_EMAIL`, `DEMO_PASSWORD` (the demo student) and `CLAIM_SECRET` in the Vercel project. "Try the demo" needs the first two.
+3. **Demo student data: done except a linked parent.** The demo account has subjects, a weekly timetable (12 classes), tasks across overdue/today/this week, a Physics exam in 5 days, marks, a week of focus sessions and 3 past papers with mistakes. `supabase/seed/demo.sql` recreates all of it. Still missing: a linked parent. Sign up a parent account, then redeem the demo's link code (Settings → Parents and teachers → Make a code).
+4. **Production build: done.** `tsc`, lint and a dummy-env build all pass (run `npx next typegen` first after pulling new routes).
 
 ## What was built (this session, 11 Dec)
 

@@ -1,4 +1,5 @@
 "use client";
+import { useConfirm } from "@/components/gp/confirm";
 import { AnimatedList } from "@/components/magic/animated-list";
 import { AvatarCircles } from "@/components/magic/avatar-circles";
 import { CopyButton } from "@/components/cult/copy-button";
@@ -10,6 +11,7 @@ type Friends = { myCode: string; friends: { user_id: string; nickname: string; s
 type Board = { board: { rank: number; nickname: string; isMe: boolean; points: number; homeworkDone: number; studyMinutes: number }[]; subjects: Record<string, { nickname: string; isMe: boolean; homeworkDone: number }[]> };
 
 export default function FriendsPage() {
+  const [confirm, confirmUi] = useConfirm();
   const [days, setDays] = useState<"1" | "7" | "30">("7");
   const friends = useApi<Friends>("/api/friends");
   const board = useApi<Board>(`/api/leaderboard?days=${days}`, "GET", { keep: true });
@@ -40,7 +42,10 @@ export default function FriendsPage() {
   };
 
   const unfriend = async (id: string, name: string, pending: boolean) => {
-    if (!confirm(pending ? `Cancel your request to ${name}?` : `Remove ${name} from your friends?`)) return;
+    const yes = await confirm(pending
+      ? { title: `Cancel your request to ${name}?`, detail: "They won't see it any more. You can send a new one later.", action: "Cancel request" }
+      : { title: `Remove ${name} from your friends?`, detail: "You'll stop seeing each other's totals and leaderboard. You can add them again with their code.", action: "Remove friend" });
+    if (!yes) return;
     try {
       await api(`/api/friends/${id}`, { method: "DELETE" });
       friends.reload();
@@ -149,6 +154,7 @@ export default function FriendsPage() {
           )}
         </div>
       </div>
+      {confirmUi}
     </div>
   );
 }

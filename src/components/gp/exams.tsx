@@ -1,4 +1,5 @@
 "use client";
+import { useConfirm } from "@/components/gp/confirm";
 import Link from "next/link";
 import { useState } from "react";
 import { api, useApi } from "@/lib/client";
@@ -10,6 +11,7 @@ type Subj = { id: string; name: string; color: string };
 
 /** Planner → Exams: add a test by hand (not only via diary scan), see all upcoming ones, delete. */
 export function ExamsSection({ subjects }: { subjects: Subj[] }) {
+  const [confirm, confirmUi] = useConfirm();
   const { data, error, reload, setData } = useApi<Exams>("/api/exams");
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ title: "", subject_id: "", exam_date: "" });
@@ -27,7 +29,7 @@ export function ExamsSection({ subjects }: { subjects: Subj[] }) {
     }
   };
   const remove = async (id: string, title: string) => {
-    if (!data || !confirm(`Delete "${title}"?`)) return;
+    if (!data || !(await confirm({ title: `Delete "${title}"?`, detail: "Its countdown and exam plan go with it. This can't be undone.", action: "Delete exam" }))) return;
     const before = data;
     setData({ exams: data.exams.filter((e) => e.id !== id) });
     try {
@@ -103,6 +105,7 @@ export function ExamsSection({ subjects }: { subjects: Subj[] }) {
           ))}
         </div>
       )}
+      {confirmUi}
     </section>
   );
 }

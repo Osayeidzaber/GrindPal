@@ -1,4 +1,5 @@
 "use client";
+import { useConfirm } from "@/components/gp/confirm";
 import { CopyButton } from "@/components/cult/copy-button";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -12,6 +13,7 @@ const time = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "
 
 /** Settings: student makes a one-time code for a parent or teacher account, and manages who is linked. */
 export function Guardians() {
+  const [confirm, confirmUi] = useConfirm();
   const { data, error, loading, setData, reload } = useApi<{ links: Adult[] }>("/api/guardians");
   const [code, setCode] = useState<{ code: string; expiresAt: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -30,7 +32,7 @@ export function Guardians() {
   };
 
   const remove = async (a: Adult) => {
-    if (!data || !confirm(`Remove ${a.nickname}? They won't see your progress any more.`)) return;
+    if (!data || !(await confirm({ title: `Remove ${a.nickname}?`, detail: "They won't see your progress any more. To link again you'd make a new code.", action: "Remove" }))) return;
     const before = data;
     setData({ links: data.links.filter((x) => x.link_id !== a.link_id) });
     try {
@@ -82,6 +84,7 @@ export function Guardians() {
           </ul>
         )
       )}
+      {confirmUi}
     </section>
   );
 }

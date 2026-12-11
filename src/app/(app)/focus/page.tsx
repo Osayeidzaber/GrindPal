@@ -1,4 +1,5 @@
 "use client";
+import { haptic } from "@/components/gp/haptic";
 import { toast } from "sonner";
 import FuseButton from "@/components/rb/FuseButton";
 import { Pal } from "@/components/gp/pal";
@@ -151,8 +152,10 @@ export default function FocusPage() {
       setNow(n);
       if (n - since >= total * 1000) {
         chime();
-        if (open) void stop();
-        else setBreakAt(0);
+        if (open) {
+          haptic("success");
+          void stop();
+        } else setBreakAt(0);
       }
     }, 1000);
     return () => clearInterval(t);

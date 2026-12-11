@@ -16,6 +16,7 @@ begin
   delete from public.inventory where user_id = uid;
   delete from public.achievements where user_id = uid;
   delete from public.streak_freezes_used where user_id = uid;
+  delete from public.past_papers where user_id = uid;
   update public.profiles set nickname = 'Demo', onboarded = true, study_start = '18:30' where id = uid;
 
   insert into public.subjects (user_id, name, color, position, target_percent) values (uid, 'Physics', '#7C5CFF', 0, 80) returning id into phy;
@@ -29,6 +30,15 @@ begin
     (uid, geo, 3, '08:30', '09:30', 'R5'), (uid, mat, 3, '10:00', '11:00', 'R12'), (uid, phy, 3, '13:00', '14:00', 'Lab 2'),
     (uid, mat, 4, '08:30', '09:30', 'R12'), (uid, geo, 4, '11:00', '12:00', 'R5'),
     (uid, phy, 5, '08:30', '09:30', 'Lab 2'), (uid, mat, 5, '10:00', '11:00', 'R12');
+
+  -- Past papers (senior feature), with mistakes so "where you lose marks" has data.
+  insert into public.past_papers (user_id, subject_id, board, code, year, session, paper, score, max_score, minutes, limit_minutes, thresholds, mistakes, done_on) values
+    (uid, phy, 'cambridge', '0625/42', 2024, 'may_june', 'Paper 4 Theory', 52, 80, 72, 75, '{"A":58,"B":47,"C":37}',
+      '[{"topic":"Energy","note":"Forgot efficiency formula","marks":4},{"topic":"Waves","note":"Mixed up frequency and wavelength","marks":3}]', d - 7),
+    (uid, phy, 'cambridge', '0625/41', 2023, 'oct_nov', 'Paper 4 Theory', 58, 80, 70, 75, '{"A":57,"B":46,"C":36}',
+      '[{"topic":"Energy","note":"Units in power question","marks":2}]', d - 3),
+    (uid, mat, 'cambridge', '0580/42', 2024, 'may_june', 'Paper 4 Extended', 96, 130, 140, 150, '{"A":102,"B":82,"C":62}',
+      '[{"topic":"Trigonometry","note":"Sine rule ambiguous case","marks":5},{"topic":"Probability","note":"Tree diagram without replacement","marks":3}]', d - 2);
 
   insert into public.syllabus_topics (user_id, subject_id, title, position, status) values
     (uid, phy, 'Forces and motion', 0, 'covered'), (uid, phy, 'Energy', 1, 'in_progress'),

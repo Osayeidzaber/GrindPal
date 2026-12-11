@@ -124,7 +124,7 @@ function Dock({ path, current, open, onMenu }: { path: string; current: number; 
               aria-haspopup="menu"
               onPointerDown={() => {
                 fired.current = false;
-                timer.current = setTimeout(() => ((fired.current = true), navigator.vibrate?.(10), setHeld(n.href)), 450);
+                timer.current = setTimeout(() => ((fired.current = true), setHeld(n.href)), 450);
               }}
               onPointerUp={() => clearTimeout(timer.current)}
               onPointerLeave={() => clearTimeout(timer.current)}

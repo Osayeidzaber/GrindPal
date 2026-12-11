@@ -1,4 +1,5 @@
 "use client";
+import { useConfirm } from "@/components/gp/confirm";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { api, fmtMin, useApi } from "@/lib/client";
@@ -48,6 +49,7 @@ export default function ProgressPage() {
 }
 
 function Grades() {
+  const [confirm, confirmUi] = useConfirm();
   const { data, error, loading, reload } = useApi<{ subjects: Grade[] }>("/api/grades");
   const [f, setF] = useState({ subject_id: "", name: "", score: "", max_score: "100" });
   const [err, setErr] = useState<string | null>(null);
@@ -64,7 +66,7 @@ function Grades() {
   };
 
   const removeMark = async (id: string, name: string) => {
-    if (!confirm(`Delete the mark "${name}"?`)) return;
+    if (!(await confirm({ title: `Delete the mark "${name}"?`, detail: "It comes out of your averages and predicted grade. This can't be undone.", action: "Delete mark" }))) return;
     setErr(null);
     try {
       await api(`/api/grades/${id}`, { method: "DELETE" });
@@ -143,7 +145,7 @@ function Grades() {
                       {s.assessments.map((a) => (
                         <div key={a.id}>
                           <span style={{ flex: 1, minWidth: 0 }}>{a.name}<span className="gp-sub" style={{ display: "block" }}>{Math.round(a.percent)}%{a.taken_on ? ` · ${a.taken_on}` : ""}</span></span>
-                          <Popover label="Edit"><MarkEdit mark={a} onSaved={reload} /></Popover>
+                          <Popover label="Edit" sheet="Edit mark"><MarkEdit mark={a} onSaved={reload} /></Popover>
                           <button type="button" className="gp-btn" aria-label={`Delete ${a.name}`} onClick={() => removeMark(a.id, a.name)}>Delete</button>
                         </div>
                       ))}
@@ -166,6 +168,7 @@ function Grades() {
         )}
         </>
       )}
+      {confirmUi}
     </div>
   );
 }

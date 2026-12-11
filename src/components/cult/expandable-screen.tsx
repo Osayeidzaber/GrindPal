@@ -4,6 +4,7 @@ import { useReducedMotion } from "@/components/gp/reduce-motion";
 // Our tokens; locks page scroll, Escape closes, focus moves in and back.
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { Sheet, usePhone } from "@/components/gp/sheet";
 
 export function ExpandableScreen({ open, onOpenChange, trigger, title, children }: {
   open: boolean; onOpenChange: (v: boolean) => void; trigger: ReactNode; title: string; children: ReactNode;
@@ -12,9 +13,10 @@ export function ExpandableScreen({ open, onOpenChange, trigger, title, children 
   const btn = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
+  const phone = usePhone(); // phones get a bottom sheet instead
   const t = reduce ? { duration: 0 } : { type: "spring" as const, bounce: 0.08, duration: 0.45 };
   useEffect(() => {
-    if (!open) return;
+    if (!open || phone) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onOpenChange(false);
@@ -22,7 +24,14 @@ export function ExpandableScreen({ open, onOpenChange, trigger, title, children 
     const f = setTimeout(() => panel.current?.querySelector<HTMLElement>("input,textarea,button")?.focus(), 120);
     const b = btn.current;
     return () => { document.body.style.overflow = prev; document.removeEventListener("keydown", esc); clearTimeout(f); b?.focus(); };
-  }, [open, onOpenChange]);
+  }, [open, onOpenChange, phone]);
+  if (phone)
+    return (
+      <>
+        <button type="button" className="gp-btn" style={{ borderRadius: 12 }} onClick={() => onOpenChange(true)}>{trigger}</button>
+        <Sheet open={open} onOpenChange={onOpenChange} title={title}>{children}</Sheet>
+      </>
+    );
   return (
     <>
       <AnimatePresence initial={false}>

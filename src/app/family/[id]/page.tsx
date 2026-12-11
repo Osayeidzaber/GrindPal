@@ -1,4 +1,5 @@
 "use client";
+import { useConfirm } from "@/components/gp/confirm";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -13,6 +14,7 @@ const daysUntil = (from: string, to: string) => Math.round((Date.parse(`${to}T00
 type Linked = { students: { link_id: string; student_id: string }[] };
 
 export default function StudentView() {
+  const [confirm, confirmUi] = useConfirm();
   const { id } = useParams<{ id: string }>();
   const [days, setDays] = useState<"14" | "30">("14");
   const { data: v, error, loading } = useApi<GuardianView>(`/api/family/${id}?days=${days}`, "GET", { keep: true });
@@ -22,7 +24,7 @@ export default function StudentView() {
 
   const unlink = async () => {
     const link = links?.students.find((s) => s.student_id === id);
-    if (!link || !v || !confirm(`Unlink from ${v.student.nickname}? They'll need to give you a new code to link again.`)) return;
+    if (!link || !v || !(await confirm({ title: `Unlink from ${v.student.nickname}?`, detail: "You'll stop seeing their progress. They'll need to give you a new code to link again.", action: "Unlink" }))) return;
     try {
       await api(`/api/guardians/${link.link_id}`, { method: "DELETE" });
       router.push("/family");
@@ -144,6 +146,7 @@ export default function StudentView() {
 
       <p className="gp-note fm-foot">You see totals, grades, focus time and test dates only. {name}&apos;s notes, homework details, friends and chats stay private.</p>
       <button type="button" className="gp-btn fm-unlink" onClick={unlink}>Unlink {name}</button>
+      {confirmUi}
     </>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { useConfirm } from "@/components/gp/confirm";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api, useApi } from "@/lib/client";
@@ -13,6 +14,7 @@ type Draft = { front: string; back: string; note_id: string; subject_id: string 
 
 /** Study → Notes: write notes, then AI summary and AI flashcards (both cached; drafts are checked before saving). */
 export function Notes() {
+  const [confirm, confirmUi] = useConfirm();
   const { data, error, loading, reload } = useApi<{ notes: Note[] }>("/api/notes");
   const [openId, setOpenId] = useState<string | null>(null);
   const subs = useApi<Subjects>("/api/subjects");
@@ -51,9 +53,9 @@ export function Notes() {
       toast.success("Note saved");
       reload();
     });
-  const remove = () =>
+  const remove = async () =>
     note &&
-    confirm(`Delete "${note.title}"?`) &&
+    (await confirm({ title: `Delete "${note.title}"?`, detail: "The note and its summary are gone for good. Flashcards you already saved stay.", action: "Delete note" })) &&
     run("delete", async () => {
       await api(`/api/notes/${note.id}`, { method: "DELETE" });
       open(null);
@@ -173,6 +175,7 @@ export function Notes() {
           </div>
         )}
       </section>
+      {confirmUi}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { useConfirm } from "@/components/gp/confirm";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { api, fmtMin, useApi } from "@/lib/client";
@@ -38,6 +39,7 @@ function nextGrade(score: number | null, t: Record<string, number>) {
 }
 
 export default function PastPapers() {
+  const [confirm, confirmUi] = useConfirm();
   const papers = useApi<{ papers: Paper[] }>("/api/papers");
   const subs = useApi<{ subjects: Subj[] }>("/api/subjects");
   const [adding, setAdding] = useState<null | "log" | "timed">(null);
@@ -72,7 +74,7 @@ export default function PastPapers() {
   }, [scored]);
 
   const remove = async (p: Paper) => {
-    if (!confirm(`Delete ${p.paper} (${sessionLabel(p.session)} ${p.year})?`)) return;
+    if (!(await confirm({ title: `Delete ${p.paper} (${sessionLabel(p.session)} ${p.year})?`, detail: "Your score and mistakes for this paper are deleted. This can't be undone.", action: "Delete paper" }))) return;
     const before = list;
     papers.setData({ papers: list.filter((x) => x.id !== p.id) });
     try {
@@ -167,6 +169,7 @@ export default function PastPapers() {
           </section>
         </aside>
       </div>
+      {confirmUi}
     </div>
   );
 }

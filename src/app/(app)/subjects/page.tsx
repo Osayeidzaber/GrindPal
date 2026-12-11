@@ -1,4 +1,5 @@
 "use client";
+import { useConfirm } from "@/components/gp/confirm";
 import Link from "next/link";
 import { useState } from "react";
 import { api, fmtMin, useApi } from "@/lib/client";
@@ -191,6 +192,7 @@ const COLORS = ["#7C5CFF", "#3DDC97", "#FF8A3D", "#4CC9F0", "#FF5D8F", "#F9C74F"
 
 /** Add a subject, or rename / recolour / set the target grade / delete an existing one. */
 function SubjectForm({ subject, onDone, onError }: { subject?: { id: string; name: string; color: string; target_percent: number | null }; onDone: () => void; onError: (e: string) => void }) {
+  const [confirm, confirmUi] = useConfirm();
   const [f, setF] = useState({ name: subject?.name ?? "", color: subject?.color ?? COLORS[0], target: subject?.target_percent ? String(subject.target_percent) : "" });
   const [busy, setBusy] = useState(false);
   const run = async (fn: () => Promise<unknown>) => {
@@ -211,9 +213,9 @@ function SubjectForm({ subject, onDone, onError }: { subject?: { id: string; nam
         ? api(`/api/subjects/${subject.id}`, { method: "PATCH", body: { name: f.name, color: f.color, target_percent: target } })
         : api("/api/subjects", { body: { name: f.name, color: f.color, ...(target ? { target_percent: target } : {}) } }),
     );
-  const remove = () =>
+  const remove = async () =>
     subject &&
-    confirm(`Delete ${subject.name}? Its topics, timetable slots and marks go too. Homework and notes stay.`) &&
+    (await confirm({ title: `Delete ${subject.name}?`, detail: "Its topics, timetable slots and marks go too. Homework and notes stay.", action: "Delete subject" })) &&
     run(() => api(`/api/subjects/${subject.id}`, { method: "DELETE" }));
   return (
     <form className={subject ? "gp-stack" : "gp-tile gp-reveal gp-stack"} style={{ paddingTop: subject ? 12 : undefined }} onSubmit={(e) => (e.preventDefault(), submit())}>
@@ -237,6 +239,7 @@ function SubjectForm({ subject, onDone, onError }: { subject?: { id: string; nam
         <button className="gp-btn gp-primary" disabled={busy || !f.name.trim()}>{subject ? "Save changes" : "Add subject"}</button>
         {subject && <button type="button" className="gp-btn" disabled={busy} onClick={remove}>Delete subject</button>}
       </div>
+      {confirmUi}
     </form>
   );
 }

@@ -1,29 +1,32 @@
 "use client";
-import Link from "next/link";
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { Drawer } from "vaul";
+import { haptic } from "./haptic";
 
-/** Phone "More" menu as a real iOS-style bottom sheet: drag down to dismiss, background scales back. */
-export function MoreSheet({ open, onOpenChange, items, path }: {
-  open: boolean;
-  onOpenChange: (o: boolean) => void;
-  items: { href: string; label: string }[];
-  path: string;
-}) {
+const PHONE = "(max-width: 720px)";
+const sub = (cb: () => void) => {
+  const mq = matchMedia(PHONE);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+/** True on phones (≤720px). Server and hydration render say false, so markup never mismatches. */
+export const usePhone = () => useSyncExternalStore(sub, () => matchMedia(PHONE).matches, () => false);
+
+/** iOS-style bottom sheet (vaul): drag down to dismiss, light haptic when it snaps open or closed. */
+export function Sheet({ open, onOpenChange, title, children }: { open: boolean; onOpenChange: (o: boolean) => void; title: string; children: ReactNode }) {
+  const was = useRef(open);
+  useEffect(() => {
+    if (was.current !== open) haptic("snap");
+    was.current = open;
+  }, [open]);
   return (
     <Drawer.Root open={open} onOpenChange={onOpenChange} shouldScaleBackground={false}>
       <Drawer.Portal>
         <Drawer.Overlay className="gp-sheet-scrim" />
         <Drawer.Content className="gp gp-sheet" aria-describedby={undefined}>
           <span className="gp-sheet-grab" aria-hidden />
-          <Drawer.Title className="gp-sheet-title">More</Drawer.Title>
-          <nav className="gp-sheet-list" aria-label="More">
-            {items.map((n) => (
-              <Link key={n.href} href={n.href} className="gp-sheet-item" aria-current={path.startsWith(n.href) ? "page" : undefined} onClick={() => onOpenChange(false)}>
-                {n.label}
-                <svg aria-hidden viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M9 6l6 6-6 6" /></svg>
-              </Link>
-            ))}
-          </nav>
+          <Drawer.Title className="gp-sheet-head">{title}</Drawer.Title>
+          <div className="gp-sheet-body">{children}</div>
         </Drawer.Content>
       </Drawer.Portal>
     </Drawer.Root>

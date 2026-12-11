@@ -88,7 +88,6 @@ export function MotionKit() {
       for (let i = 0; i < 8; i++) b.appendChild(document.createElement("i")).style.setProperty("--a", `${i * 45}deg`);
       document.body.appendChild(b);
       setTimeout(() => b.remove(), 650);
-      navigator.vibrate?.(8);
     };
     const onChange = (e: Event) => {
       const t = e.target as HTMLInputElement;
