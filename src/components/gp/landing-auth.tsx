@@ -1,6 +1,7 @@
 "use client";
 import { useApi } from "@/lib/client";
 import { WipeLink } from "./wipe";
+import { DemoButton } from "./demo-button";
 
 type Me = { profile: { role: string; onboarded: boolean } };
 
@@ -20,7 +21,7 @@ export function NavEnd() {
       ) : (
         <>
           <WipeLink href="/login" className="lp2-link">Log in</WipeLink>
-          <WipeLink href="/signup" className="btn lp2-nav-cta">Sign up</WipeLink>
+          <DemoButton className="btn lp2-nav-cta" label="Try the demo" compact />
         </>
       )}
     </div>

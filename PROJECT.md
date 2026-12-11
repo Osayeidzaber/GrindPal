@@ -1,0 +1,240 @@
+# GrindPal: project handbook
+
+The technical map of GrindPal: what's where, how the parts connect, and the rules the code follows.
+For *why* things are the way they are (the brief, decisions, open items) read [CONTEXT.md](CONTEXT.md).
+For working rules read [AGENTS.md](AGENTS.md). Every API route is listed in [docs/BACKEND.md](docs/BACKEND.md).
+
+Last updated: 11 Dec 2026.
+
+---
+
+## 1. What it is
+
+A study app for secondary students (about Grade 7–12, O/A Level, SSC/HSC). The school diary is the way in:
+
+1. The student snaps or types today's diary page.
+2. Rules read clear lines; AI reads messy handwriting. The student ticks what's right.
+3. Items become tasks and exams with real dates, worked out from their timetable.
+4. **Tonight** builds the plan; **Focus** times the work; **Study** quizzes and drills the weak parts.
+5. **Study space** keeps papers, notes and topics per subject; **Progress** shows marks and a predicted grade.
+6. A linked parent or teacher sees totals only.
+
+Mascot: **Pal** (moods: grind, focus, done, panic, sleepy, thinking). The tone is calm and a bit funny; XP, streaks, missions and bosses exist but the UI is a study app, not a game.
+
+---
+
+## 2. Stack
+
+| Part | Choice |
+|---|---|
+| Framework | Next.js **16.5** (App Router, Turbopack) + React **19.3**. Not the Next.js you remember: read `node_modules/next/dist/docs/` before using an API. Middleware lives in `src/proxy.ts` |
+| Database, auth, files | Supabase (Postgres, Auth, Storage), **server-side only** |
+| Validation | zod 4 |
+| Styling | Plain CSS design system (`src/app/(app)/app.css`, `kit.css`), landing CSS (`src/app/landing*.css`). Tailwind v4 is only used for a few legacy tokens in `globals.css` |
+| Motion | `motion` (Motion for React), GSAP + ScrollTrigger (landing), React Bits / Cult UI / Magic UI components |
+| AI | Gemini, Groq, Cerebras, OpenRouter (optional GitHub Models, Mistral), all called from our server |
+| Hosting | Vercel. Repo: `github.com/Osayeidzaber/GindPal`, branch `master` |
+
+---
+
+## 3. Run, check, deploy
+
+```bash
+npm install
+cp .env.example .env.local        # Supabase URL + publishable key, HASH_SALT, ≥1 AI key, CLAIM_SECRET, DEMO_*
+npm run dev                       # http://localhost:3000 (only one next dev per folder; reuse it)
+```
+
+| Command | Does |
+|---|---|
+| `npm run check` | `next typegen` + `tsc` + lint + the rule self-checks. Run before handing work over |
+| `npm run test:rules` | `src/lib/*.check.ts`: balance, exam-plan, note-match, nudges, teach-check, tonight |
+| `SUPABASE_URL=https://example.supabase.co SUPABASE_PUBLISHABLE_KEY=x npm run build` | Production build with dummy env; catches prerender errors |
+| `npx supabase db push --remote` | Applies new migrations to the linked project (**grinder**, `vdkmwqkakmigagytyphz`). Use `--dry-run` first |
+
+**Env vars** are documented line by line in `.env.example`. On Vercel set at least `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `HASH_SALT`, one AI key, `CLAIM_SECRET` (same value as `app_secrets.claim`), `DEMO_EMAIL`, `DEMO_PASSWORD`, `SITE_URL`. The only browser-visible variable is `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
+
+**Demo account:** `supabase/seed/demo.sql` recreates the sample student (subjects, timetable, tasks, a Physics test in 5 days, marks, focus history, past papers). Re-run it before judging; it resets the account.
+
+---
+
+## 4. Code map
+
+```
+src/
+  proxy.ts                     redirects protected pages to /login without a session
+  app/
+    page.tsx                   landing (hero NightDemo, NightStory scroll section, bento demos, parents, footer)
+    landing.css landing2.css landing3.css
+    (auth)/                    login, signup, forgot, reset-password, setup (timetable + syllabus scan)
+    (app)/                     the signed-in app; layout.tsx = shell + nav
+      app.css kit.css          design system (.gp-*, canvas kit .g/.c4/.t/.row/.head)
+      dashboard/               "Today"
+      tonight/ focus/ diary/ work/ schedule/ subjects/ learn/ study/ study/[id]/
+      papers/ exam/[id]/ goals/ progress/ play/ friends/ settings/
+    family/ family/[id]/       parent & teacher view
+    about/                     how the AI works, privacy, credits
+    pal/                       mascot showcase
+    api/**                     67 JSON routes (see docs/BACKEND.md)
+  lib/
+    api.ts                     route(), HttpError, parseBody, requireUser/Student/Guardian, rate limits, Profile
+    client.ts                  BROWSER: api<T>(), useApi() (shared cache), fmtMin()
+    supabase/server.ts         server-only Supabase client
+    ai/openrouter.ts           provider chain, generateText/generateJson, AI_DISCLAIMER
+    ai/guard.ts                withAI(): per-account cache → daily allowance → call → save (cache + Saved by Pal)
+    ai/precheck.ts             rules before AI: parseDiary, tooThin, normalise
+    ai/schemas.ts              zod schemas for AI JSON
+    persona.ts                 student profile + personal rules + AI brief (loadPersona, personalise)
+    game/state.ts              loadGame(): minutes, mastery, next-up (with score parts), missions, bosses, streak
+    game/levels.ts companions.ts claim.ts
+    tonight.ts tonight-order.ts schedule.ts exam-plan.ts grade-math.ts stats.ts nudges.ts
+    teach-check.ts note-match.ts balance.ts curriculum.ts study.ts uploads.ts scan-report.ts guardian-view.ts
+    *.check.ts                 rule self-checks (npm run test:rules)
+  components/
+    gp/                        our components (shell, pal, ui, why-this, next-up, shaped, saved-by-pal, landing-*, …)
+    rb/ cult/ magic/           adapted third-party motion components (each file names its source)
+supabase/
+  migrations/                  22 migrations, applied in order
+  seed/demo.sql                the sample student
+  functions/sweep-photos       daily photo clean-up (pg_cron, 03:00 UTC)
+public/pal/                    mascot SVGs and PNGs
+docs/BACKEND.md                every API route
+docs/readme/                   animated SVGs used by README.md
+```
+
+---
+
+## 5. Screens
+
+| Route | What it does |
+|---|---|
+| `/` | Landing. Hero demo: **Scan page** sweeps the diary and fills tonight's plan; hovering a plan row highlights its diary line (not once ticked). "From panic scribble to done": pinned horizontal scroll with a drawing progress line (GSAP). Bento of live demos, parents section, footer with animated link underlines |
+| `/login` `/signup` `/forgot` `/reset-password` | Auth. Signup picks a role (student / parent / teacher). "Try the demo" signs into the sample student |
+| `/setup` | Scan the timetable and (optionally) syllabus; each scan shows what was read and what to check |
+| `/dashboard` (Today) | Exam-mode banner, **Shaped for you** rules, **What to study next** (pick + action + runners-up + Why this?), Today's goal (step x of 4), tonight list, pack my bag, week review |
+| `/tonight` | One task at a time with timer, recall and breaks; **Why this?** on each item; "Too much tonight?" moves work to a free evening (rules) |
+| `/diary` | Photo and/or typed diary → review list (untick, change dates, **Why this?** per item) → add to plan |
+| `/work` | All homework: Overdue / Today / Tomorrow / This week; tick done / not done; edit; delete with undo |
+| `/schedule` | Week grid of classes, homework and tests; add tests by hand |
+| `/subjects` | A card per subject (time vs target, mastery, homework, topics, quiz average) → opens its Study space |
+| `/study` · `/study/[id]` | **Study space** per subject: Overview (score history, where marks go, next up, **Saved by Pal**), Papers (upload/link, log attempts with marks and lost topics), Notes (nested, tied to topics/papers), Topics, Revise (spaced recall: day 1/3/7) |
+| `/learn` | Practice test (Normal 60 s / Hard 25 s; starts on Hard in exam mode or when strong), flashcards, notes (summarise, make cards), Teach Pal, exam technique |
+| `/papers` | Timed past-paper sittings, mistake log by topic, grade from the board's thresholds |
+| `/exam/[id]` | Exam plan: topics ranked by rules, day-by-day plan by AI (saved) |
+| `/focus` | Server-timed focus sessions; Pal's study plan for this session (today's plan is reused from the account) |
+| `/goals` `/progress` | Goals with rings; charts of minutes and quiz trend, marks with predicted grade and "what if", past-paper scores |
+| `/play` `/friends` | Rewards (level, missions, bosses, shop, badges); friends leaderboard by nickname |
+| `/settings` | Nickname, level/curriculum, Pal's name and vibe, large text, high contrast, reduce motion, link codes, export, delete account |
+| `/family` · `/family/[id]` | Parent/teacher: linked students' totals and charts only |
+| `/about` | Where the AI is, how it decides, its limits, credits |
+
+Every page has a loading skeleton, an empty state that says what to do next, and an error banner with the server's message.
+
+---
+
+## 6. How the parts connect
+
+```
+Diary ──► tasks/exams ──► Tonight ──► Focus (minutes) ──► Progress ──► Family view
+                │                                           ▲
+                ▼                                           │
+          Practice test ──► wrong answers ──► Study space Topics ──► exam plan
+                                                    │
+         loadGame().nextUp ◄── mastery, tests, overdue, time ──► "What to study next"
+         loadPersona()  ──► rules (exam mode, hard default, …) ──► Today, Study, every AI prompt
+         withAI()       ──► Saved by Pal ──► Study space Overview, Focus plan
+```
+
+- **Subjects** are the spine: tasks, exams, topics, notes, papers, quizzes, focus sessions and saved AI answers all carry a `subject_id`.
+- **Quiz mistakes** write weak topics into the subject's Study space; those drive the exam plan and next-up.
+- **Focus minutes** feed Progress, missions, the leaderboard and the parent view.
+
+---
+
+## 7. AI
+
+All AI goes through `withAI()` in `src/lib/ai/guard.ts`:
+
+1. **Rules first.** Routes try plain logic before calling it (`parseDiary`, greetings in Ask Pal, Teach Pal marking against the student's own notes, tonight's plan, next-up, flashcards from `term: meaning`).
+2. **Per-account cache.** Same feature + same input → the saved answer from `ai_cache` (keyed per user), no call.
+3. **Allowance.** `consume_ai_call` enforces `AI_DAILY_LIMIT` per student per day (their own midnight) and `AI_MIN_GAP_SECONDS`.
+4. **Personalised.** `personalise(messages, persona.brief)` adds a short, name-free student profile to the system prompt.
+5. **Provider chain.** `AI_TEXT_MODELS` / `AI_VISION_MODELS`, at most 3 tries per request.
+6. **Saved on the account.** Ask Pal, Teach Pal, study plan and exam plan answers go to `ai_saved` (**Saved by Pal**) with their subject/exam; quizzes, flashcards, summaries and diary items go to their own tables.
+7. **Labelled.** Every live answer carries `AI_DISCLAIMER`; rule-made results say "no AI".
+
+| Route | AI used for |
+|---|---|
+| `diary` | messy lines and photos → items (clear lines parsed by rules) |
+| `scan` | timetable / syllabus photos |
+| `quiz` | writing questions on the chosen topics |
+| `notes/[id]/summarise`, `notes/[id]/flashcards` | summary and cards from the student's notes |
+| `explain` | Ask Pal |
+| `teach` | marking an explanation when notes can't |
+| `coach` | session study plan around rule-picked subjects |
+| `exams/[id]/plan` | day-by-day plan around rule-ranked topics |
+
+---
+
+## 8. Personal rules (`src/lib/persona.ts`)
+
+`loadPersona(db, profile)` builds facts (grade, level, curriculum, subjects, next test, overdue count, last-5 quiz average, uncovered topics) and turns on rules:
+
+| Key | When | Effect |
+|---|---|---|
+| `exam_mode` | test ≤ 7 days | Today: banner + next-up first; Learn: Hard default; AI: focus on the test |
+| `behind` | ≥ 2 overdue | next-up first; AI short and practical |
+| `strong` | ≥ 3 quizzes, avg ≥ 80% | Hard default; harder AI quizzes |
+| `struggling` | ≥ 3 quizzes, avg < 50% | stays Normal; AI small steps |
+| `young` | Grade ≤ 8 | AI simple words |
+| `senior` | O/A/AS Level, IGCSE, SSC, HSC, IB, or Grade ≥ 9 | AI uses exam language |
+
+`GET /api/me/persona` returns the rules for the UI (`ShapedForYou`, `ExamModeBanner`, `usePersona` in `components/gp/shaped.tsx`). The AI brief lists facts only and tells the model not to recite them.
+
+---
+
+## 9. Data model (main tables)
+
+| Area | Tables |
+|---|---|
+| People | `profiles` (role student/parent/teacher, grade, level, curriculum, display prefs, Pal settings), `guardian_links`, `link_codes`, `friendships` |
+| School | `subjects`, `timetable_slots`, `syllabus_topics` |
+| Work | `diary_entries`, `tasks` (with subtasks), `exams`, `uploads` |
+| Learning | `notes` (also Study-space notes), `flashcards`, `quizzes`, `quiz_attempts`, `study_papers` (Study space), `past_papers` |
+| Progress | `focus_sessions`, `study_logs`, `assessments` (marks; API `/api/grades`), `goals` + `goal_progress` view |
+| Game | `xp_events` ledger, `shop_items`, `inventory`, `purchases`, `achievements`, `streak_freezes_used` |
+| AI | `ai_cache` (per user), `ai_usage`, `ai_saved` (Saved by Pal) |
+| System | `rate_limits`, `app_secrets` (claim and sweep secrets) |
+
+Migrations are in `supabase/migrations/` and are all applied to grinder. Never edit an applied migration; add a new one.
+
+---
+
+## 10. Security rules
+
+- The browser never sees Supabase or an AI provider: no browser Supabase client, no `NEXT_PUBLIC_SUPABASE_*`, session cookie renamed `gp_session`, generic errors. The client bundle must not contain `supabase` or `openrouter`.
+- Every route: `route()` + zod `parseBody` + `requireUser` / `requireStudent` / `requireGuardian`; rate limits on auth and AI.
+- RLS on every table. Points, coins and rewards are written only by triggers or `security definer` functions; reward claims are signed (`CLAIM_SECRET`).
+- Adults read student data only through `my_students()` / `guardian_student_view()`, which check the link.
+- Rate limits read `x-real-ip` first; passwords capped at 72 chars; diary photos deleted after reading plus a daily sweep.
+
+---
+
+## 11. Design system ("Night Desk")
+
+Full spec in [DESIGN.md](DESIGN.md). In short:
+
+- Dark bento tiles on near-black purple. **Mint is the only action colour**; lavender, pink and orange only for solid stat tiles. Hot pink is the landing accent (scanner, progress line).
+- Geist for UI, Nunito 900 for the wordmark and big numbers; tabular numbers; ≥ 44 px touch targets.
+- Nav: short pill (Today, Tonight, Study, Focus + Menu), centred in the top bar on desktop, floating at the bottom on phones, plus a push-over drawer.
+- Motion is purposeful and switched off by `prefers-reduced-motion` and the in-app "Reduce motion" (`html.gp-reduce`).
+- **Rejected looks, don't bring back:** CRM-style light dashboard, game UI, light theme, merged top bar, bottom-only nav.
+- **Avoid:** eyebrow pills over headlines, arrows on every button, sparkles, glow blobs, gradient text, coloured left-border cards, three identical icon cards, made-up stats.
+
+---
+
+## 12. Testing status
+
+- `npm run check` passes (types, lint, 6 rule self-checks).
+- Clicked through on the demo account: landing (scan, hover, scroll section), Today (exam mode, Shaped for you, What to study next), Tonight (Why this?), Learn (Hard default), Study space (Saved by Pal), one live Ask Pal call saved to the account.
+- Not yet clicked through end to end in the UI: parent/teacher flow, Study space paper upload + attempt logging (tested through the API).

@@ -5,13 +5,11 @@ import autoAnimate from "@formkit/auto-animate";
 /**
  * One motion layer for the whole site (app and landing). It adds behaviour to existing markup, without changing the design:
  *  - Connected light: the soft mint light follows the mouse across every nearby tile, so the grid feels like one surface.
- *  - Magnetic primary buttons: they lean a few pixels toward the mouse.
  *  - Tick feedback: ticking any checkbox gives a small burst (and a tiny vibration on phones).
  *  - Animated lists: rows slide in, out and into their new order (deletes and undos animate back to the same spot).
  * Everything is interruptible (transitions, not fixed timelines) and switches off with reduced motion.
  */
 const TILE = ".t, .gp-tile, .gp-hero, .lp2-tile, .gp-list";
-const MAGNET = ".btn.pri, .gp-primary, .lp2-cta";
 const LISTS = ".gp-list, .alist, [data-animate], .goal-path, .gp-drawer-grp";
 
 export function MotionKit() {
@@ -20,12 +18,11 @@ export function MotionKit() {
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     const cleanups: (() => void)[] = [];
 
-    // ── Connected light + magnetic buttons (mouse only) ──
+    // ── Connected light (mouse only) ──
     if (fine) {
       let raf = 0;
       let px = 0, py = 0;
       let lit: Element[] = [];
-      let magnet: HTMLElement | null = null;
       // The tile list is refreshed at most every 0.8s, not looked up on every mouse move.
       let tiles: NodeListOf<HTMLElement> | null = null;
       let tilesAt = 0;
@@ -51,16 +48,6 @@ export function MotionKit() {
         for (const el of lit) if (!next.includes(el)) el.removeAttribute("data-glow");
         lit = next;
 
-        // Magnetic: pull the nearest primary button a little toward the cursor.
-        const target = document.elementFromPoint(px, py)?.closest<HTMLElement>(MAGNET) ?? null;
-        if (magnet && magnet !== target) magnet.style.translate = "";
-        magnet = target;
-        if (target && !reduce()) {
-          const r = target.getBoundingClientRect();
-          const mx = ((px - (r.left + r.width / 2)) / r.width) * 8;
-          const my = ((py - (r.top + r.height / 2)) / r.height) * 6;
-          target.style.translate = `${mx.toFixed(1)}px ${my.toFixed(1)}px`;
-        }
       };
       const move = (e: PointerEvent) => {
         px = e.clientX;
@@ -70,7 +57,6 @@ export function MotionKit() {
       const leave = () => {
         for (const el of lit) el.removeAttribute("data-glow");
         lit = [];
-        if (magnet) magnet.style.translate = "";
       };
       window.addEventListener("pointermove", move, { passive: true });
       document.documentElement.addEventListener("pointerleave", leave);

@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { usePersona } from "@/components/gp/shaped";
 import { Pal } from "@/components/gp/pal";
 import { useEffect, useRef, useState } from "react";
 import { api, useApi } from "@/lib/client";
@@ -14,7 +16,7 @@ import StatusMark from "@/components/rb/StatusMark";
 
 type Subjects = { subjects: { id: string; name: string; color: string; topics: { title: string }[] }[] };
 type Quiz = { quizId: string; mode: string; secondsPerQuestion: number; questions: { question: string; options: string[]; topic?: string }[]; disclaimer: string };
-type Result = { score: number; total: number; percent: number; weakTopics: string[]; review: { question: string; options: string[]; answer_index: number; explanation: string; chosen: number | null; correct: boolean }[] };
+type Result = { score: number; total: number; percent: number; weakTopics: string[]; addedTopics?: string[]; review: { question: string; options: string[]; answer_index: number; explanation: string; chosen: number | null; correct: boolean }[] };
 type Cards = { cards: { id: string; front: string; back: string }[] };
 
 export default function Learn() {
@@ -37,20 +39,20 @@ export default function Learn() {
           <h1 className="ta"><span>Study</span></h1>
           <span className="dm">{due.data ? `${due.data.cards.length} card${due.data.cards.length === 1 ? "" : "s"} due` : "Practice tests, flashcards and Teach Pal"}</span>
         </div>
-        <Segmented label="Study mode" value={tab} onChange={setTab} options={[{ value: "test", label: <><span className="ph-hide">Practice test</span><span className="ph-only">Test</span></> }, { value: "cards", label: <><span className="ph-hide">Flashcards</span><span className="ph-only">Cards</span></> }, { value: "notes", label: "Notes" }, { value: "teach", label: "Teach Pal" }, { value: "technique", label: <><span className="ph-hide">Exam technique</span><span className="ph-only">Technique</span></> }]} />
+        <span className="lr-tabs"><Segmented label="Study mode" value={tab} onChange={setTab} options={[{ value: "test", label: <><span className="ph-hide">Practice test</span><span className="ph-only">Test</span></> }, { value: "cards", label: <><span className="ph-hide">Flashcards</span><span className="ph-only">Cards</span></> }, { value: "notes", label: "Notes" }, { value: "teach", label: "Teach Pal" }, { value: "technique", label: <><span className="ph-hide">Exam technique</span><span className="ph-only">Technique</span></> }]} /></span>
       </div>
       <div className="g a">
-        <section className={tab === "technique" ? "c12" : "c9 t hero"} style={tab === "technique" ? undefined : { padding: 22 }}>
+        <section className={tab === "technique" ? "c9" : "c9 t hero"} style={tab === "technique" ? undefined : { padding: 24 }}>
           <Swap k={tab}>{tab === "test" ? <Test /> : tab === "cards" ? <Flashcards /> : tab === "notes" ? <Notes /> : tab === "technique" ? <Technique /> : <TeachPal />}</Swap>
         </section>
-        {tab !== "technique" && <aside className="c3 st" style={{ gap: 12 }}>
+        <aside className="c3 st lr-side" style={{ gap: 12 }}>
           {([["cards", "Flashcards", "Come back right before you'd forget them."], ["test", "Practice test", "Timed questions on your weak topics."], ["notes", "Notes", "Summarise a note or turn it into cards."], ["teach", "Teach Pal", "Explain a topic; see what you missed."], ["technique", "Exam technique", "Decode a question; learn the command words."]] as const).map(([k, t, d]) => (
             <button key={k} type="button" className="t spot st-mode" aria-pressed={tab === k} onClick={() => setTab(k)}>
               <b>{t}</b>
               <span className="sm dm">{d}</span>
             </button>
           ))}
-        </aside>}
+        </aside>
       </div>
     </div>
   );
@@ -59,6 +61,11 @@ export default function Learn() {
 function Test() {
   const subs = useApi<Subjects>("/api/subjects");
   const [cfg, setCfg] = useState({ subjectId: "", mode: "normal" as "normal" | "hard", count: 10 });
+  // Rule: exam mode or strong recent quizzes start on Hard; struggling keeps Normal. The student can still switch.
+  const persona = usePersona();
+  const hardWhy = persona.data && !persona.data.on.struggling ? persona.data.rules.find((r) => r.key === "exam_mode" || r.key === "strong") : undefined;
+  const picked = useRef(false);
+  useEffect(() => { if (hardWhy && !picked.current) { picked.current = true; setCfg((c) => ({ ...c, mode: "hard" })); } }, [hardWhy]);
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [answers, setAnswers] = useState<(number | null)[]>([]);
   const [q, setQ] = useState(0);
@@ -120,6 +127,7 @@ function Test() {
           <span className="gp-big" style={{ fontSize: 72, color: result.percent >= 70 ? "var(--mint)" : "var(--orange)" }}>{result.percent}%</span>
           <b>{result.score} of {result.total} correct</b>
           {result.weakTopics.length > 0 && <span className="gp-sub">Revise: {result.weakTopics.join(", ")}</span>}
+          {!!result.addedTopics?.length && <span className="gp-sub">Added to your <Link href="/study" style={{ color: "var(--mint)" }}>Study space</Link> topics: {result.addedTopics.join(", ")}</span>}
         </div>
         <button type="button" className="gp-btn gp-primary" style={{ minHeight: 54 }} onClick={() => (setResult(null), setQuiz(null))}>New test</button>
         <div className="gp-sec"><h2>Review</h2></div>
@@ -175,7 +183,11 @@ function Test() {
   }
 
   return (
-    <div className="gp-stack" style={{ gap: 18, maxWidth: 560, width: "100%", margin: "0 auto" }}>
+    <div className="gp-stack" style={{ gap: 18, width: "100%" }}>
+      <div className="st" style={{ gap: 4 }}>
+        <h2 style={{ margin: 0 }}>Practice test</h2>
+        <span className="sm dm">Timed questions on your weakest topics. Pal writes them fresh each time.</span>
+      </div>
       <ErrorNote>{err || subs.error}</ErrorNote>
       <div className="gp-label">
         Subject
@@ -190,6 +202,7 @@ function Test() {
         <div className="gp-label">
           Mode
           <Segmented label="Mode" value={cfg.mode} onChange={(mode) => setCfg({ ...cfg, mode })} options={[{ value: "normal", label: "Normal · 60s" }, { value: "hard", label: "Hard · 25s" }]} />
+          {hardWhy && cfg.mode === "hard" && <span className="sm dm">Started on Hard: {hardWhy.title.toLowerCase()} is on. {hardWhy.why}</span>}
         </div>
         <div className="gp-label">
           Questions
@@ -201,7 +214,7 @@ function Test() {
           <LatticeLoader label="Writing your questions…" pattern="orbit" />
         </div>
       ) : (
-        <button type="button" className="gp-btn gp-primary" style={{ minHeight: 54 }} onClick={start}>
+        <button type="button" className="gp-btn gp-primary" style={{ minHeight: 54, maxWidth: 360 }} onClick={start}>
           Start test
         </button>
       )}

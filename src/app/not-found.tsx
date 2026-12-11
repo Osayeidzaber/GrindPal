@@ -1,5 +1,3 @@
-import "./(app)/app.css";
-import "./(app)/kit.css";
 import { Oops } from "@/components/gp/oops";
 
 export default function NotFound() {

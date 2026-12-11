@@ -44,7 +44,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   // Request bodies: photos are up to 5 MB.
-  experimental: { proxyClientMaxBodySize: "6mb" },
+  experimental: { proxyClientMaxBodySize: "16mb" },
   turbopack: {
     rules: {
       "*.css": {

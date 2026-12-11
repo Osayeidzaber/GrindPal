@@ -19,7 +19,7 @@ export function AccountChip() {
     router.replace("/login");
   };
   return (
-    <Popover align="right" label={
+    <Popover align="right" sheet="Account" label={
       <span className="ac">
         <Avatar value={profile.avatar} name={profile.nickname} size={36} />
         <span className="ac-txt"><b>{profile.nickname}</b><small>{demo ? "Demo account" : "Account"}</small></span>

@@ -6,10 +6,11 @@ import { api } from "@/lib/client";
 import { ErrorNote } from "@/components/gp/ui";
 import LatticeLoader from "@/components/rb/LatticeLoader";
 import SpringCheck from "@/components/rb/SpringCheck";
+import { WhyThis } from "@/components/gp/why-this";
 
 type DraftTask = { title: string; subject_id: string | null; subject: string | null; type: string; due_date: string | null; planned_for: string | null; est_minutes: number; status: string; source: string; reason: string };
 type DraftExam = { title: string; subject_id: string | null; subject: string | null; exam_date: string; reason: string };
-type Result = { diaryEntryId: string; tasks: DraftTask[]; exams: DraftExam[]; report: { summary: string; notUnderstood: string[] }; disclaimer: string };
+type Result = { diaryEntryId: string; tasks: DraftTask[]; exams: DraftExam[]; report: { summary: string; notUnderstood: string[] }; disclaimer: string; ai?: boolean };
 
 export default function Diary() {
   const [text, setText] = useState("");
@@ -166,6 +167,16 @@ export default function Diary() {
                         }
                       />
                       <input type="date" className="in" aria-label={r.exam ? "Exam date" : "Due date"} style={{ minHeight: 36, width: "auto", marginLeft: "auto" }} value={r.date} onChange={(e) => edit(i, e.target.value)} />
+                      <WhyThis
+                        method={res.ai ? "ai" : "rules"}
+                        steps={[
+                          res.ai ? `AI read this line from your ${photo ? "photo" : "text"} and wrote the title.` : "Your typed line matched the pattern \"Subject: work by day\", so our rules read it.",
+                          r.subject ? `Matched to ${r.subject} from your subject list.` : "No subject matched, so it has none. Pick one later if needed.",
+                          r.exam ? "Marked as a test because the line mentions a test or exam." : "",
+                          r.reason,
+                        ]}
+                        limits={res.ai ? "AI can misread handwriting or guess a subject. That's why nothing saves until you tick it." : "Rules only understand clear lines. Anything unclear goes to the AI or the list above."}
+                      />
                     </div>
                   ))}
                 </div>

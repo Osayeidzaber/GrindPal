@@ -1,5 +1,3 @@
-import "../(app)/app.css";
-import "../(app)/kit.css";
 import "../landing.css";
 import "../landing2.css";
 import Link from "next/link";

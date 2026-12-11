@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Pal } from "./pal";
+import { Sheet, usePhone } from "./sheet";
 
 /**
  * "Feeling overwhelmed?" (guide pain point: stressed, overwhelmed, no clear plan).
@@ -18,21 +19,32 @@ export function Calm({ first, minutes }: { first?: { title: string; minutes: num
     const t = setInterval(() => setBreath((b) => b + 1), 8000); // 4s in, 4s out
     return () => clearInterval(t);
   }, [open, step]);
+  const phone = usePhone();
+  const card = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  // Desktop overlay: Escape closes, Tab stays inside the card, focus returns to the link afterwards. (The phone sheet does this itself.)
   useEffect(() => {
-    if (!open) return;
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
-  }, [open]);
+    if (!open || phone) return;
+    const back = opener.current;
+    card.current?.querySelector<HTMLElement>("button, a")?.focus();
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return setOpen(false);
+      if (e.key !== "Tab" || !card.current) return;
+      const f = [...card.current.querySelectorAll<HTMLElement>("button, a[href]")];
+      if (!f.length) return;
+      const [first, last] = [f[0], f[f.length - 1]];
+      const to = e.shiftKey ? (document.activeElement === first ? last : null) : document.activeElement === last ? first : null;
+      if (to) {
+        e.preventDefault();
+        to.focus();
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => (window.removeEventListener("keydown", key), back?.focus());
+  }, [open, phone]);
 
-  const start = () => (setStep(0), setBreath(0), setOpen(true));
-  return (
+  const content = (
     <>
-      <button type="button" className="calm-link" onClick={start}>Feeling overwhelmed?</button>
-      {open &&
-        createPortal(
-          <div className="gp calm" role="dialog" aria-modal="true" aria-label="Take a breath">
-            <div className="calm-card">
               <div className="fx sp"><span className="tag">{step + 1} of 3</span><button type="button" className="copy" onClick={() => setOpen(false)}>Close</button></div>
               {step === 0 && (
                 <>
@@ -70,10 +82,23 @@ export function Calm({ first, minutes }: { first?: { title: string; minutes: num
                 </>
               )}
               <p className="sm dm calm-note">These are general study tips, not medical advice. If you often feel stressed or low, talk to a parent, a teacher or your school counsellor.</p>
-            </div>
+    </>
+  );
+  const start = () => (setStep(0), setBreath(0), setOpen(true));
+  return (
+    <>
+      <button ref={opener} type="button" className="calm-link" onClick={start}>Feeling overwhelmed?</button>
+      {phone ? (
+        <Sheet open={open} onOpenChange={setOpen} title="Take a breath"><div className="calm-card">{content}</div></Sheet>
+      ) : (
+        open &&
+        createPortal(
+          <div className="gp calm" role="dialog" aria-modal="true" aria-label="Take a breath" onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
+            <div ref={card} className="calm-card">{content}</div>
           </div>,
           document.body,
-        )}
+        )
+      )}
     </>
   );
 }

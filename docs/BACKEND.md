@@ -1,7 +1,7 @@
 # GrindPal backend
 
 One Next.js app on Vercel: pages in `src/app/...`, API in `src/app/api/...`.
-Database/auth/storage: Supabase. AI: Gemini first, Groq fallback, OpenRouter free pool last (any OpenAI-compatible provider: one line in `src/lib/env.ts`). **Student-only app.**
+Database/auth/storage: Supabase. AI: Gemini first, Groq fallback, OpenRouter free pool last (any OpenAI-compatible provider: one line in `src/lib/env.ts`). **Students own the data; parents and teachers sign up too but see a linked student's totals only, through `/api/family`.**
 
 ## Setup
 

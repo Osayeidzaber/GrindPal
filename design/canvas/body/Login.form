@@ -1,9 +1,0 @@
-<h1 class="ta"><span>Welcome</span> <span>back</span></h1><p class="dm">Log in to see tonight's plan.</p>
-<button class="btn" style="min-height:48px">Continue with Google</button>
-<button class="btn" style="min-height:48px">Continue with Discord</button>
-<div class="fx sm dm"><span style="flex:1;height:1px;background:var(--ln)"></span>or with email<span style="flex:1;height:1px;background:var(--ln)"></span></div>
-<label class="lb" for="le">Email<input id="le" class="in" type="email" value="demo@grindpal.test"></label>
-<label class="lb" for="lp"><span class="fx sp">Password<a href="Forgot.dc.html" class="sm">Forgot it?</a></span><input id="lp" class="in" type="password" value="••••••••••"></label>
-<a class="btn pri" style="min-height:50px" href="Dashboard.dc.html">Log in</a>
-<a class="btn" href="Dashboard.dc.html">Try the demo, no sign-up</a>
-<span class="sm dm" style="text-align:center">New here? <a href="Signup.dc.html">Make an account</a></span>

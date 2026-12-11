@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { WhyThis } from "@/components/gp/why-this";
 import Link from "next/link";
 import { startTransition, useEffect, useRef, useState, ViewTransition } from "react";
 import { api, fmtMin, useApi } from "@/lib/client";
@@ -63,41 +64,36 @@ export default function TonightMode() {
           <h1 className="ta"><span>Tonight</span></h1>
           <span className="dm">{items.length ? `${items.length} thing${items.length > 1 ? "s" : ""} · about ${fmtMin(total)}` : "Nothing planned yet"}</span>
         </div>
-        <div className="fx" style={{ gap: 6, flex: 1, maxWidth: 520 }} aria-hidden>
+        <Link href="/dashboard" className="btn" style={{ minHeight: 44 }}>Stop here</Link>
+      </div>
+      {items.length > 0 && (
+        <div className="tn-prog" aria-label={`Task ${Math.min(i + 1, items.length)} of ${items.length}`}>
           {items.map((_, k) => (
             <div key={k} className="bar" style={{ height: 6 }}><i style={{ width: k < i || step === "done" ? "100%" : k === i && step !== "start" ? "45%" : "0%", background: "var(--mint)", transition: "width .5s var(--ease)" }} /></div>
           ))}
-          {items.length > 0 && <span className="sm dm">{Math.min(i + 1, items.length)} of {items.length}</span>}
+          <span className="sm dm">{Math.min(i + 1, items.length)} of {items.length}</span>
         </div>
-        <Link href="/dashboard" className="btn" style={{ minHeight: 40 }}>Stop here</Link>
-      </div>
+      )}
       <ErrorNote>{err}</ErrorNote>
 
       <div className="g a">
       <div className="c8 tn-main">
       <ViewTransition key={step + i} enter="gp-deck" exit="gp-deck" default="none">
-        <section className="t hero gp-stack" style={{ padding: 28, gap: 20, minHeight: 460 }}>
+        <section className="t hero gp-stack" style={{ padding: 28, gap: 20, minHeight: 420, justifyContent: step === "start" ? "center" : undefined }}>
           {step === "start" &&
             (items.length === 0 ? (
               <Empty />
             ) : (
               <>
                 <Image src="/pal/grind.svg" alt="" width={84} height={84} />
-                <h1 className="gp-big" style={{ fontSize: "clamp(28px, 8vw, 40px)", lineHeight: 1.1 }}>
-                  {items.length} thing{items.length > 1 ? "s" : ""}, about {fmtMin(items.reduce((s, x) => s + x.minutes, 0))}.
-                </h1>
-                <p className="gp-dim" style={{ fontSize: 17 }}>
+                <div className="gp-stack" style={{ gap: 8 }}>
+                  <span className="lb">First up{items[i]?.subject ? ` · ${items[i].subject!.name}` : ""}</span>
+                  <h2 className="gp-big" style={{ fontSize: "clamp(28px, 6vw, 40px)", lineHeight: 1.1, margin: 0 }}>{items[i]?.title}</h2>
+                </div>
+                <p className="gp-dim" style={{ fontSize: 17, maxWidth: "46ch" }}>
                   One at a time. Start with just 10 minutes; you can stop after that if you want.
                 </p>
-                <ol className="gp-stack" style={{ margin: 0, padding: 0, listStyle: "none", gap: 8 }}>
-                  {items.map((x, idx) => (
-                    <li key={(x.taskId ?? x.examId) + x.title} className="gp-row" style={{ minHeight: 48 }}>
-                      <StatusMark status={idx < i ? "done" : idx === i ? "running" : "pending"} progress={idx === i ? 0.25 : undefined} size={20} color="var(--mint)" />
-                      <span style={{ flex: 1 }}>{x.title}</span>
-                      <span className="gp-dim" style={{ fontSize: 13 }}>{x.minutes} min</span>
-                    </li>
-                  ))}
-                </ol>
+                {items[i] && <TonightWhy item={items[i]} />}
                 {moved.length > 0 && (
                   <p role="status" className="gp-dim" style={{ fontSize: 14 }}>
                     {moved.join(" · ")}
@@ -107,9 +103,6 @@ export default function TonightMode() {
                   <StarBorder theme="light" trailColor="#ffffff" style={{ minHeight: 54, padding: "0 28px", fontSize: 16 }} onClick={() => setStep("run")}>
                     Start
                   </StarBorder>
-                  <button type="button" className="gp-btn" onClick={lighten}>
-                    Too much tonight?
-                  </button>
                 </div>
               </>
             ))}
@@ -275,6 +268,7 @@ function Run({ item, onDone, onError }: { item: Item; onDone: (minutes: number) 
           {item.subject && <span className="gp-tag" style={{ alignSelf: "flex-start" }}>{item.subject.name}</span>}
           <h1 style={{ fontSize: 34, lineHeight: 1.15 }}>{item.title}</h1>
           <p className="gp-dim">{item.reason}</p>
+          <TonightWhy item={item} />
         </div>
         <Image src="/pal/focus.svg" alt="" width={72} height={72} />
       </div>
@@ -465,5 +459,18 @@ function Break({ next, onGo }: { next?: Item; onGo: () => void }) {
         {left === 0 ? "Start next" : "Skip break"}
       </button>
     </>
+  );
+}
+
+/** "Why this?" for a plan item: the plan is built by rules (due dates + estimates), never AI. */
+function TonightWhy({ item }: { item: Item }) {
+  return (
+    <WhyThis
+      method="rules"
+      steps={item.kind === "revision"
+        ? [item.reason, "Every upcoming exam gets a short revision slot after tonight's homework.", `${item.minutes} minutes, so it fits without crowding the rest.`]
+        : [item.reason, "Tonight's list is sorted by due date: overdue first, then today, tomorrow and later.", `${item.minutes} minutes, from the estimate made when it was added (30 if there wasn't one).`]}
+      limits="The plan only knows the dates and times you've given it. Move or skip anything that doesn't fit your night."
+    />
   );
 }

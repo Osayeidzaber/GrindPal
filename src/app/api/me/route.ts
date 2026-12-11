@@ -12,6 +12,8 @@ export const GET = route(async () => {
   // Same for curriculum (migration 20261221000000).
   const { data: cu } = await db.from("profiles").select("curriculum").eq("id", user.id).maybeSingle();
   profile.curriculum = (cu as { curriculum?: string | null } | null)?.curriculum ?? null;
+  const { data: lv } = await db.from("profiles").select("level").eq("id", user.id).maybeSingle();
+  profile.level = (lv as { level?: string | null } | null)?.level ?? null;
   const { data: used } = await db.rpc("ai_calls_today");
   return Response.json({
     email: user.email,
@@ -44,6 +46,7 @@ const Body = z
     vibe: z.enum(["formal", "fun", "brainrot"]),
     avatar: z.string().regex(/^[a-z]{3,12}:[a-z]{3,8}$/).nullable(),
     curriculum: z.enum(["cambridge", "edexcel", "ib", "national_bd", "other"]).nullable(),
+    level: z.enum(["igcse", "o_level", "as_level", "a_level", "ssc", "hsc", "ib", "other"]).nullable(),
   })
   .partial()
   .strict();
@@ -56,6 +59,7 @@ export const PATCH = route(async (request: Request) => {
   const profile = await getProfile(db, user.id);
   if ("avatar" in body) profile.avatar = body.avatar ?? null;
   if ("curriculum" in body) profile.curriculum = body.curriculum ?? null;
+  if ("level" in body) profile.level = body.level ?? null;
   return Response.json({ profile });
 });
 

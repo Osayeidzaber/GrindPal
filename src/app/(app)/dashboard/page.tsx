@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { ExamModeBanner, ShapedForYou, usePersona } from "@/components/gp/shaped";
+import { NextUpCard, type NextUp } from "@/components/gp/next-up";
 import StatusMark from "@/components/rb/StatusMark";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -24,7 +26,7 @@ type Game = {
   player: { nickname: string; streak: number; level: number; rank: string; progress: number; coins: number };
   missions: { complete: boolean; claimed: boolean }[];
   study: { subject: { id: string; name: string; color: string }; minutesWeek: number; weeklyTarget: number }[];
-  nextUp: { subject: { name: string }; reasons: string[]; suggestedMinutes: number }[];
+  nextUp: NextUp[];
   weekly: { minutesThisWeek: number; minutesLastWeek: number };
   todayCounts?: { cardsReviewed: number; minutes: number; tasksDone: number };
 };
@@ -38,6 +40,10 @@ export default function Home() {
   const game = useApi<Game>("/api/game", "POST");
   const exams = useApi<Exams>("/api/exams");
   const subjects = useApi<Subjects>("/api/subjects");
+  const persona = usePersona();
+  const on = persona.data?.on ?? {};
+  // Rule: in exam mode or when behind, "what to study next" jumps to the top of Today.
+  const nextFirst = !!(on.exam_mode || on.behind);
   const open = useApi<{ tasks: { due_date: string | null }[] }>("/api/tasks?status=open");
   const [done, setDone] = useState<Set<string>>(new Set());
   const [err, setErr] = useState<string | null>(null);
@@ -122,6 +128,17 @@ export default function Home() {
   return (
     <div className="st" style={{ gap: 14 }}>
       <WrappedAuto />
+      <header className="db-head">
+        <div className="st" style={{ gap: 2, minWidth: 0 }}>
+          <span className="dm sm">{date ? dayLabel(date, { weekday: "long", day: "numeric", month: "long" }) : "\u00a0"}</span>
+          {/* Wait for real data: the built page would otherwise show the build-time greeting. */}
+          <h1 className="db-hello">{date && game.data ? `${hello}, ${game.data.player.nickname}` : "\u00a0"}</h1>
+        </div>
+        <AccountChip />
+      </header>
+      {on.exam_mode && persona.data?.facts.nextExam && <ExamModeBanner exam={persona.data.facts.nextExam} href={next ? `/exam/${next.id}` : undefined} />}
+      {persona.data && <ShapedForYou rules={persona.data.rules} />}
+      {nextFirst && game.data?.nextUp[0] && <NextUpCard list={game.data.nextUp} examId={next?.id} />}
       {tonight.loading || !date ? (
         <div className="t goal-strip" aria-hidden><Skeleton h={64} /></div>
       ) : (
@@ -145,18 +162,19 @@ export default function Home() {
       <div className="g a eq">
         <section className="c8 t db-hero" aria-label="Tonight">
           <div className="st" style={{ flex: 1, gap: 12, minWidth: 0 }}>
-            <div className="fx sp">
-              <span className="dm sm">{date ? dayLabel(date, { weekday: "long", day: "numeric", month: "long" }) : "\u00a0"}</span>
-              <AccountChip />
+            <div className="db-card-head">
+              <div className="st" style={{ gap: 2, minWidth: 0 }}>
+                <h2>Tonight</h2>
+                {!tonight.loading && items.length > 0 && (
+                  <span className="sm dm">{left.length ? <><b>{left.length} thing{left.length > 1 ? "s" : ""}</b> · about <b>{fmtMin(minutesLeft)}</b> · start with just 10 minutes</> : "All done tonight. Anything new from school today?"}</span>
+                )}
+              </div>
+              {left.length >= 2 && <Calm first={left[0] ? { title: left[0].title, minutes: left[0].minutes } : undefined} minutes={minutesLeft} />}
             </div>
-            {/* Wait for real data: the built page would otherwise show the build-time greeting. */}
-            <h1 className="db-hello">{date && game.data ? `${hello}, ${game.data.player.nickname}` : "\u00a0"}</h1>
-            {left.length >= 2 && <Calm first={left[0] ? { title: left[0].title, minutes: left[0].minutes } : undefined} minutes={minutesLeft} />}
             {tonight.loading ? (
               <Skeleton h={124} />
             ) : items.length ? (
               <>
-                <p className="db-sum">{left.length ? <><b>{left.length} thing{left.length > 1 ? "s" : ""}</b> tonight · about <b>{fmtMin(minutesLeft)}</b><br />Start with just 10 minutes on the first one.</> : "All done tonight. Anything new from school today?"}</p>
                 <ReorderList
                   className="st"
                   items={items}
@@ -192,16 +210,16 @@ export default function Home() {
           </div>
           <div className="st db-ring">
             {items.length > 0 && (
-              <>
+              <div className="db-ring-stack">
                 <svg className="gp-ring" width="130" height="130" viewBox="0 0 100 100" aria-hidden>
                   <circle cx="50" cy="50" r="45" fill="none" stroke="var(--raised)" strokeWidth="8" />
                   <circle cx="50" cy="50" r="45" fill="none" stroke="var(--mint)" strokeWidth="8" strokeLinecap="round" strokeDashoffset={ringOff} style={{ transition: "stroke-dashoffset .6s var(--ease)" }} />
                 </svg>
-                <div className="st" style={{ alignItems: "center", gap: 0, marginTop: -92, marginBottom: 40 }}>
+                <div className="db-ring-label">
                   <span className="big" style={{ fontSize: 28 }}>{doneCount}/{items.length}</span>
                   <span className="sm dm">done</span>
                 </div>
-              </>
+              </div>
             )}
             <Pal state={items.length ? pal : "sleepy"} size={items.length ? 84 : 110} />
           </div>
@@ -290,16 +308,7 @@ export default function Home() {
           </div>
         )}
         <div className={`st db-more ${classes.length > 0 && schoolDay && date ? "c4" : "c12"}`}>
-        {game.data?.nextUp[0] && (
-          <section className="t">
-            <div className="fx sp"><h2>Study {game.data.nextUp[0].subject.name} next</h2></div>
-            <p className="sm dm">{game.data.nextUp[0].reasons.join(" · ") || "It's had the least time lately."}</p>
-            <div className="fx" style={{ marginTop: "auto" }}>
-              <Link className="btn" href="/focus">{game.data.nextUp[0].suggestedMinutes} min focus</Link>
-              {next && <Link className="sm" href={`/exam/${next.id}`}>See exam plan</Link>}
-            </div>
-          </section>
-        )}
+        {!nextFirst && game.data?.nextUp[0] && <NextUpCard list={game.data.nextUp} examId={next?.id} />}
         {showRecap && (
           <section className="t" style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <span className="st" style={{ flex: 1, gap: 0, minWidth: 0 }}><b>Your week, wrapped</b><span className="sm dm">Focus, homework and how you stack up.</span></span>

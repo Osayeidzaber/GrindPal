@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 120" width="960" height="120" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#7fe3d3"/><stop offset="1" stop-color="#ff4fa3"/></linearGradient></defs>
+  <rect width="960" height="120" rx="20" fill="#16111f"/>
+  <line x1="80" y1="48" x2="880" y2="48" stroke="#ffffff" stroke-opacity=".1" stroke-width="4" stroke-linecap="round"/>
+  <line x1="80" y1="48" x2="80" y2="48" stroke="url(#g)" stroke-width="4" stroke-linecap="round"><animate attributeName="x2" values="80;880;880" keyTimes="0;.85;1" dur="5s" repeatCount="indefinite"/></line>
+  <g font-size="13" fill="#f4f2f7" text-anchor="middle">
+    <g><circle cx="80" cy="48" r="14" fill="#2a2234" stroke="#7fe3d3" stroke-width="2"/><text x="80" y="53" font-weight="700">1</text><text x="80" y="92">Snap diary</text></g>
+    <g><circle cx="240" cy="48" r="14" fill="#2a2234" stroke="#8fd9d9" stroke-width="2"/><text x="240" y="53" font-weight="700">2</text><text x="240" y="92">Tonight's plan</text></g>
+    <g><circle cx="400" cy="48" r="14" fill="#2a2234" stroke="#a5cde0" stroke-width="2"/><text x="400" y="53" font-weight="700">3</text><text x="400" y="92">Focus timer</text></g>
+    <g><circle cx="560" cy="48" r="14" fill="#2a2234" stroke="#c6b2e0" stroke-width="2"/><text x="560" y="53" font-weight="700">4</text><text x="560" y="92">Quiz &amp; flashcards</text></g>
+    <g><circle cx="720" cy="48" r="14" fill="#2a2234" stroke="#e598c6" stroke-width="2"/><text x="720" y="53" font-weight="700">5</text><text x="720" y="92">Progress &amp; grades</text></g>
+    <g><circle cx="880" cy="48" r="14" fill="#2a2234" stroke="#ff4fa3" stroke-width="2"/><text x="880" y="53" font-weight="700">6</text><text x="880" y="92">Parent sees effort</text></g>
+  </g>
+</svg>

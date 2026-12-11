@@ -10,7 +10,7 @@ const Body = z.object({
 /** Graded inside the database (submit_quiz), attempt saved, THEN answers + explanations are revealed. */
 export const POST = route(async (request: NextRequest, ctx: RouteContext<"/api/quiz/[id]/submit">) => {
   const id = idParam((await ctx.params).id);
-  const { db } = await requireStudent();
+  const { db, user } = await requireStudent();
   const body = await parseBody(request, Body);
 
   const { data, error } = await db.rpc("submit_quiz", { p_quiz: id, p_answers: body.answers, p_time_taken_s: body.timeTakenS ?? null });
@@ -28,8 +28,24 @@ export const POST = route(async (request: NextRequest, ctx: RouteContext<"/api/q
   const review = result.questions.map((q, i) => ({ ...q, chosen: body.answers[i] ?? null, correct: body.answers[i] === q.answer_index }));
   // Topics with mistakes → what to revise next
   const weakTopics = [...new Set(review.filter((r) => !r.correct && r.topic).map((r) => r.topic as string))];
+  // Mistakes feed the subject's Study space: each weak topic becomes a topic there (skipped if it already exists).
+  let addedTopics: string[] = [];
+  if (weakTopics.length) {
+    try {
+      const { data: quiz } = await db.from("quizzes").select("subject_id").eq("id", id).eq("user_id", user.id).maybeSingle();
+      if (quiz?.subject_id) {
+        const { data: have } = await db.from("syllabus_topics").select("title, position").eq("subject_id", quiz.subject_id).eq("user_id", user.id);
+        const seen = new Set((have ?? []).map((t) => t.title.toLowerCase()));
+        let pos = (have ?? []).reduce((m, t) => Math.max(m, t.position + 1), 0);
+        const rows = weakTopics.map((t) => t.trim().slice(0, 200)).filter((t) => t && !seen.has(t.toLowerCase()))
+          .map((title) => ({ user_id: user.id, subject_id: quiz.subject_id as string, title, position: pos++ }));
+        if (rows.length && !(await db.from("syllabus_topics").insert(rows)).error) addedTopics = rows.map((r) => r.title);
+      }
+    } catch (e) { console.error("[quiz] weak topics", e); }
+  }
 
   return Response.json({
+    addedTopics,
     attemptId: result.attempt_id,
     score: result.score,
     total: result.total,

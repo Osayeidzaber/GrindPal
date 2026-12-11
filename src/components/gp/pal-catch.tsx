@@ -116,7 +116,7 @@ export function PalCatch() {
         <div className="pc-start">
           <p>{mode === "paused" ? "Paused." : "Help Pal rebuild the page: catch 4, then 0, then 4."}</p>
           <button type="button" className="btn" onPointerDown={(e) => e.stopPropagation()} onClick={start}>{mode === "paused" ? "Keep playing" : "Play"}</button>
-          <small>Drag, tap or use ← →</small>
+          <small><span className="pc-hint-fine">Move the mouse or use ← →</span><span className="pc-hint-touch">Drag or tap to move Pal</span></small>
         </div>
       )}
       <span className="sr-only" aria-live="polite">{say}</span>

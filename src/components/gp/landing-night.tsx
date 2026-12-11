@@ -39,6 +39,8 @@ export function NightDemo() {
   const [done, setDone] = useState<Set<number>>(new Set());
   const [ok, setOk] = useState<Set<number>>(new Set()); // flagged lines the visitor confirmed
   const [run, setRun] = useState(0); // bump to replay the reading
+  const [scan, setScan] = useState(false); // nothing is read until the visitor taps Scan
+  const [hi, setHi] = useState<number | null>(null); // plan row hovered: light its diary line
   const n = NIGHTS[night];
   const all = n.tasks.length;
   const timers = useRef<number[]>([]);
@@ -46,17 +48,18 @@ export function NightDemo() {
   // Pal reads one line at a time; reduced motion shows the finished plan at once.
   useEffect(() => {
     const t = timers.current;
+    if (!scan) return;
     const steps = reduce ? [0] : n.tasks.map((_, k) => 900 + k * 520);
     steps.forEach((ms, k) => t.push(window.setTimeout(() => setRead((r) => Math.max(r, reduce ? all : k + 1)), ms)));
     return () => { t.forEach(clearTimeout); t.length = 0; };
-  }, [night, run, reduce, all, n.tasks]);
+  }, [night, run, reduce, all, n.tasks, scan]);
 
-  const pick = (k: number) => { if (k === night) return; setNight(k); setRead(0); setDone(new Set()); setOk(new Set()); };
-  const replay = () => { setRead(0); setDone(new Set()); setOk(new Set()); setRun((r) => r + 1); };
+  const pick = (k: number) => { if (k === night) return; setHi(null); setScan(false); setNight(k); setRead(0); setDone(new Set()); setOk(new Set()); };
+  const replay = () => { setHi(null); setScan(true); setRead(0); setDone(new Set()); setOk(new Set()); setRun((r) => r + 1); };
   const readLine = (k: number) => setRead((r) => Math.max(r, k + 1));
   const tick = (k: number) => {
     const next = new Set(done);
-    if (next.has(k)) next.delete(k); else next.add(k);
+    if (next.has(k)) next.delete(k); else { next.add(k); setHi(null); }
     setDone(next);
     haptic(next.size === all ? "success" : "tap");
   };
@@ -68,7 +71,7 @@ export function NightDemo() {
   const flags = n.tasks.filter((t, k) => t.check && k < read && !ok.has(k)).length;
   const reading = read < all;
   const finished = !reading && done.size === all;
-  const [pal, say]: [PalState, string] = reading ? ["thinking", read === 0 ? "Reading your diary…" : `Got ${read} of ${all}…`]
+  const [pal, say]: [PalState, string] = !scan && read === 0 ? ["talking", "Tap Scan and I'll read your diary."] : reading ? ["thinking", read === 0 ? "Reading your diary…" : `Got ${read} of ${all}…`]
     : finished ? ["celebrate", "Done for tonight. Go rest, you earned it."]
     : flags > 0 ? ["thinking", n.coach]
     : done.size > 0 ? ["focus", `${done.size} done. ${left} minutes to go.`]
@@ -89,14 +92,16 @@ export function NightDemo() {
         <div className="lp3-stage">
           <div className="lp3-diary" aria-label="The diary page">
             <span className="lp3-diary-date">{n.date}</span>
+            {scan && reading && !reduce && <i key={`beam-${run}-${night}`} className="lp3-beam" aria-hidden />}
             {n.tasks.map((t, k) => k < read ? (
-              <span key={k} className="lp3-line read"><s>{t.line}</s></span>
+              <span key={k} className="lp3-line read" data-hi={hi === k ? "" : undefined}><s>{t.line}</s></span>
             ) : (
-              <button key={k} type="button" className="lp3-line" onClick={() => readLine(k)} aria-label={`Read “${t.line}” into the plan`}>
+              <button key={k} type="button" className="lp3-line" data-hi={hi === k ? "" : undefined} onPointerEnter={() => setHi(k)} onPointerLeave={() => setHi(null)} onClick={() => { setScan(true); readLine(k); }} aria-label={`Read “${t.line}” into the plan`}>
                 <motion.span layoutId={`ln-${k}`} transition={{ duration: 0.6, ease: EASE }} className="lp3-ink">{t.line}</motion.span>
-                {k === read && !reduce && <motion.i className="lp3-scan" aria-hidden layoutId="scan" transition={{ duration: 0.35, ease: EASE }} />}
+                {scan && k === read && !reduce && <motion.i className="lp3-scan" aria-hidden layoutId="scan" transition={{ duration: 0.35, ease: EASE }} />}
               </button>
             ))}
+            {!scan && read === 0 && <button type="button" className="lp3-scanbtn" onClick={() => { haptic("tap"); setScan(true); }}><svg viewBox="0 0 24 24" aria-hidden><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M4 12h16" /></svg>Scan page</button>}
             {!reading && <button type="button" className="lp3-again" onClick={replay}>Read it again</button>}
           </div>
 
@@ -108,7 +113,7 @@ export function NightDemo() {
             <div className="lp3-bar" aria-hidden><i style={{ width: `${(doneMin / total) * 100}%` }} /></div>
             <ul className="lp3-rows">
               {n.tasks.map((t, k) => k < read && (
-                <motion.li key={k} layoutId={`ln-${k}`} transition={{ duration: 0.6, ease: EASE }} className={`lp3-pi${done.has(k) ? " done" : ""}`} onClick={() => tick(k)}>
+                <motion.li key={k} layoutId={`ln-${k}`} transition={{ duration: 0.6, ease: EASE }} className={`lp3-pi${done.has(k) ? " done" : ""}`} onClick={() => tick(k)} onPointerEnter={() => !done.has(k) && setHi(k)} onPointerLeave={() => setHi(null)} onFocus={() => !done.has(k) && setHi(k)} onBlur={() => setHi(null)}>
                   <button type="button" className="lp3-chk" aria-pressed={done.has(k)} aria-label={`${done.has(k) ? "Untick" : "Tick"} ${t.title}`} onClick={(e) => { e.stopPropagation(); tick(k); }}>
                     <svg viewBox="0 0 16 16" aria-hidden><path d="M3.5 8.5l3 3 6-7" /></svg>
                   </button>

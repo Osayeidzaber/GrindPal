@@ -97,12 +97,12 @@ export default function Subjects() {
           <Link href="/setup" className="btn">Scan timetable</Link>
         </section>
       ) : (
-        <div className="g a start">
+        <div className="sj-grid">
           {subjects.map((s) => {
             const full = topics.data?.subjects.find((x) => x.id === s.subject.id);
             const list = full?.topics ?? [];
             return (
-              <article key={s.subject.id} className="c4 t spot" style={{ borderTop: `3px solid ${s.subject.color}` }}>
+              <article key={s.subject.id} className="t spot" style={{ borderTop: `3px solid ${s.subject.color}` }}>
                 <div className="fx sp">
                   <h2 style={{ fontSize: 18 }}>{s.subject.name}</h2>
                   <span className="tag" style={{ color: s.mastery >= 60 ? "var(--mint)" : "var(--orange)" }}>{s.mastery}% mastery</span>
@@ -120,7 +120,7 @@ export default function Subjects() {
                   ))}
                   {!list.length && <span className="sm dm">No topics yet. Add them as your class reaches them.</span>}
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, marginTop: "auto" }}>
                   {[
                     [`${s.homeworkDone}/${s.homeworkDone + s.homeworkOpen}`, "homework"],
                     [s.quizAverage === null ? "–" : `${s.quizAverage}%`, "quiz avg"],
@@ -130,6 +130,7 @@ export default function Subjects() {
                   ))}
                 </div>
                 <AddTopics subjectId={s.subject.id} onAdded={topics.reload} onError={setErr} />
+                <Link href={`/study/${s.subject.id}`} className="btn pri" style={{ alignSelf: "flex-start" }}>Open study space</Link>
                 {full && <button type="button" className="gp-btn" style={{ alignSelf: "flex-start" }} onClick={() => setEditing(full.id)}>Edit or delete</button>}
                 {full && (
                   <Sheet open={editing === full.id} onOpenChange={(o) => setEditing(o ? full.id : null)} title={`Edit ${s.subject.name}`}>
@@ -184,7 +185,7 @@ function AddTopics({ subjectId, onAdded, onError }: { subjectId: string; onAdded
   };
   return (
     <form style={{ display: "flex", gap: 8 }} onSubmit={(e) => (e.preventDefault(), add())}>
-      <input className="gp-input" style={{ flex: 1, minHeight: 40 }} maxLength={600} value={text} onChange={(e) => setText(e.target.value)} placeholder="Add topics, e.g. Waves, Energy" aria-label="Add topics" />
+      <input className="gp-input" style={{ flex: 1, minHeight: 40 }} maxLength={600} value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a topic" aria-label="Add topics" />
       <button className="gp-btn" style={{ minHeight: 40 }} disabled={busy || !text.trim()}>{busy ? "Adding…" : "Add"}</button>
     </form>
   );

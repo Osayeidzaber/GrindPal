@@ -20,7 +20,7 @@ Say your grade level and tech stack first (the guide asks for this):
 | My Learning: notes, flashcards, a short quiz | 1 | **Study**: Practice test, Flashcards, Notes, Teach Pal |
 | AI Helper (required) | 1 | Diary reader, Quiz maker, Note summariser, Flashcard maker, Ask Pal (study buddy chat), exam revision plan. Full list: **/about** |
 | At least three working screens | 1 | Today, My work, Diary, Tonight, Focus, Study, Planner, Subjects, Goals, Progress, Rewards, Friends, Settings |
-| Clear instructions, understood in under a minute | 1 | **1-minute tour** on first visit (8 stops on the real screens) + the **Today's goal** strip, which always shows the one next step |
+| Clear instructions, understood in under a minute | 1 | **1-minute tour** on first visit (7 stops on the real screens) + the **Today's goal** strip, which always shows the one next step |
 | Saved data | 2 | Everything is saved to the database (Supabase), per user, with row-level security |
 | Personalisation | 2 | Students enter their own subjects, timetable, dates, targets, goals, Pal's name and vibe |
 | Clear, pleasant design | 2 | Dark "Night Desk" design, one action colour (mint), phone layout with a floating tab bar |
@@ -31,6 +31,7 @@ Say your grade level and tech stack first (the guide asks for this):
 | Accessibility (large text, high contrast) | 3 | **Settings → Display**: large text, high contrast, reduce motion |
 | Several AI features working together | 3 | Diary reader → tasks → tonight's plan → quiz on the same subject → weak topics feed the exam plan |
 | Senior students (O/A Level, IGCSE) | extra | **Past papers** (timed sitting, mistake log by topic, grade from the board's threshold table) and **Study → Exam technique** (question decoder + command-word trainer). Built from research: seniors rely on past papers but practise untimed, don't learn from mistakes, and lose marks on command words |
+| Study space for A Level, O Level, SSC and HSC | extra | **Study space** (Menu → Study space, or **Open study space** on any Subjects card): pick a curriculum, then a space per subject with papers (upload a PDF or save a link), nested notes, topics, logged attempts with marks and grade, and spaced review of notes. Paper marks show in **Progress** with a "Revise next" pick (**Why this?** explains it); quiz mistakes add their weak topic to the subject's Topics tab |
 | Hard mode | extra | **Study → Practice test → Hard**: harder questions, 25 s per question instead of 60 |
 | Focus mode, logged as progress, visible to parents | extra | **Focus**: server-timed sessions; counted in Progress; parents and teachers see focus time per day |
 
@@ -54,7 +55,7 @@ Say your grade level and tech stack first (the guide asks for this):
 
 ## 4. The 3-minute demo
 
-1. **Landing (15 s):** "Diary in, plan out." Press **Try the demo**.
+1. **Landing (15 s):** "Messy diary, Calm night." Press **Scan page** on the hero to show Pal reading the diary, then **Try the demo**.
 2. **Today (30 s):** point at **Today's goal**: step 2 of 4, one button. Show tonight's list, drag one task to reorder, tick one off (burst + undo).
 3. **Diary (40 s):** type `Physics: worksheet Q1–6 by Fri` and `Maths test Monday`. Read it: point out "read by rules, no AI". Then add a messy line to show the AI path and the "AI can make mistakes" note. Add to plan.
 4. **My work (15 s):** everything in one list; tick done, tick again for not done.

@@ -36,14 +36,14 @@ Success: a student opens it after school, and within a minute knows tonight's pl
 - AI is scarce by design: cached, daily per-user quota, at most 2–3 model calls per request. Anything rules can do (tonight's plan, game, leaderboard, next-up) is done without AI.
 - AI output is always shown for confirmation, including what it could not read.
 - Security: the browser never talks to the database provider; all data goes through the app's own API.
-- Stack and design system already exist; see `docs/PROJECT.md` and `AGENTS.md`.
+- Stack and design system already exist; see `PROJECT.md` and `AGENTS.md`.
 
 ## Brand Commitments
 
 - Name: **GrindPal**. Mascot: **Pal**, with moods (grind, focus, done, panic, sleepy, thinking) in `public/pal/`.
 - Tone: formal but fun. Pal's vibe is user-selectable: formal, fun, brainrot.
 - Game mechanics exist, but the product reads as a calm study app, not a game.
-- Rejected directions (CRM look, game look, light theme) must not return; details in `docs/PROJECT.md`.
+- Rejected directions (CRM look, game look, light theme) must not return; details in `PROJECT.md`.
 
 ## Evidence on Hand
 

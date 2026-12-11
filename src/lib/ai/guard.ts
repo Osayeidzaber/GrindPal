@@ -15,7 +15,7 @@ export async function withAI<T>(
   feature: string,
   input: unknown,
   run: () => Promise<T>,
-  opts: { cache?: boolean } = {},
+  opts: { cache?: boolean; save?: { feature: "coach" | "explain" | "teach" | "exam-plan"; title: string; subjectId?: string | null; examId?: string | null } } = {},
 ): Promise<{ result: T; cached: boolean }> {
   const useCache = opts.cache !== false;
   const key = sha256(`${feature}:v1:${typeof input === "string" ? input : JSON.stringify(input)}`);
@@ -42,6 +42,12 @@ export async function withAI<T>(
   if (useCache) {
     const { error: saveError } = await db.from("ai_cache").upsert({ user_id: userId, key, result: result as object });
     if (saveError) console.error("[ai-cache]", saveError);
+  }
+  // Keep fresh answers on the account ("Saved by Pal") so other screens can reuse them with no new AI call.
+  if (opts.save) {
+    const s = opts.save;
+    const { error: keepError } = await db.from("ai_saved").insert({ user_id: userId, feature: s.feature, title: s.title.slice(0, 200) || "Pal", subject_id: s.subjectId ?? null, exam_id: s.examId ?? null, result: result as object });
+    if (keepError) console.error("[ai-saved]", keepError);
   }
   return { result, cached: false };
 }

@@ -18,22 +18,35 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## GrindPal: read before working
 
-Start with `docs/PROJECT.md`, which covers what's built, the design system, the rejected designs and open tasks. Then read `docs/BACKEND.md` for every API.
+GrindPal is a study app for secondary students, built for the GlenTech Summit I AI Hackathon ("Your Smart Study Space", judging 21 Dec 2026).
 
-- **Users:** three roles in `profiles.role` (set at signup, locked by trigger): student, parent, teacher. Students link adults with a one-time code (`create_link_code` → `redeem_link_code`). Adults never get table access to student data: only `my_students()` and `guardian_student_view()`, which check the link. Student APIs use `requireStudent` (refuses adults); adult APIs live in `/api/family` with `requireGuardian`.
-- **Security is mandatory:**
-  - The browser must never see Supabase: no client-side Supabase, no `NEXT_PUBLIC_SUPABASE_*`. Talk only to our own `/api/*` routes through `api()` / `useApi()` in `src/lib/client.ts`.
-  - Every route uses `route()`, zod `parseBody` and `requireUser`/`requireStudent`.
-  - Every table has RLS. Point-awarding writes happen only in triggers or security-definer functions.
-- **Keep AI calls as low as possible:** cache, daily quota, at most 2–3 calls per request. If rules can do it, don't use AI.
-- **Design:**
-  - Dark bento with the `.gp-*` classes in `src/app/(app)/app.css` and the components in `src/components/gp/`.
-  - Mint is the only CTA colour.
-  - Follow the "avoid / do" rules in PROJECT.md.
-  - Don't bring back the CRM, game or light looks. Nav: a short pill (Today, Tonight, Study, Focus + Menu) centred in the top bar on desktop, floating at the bottom on phones (≤720px), plus a push-over drawer with every other page (user decision, 11 Dec 2026). Page layout uses the canvas kit classes in `src/app/(app)/kit.css` (`.g`/`.c4`…, `.t`, `.row`, `.head`).
-- **Next 16 pitfalls:**
-  - `new Date()` / `Date.now()` during render breaks the prerender. Compute dates only after data loads, or in effects.
-  - Calling setState directly inside an effect body fails lint.
-  - Run `npx next typegen` after adding or moving routes.
-- **Before handing work over:** `npx tsc --noEmit`, `npm run lint`, and a build with dummy `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY`.
-- **Git:** never commit unless asked, and never commit `.env*`.
+**Read first, in this order:**
+1. [CONTEXT.md](CONTEXT.md): the brief, the rubric, every decision the team made, and what's still open. Don't undo a decision listed there without asking.
+2. [PROJECT.md](PROJECT.md): code map, screens, how the parts connect, AI pipeline, personal rules, data model.
+3. [docs/BACKEND.md](docs/BACKEND.md): every API route. [DESIGN.md](DESIGN.md): the "Night Desk" design system.
+
+### Hard rules
+
+- **Security**
+  - The browser never sees Supabase or an AI provider. No browser Supabase client, no `NEXT_PUBLIC_SUPABASE_*`. Pages talk only to our `/api/*` routes through `api()` / `useApi()` in `src/lib/client.ts`.
+  - Every route uses `route()`, zod `parseBody`, and `requireUser` / `requireStudent` / `requireGuardian` from `src/lib/api.ts`.
+  - Every table has RLS. Points, coins and rewards are written only by triggers or `security definer` functions.
+  - Adults (parent/teacher) read student data only through `my_students()` / `guardian_student_view()`.
+- **AI**
+  - Rules first: if logic can do it, don't call AI.
+  - Every AI call goes through `withAI()` (`src/lib/ai/guard.ts`): per-account cache, daily allowance, save. Pass `save: {...}` when the answer should appear in Saved by Pal.
+  - Add the student profile with `personalise(messages, (await loadPersona(db, profile)).brief)` from `src/lib/persona.ts`.
+  - Live AI answers show `AI_DISCLAIMER`. Rule-made suggestions say "no AI" and get a `WhyThis` (`src/components/gp/why-this.tsx`).
+- **Connected, not bolted on**: new features attach to a subject (`subject_id`) and show up where the student already looks (Today, the subject's Study space, Progress). Prefer reusing account data over new AI calls.
+- **Design**
+  - Use the `.gp-*` classes (`src/app/(app)/app.css`) and the canvas kit (`kit.css`: `.g`/`.c4`…, `.t`, `.row`, `.head`), and components in `src/components/gp/`.
+  - Mint is the only action colour. No gradient text, glow blobs, sparkles, eyebrow pills or coloured left-border cards.
+  - Don't bring back the rejected looks (CRM, game UI, light theme). Respect `prefers-reduced-motion` and `html.gp-reduce`.
+- **Next 16 pitfalls**
+  - `new Date()` / `Date.now()` during render breaks the prerender; compute dates after data loads or in effects.
+  - Calling setState directly in an effect body fails lint.
+  - Run `npx next typegen` after adding or moving routes (`npm run typecheck` does it).
+- **Database**: never edit an applied migration; add a new file in `supabase/migrations/`. Apply with `npx supabase db push --remote --dry-run` first. The linked project is production (**grinder**): only push when the user has asked for it.
+- **Before handing work over**: `npm run check` (types, lint, rule self-checks), and for anything visible, check it in the running app (`.claude/launch.json` → `grindpal`, port 3000; only one `next dev` per folder).
+- **Docs**: when you change behaviour, update PROJECT.md (and CONTEXT.md for a new decision or open item). Don't create handover/handoff files.
+- **Git**: never commit unless asked; never commit `.env*`.

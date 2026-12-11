@@ -9,6 +9,8 @@ import { Dot, ErrorNote, Rows } from "@/components/gp/ui";
 import { Select } from "@/components/gp/select";
 import { WhatIf } from "@/components/gp/what-if";
 import { WeekReview } from "@/components/gp/review";
+import Link from "next/link";
+import { WhyThis } from "@/components/gp/why-this";
 
 type Grade = {
   subject: { id: string; name: string; color: string };
@@ -40,6 +42,7 @@ export default function ProgressPage() {
         <WeekReview />
       </div>
       <Habits />
+      <StudySpace />
       <section className="t a">
         <h2>Marks and predicted grades</h2>
         <Grades />
@@ -274,5 +277,49 @@ function MarkEdit({ mark, onSaved }: { mark: { id: string; name: string; percent
         <button className="gp-btn gp-primary" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
       </div>
     </form>
+  );
+}
+
+type PaperRow = { id: string; subject_id: string | null; paper: string; year: number; score: number | null; max_score: number; done_on: string; mistakes: { topic: string; marks: number }[] | null; subjects: { name: string; color: string } | null };
+
+/** Paper marks and attempts logged in the Study space, per subject, each linking back into that subject's space. */
+function StudySpace() {
+  const { data, error, loading } = useApi<{ papers: PaperRow[] }>("/api/papers");
+  const papers = (data?.papers ?? []).filter((p) => p.score !== null && p.subject_id);
+  const by = new Map<string, { name: string; color: string; pcts: number[]; last: PaperRow; lost: Map<string, number> }>();
+  for (const p of papers) {
+    const g = by.get(p.subject_id!) ?? { name: p.subjects?.name ?? "Subject", color: p.subjects?.color ?? "var(--mint)", pcts: [] as number[], last: p, lost: new Map<string, number>() };
+    g.pcts.push(Math.round((100 * (p.score ?? 0)) / p.max_score));
+    (p.mistakes ?? []).forEach((m) => g.lost.set(m.topic, (g.lost.get(m.topic) ?? 0) + (m.marks || 0)));
+    by.set(p.subject_id!, g);
+  }
+  const rows = [...by.entries()].map(([id, g]) => ({ id, ...g, avg: Math.round(g.pcts.reduce((a, b) => a + b, 0) / g.pcts.length) })).sort((a, b) => a.avg - b.avg);
+  const weakest = rows[0];
+  const topLost = weakest ? [...weakest.lost.entries()].sort((a, b) => b[1] - a[1])[0] : undefined;
+  return (
+    <section className="t a">
+      <div className="fx sp"><h2>Paper marks from your Study space</h2><Link href="/study" className="copy">Open Study space</Link></div>
+      {error && <ErrorNote>{error}</ErrorNote>}
+      {loading && !data ? <span className="sm dm">Loading…</span> : !rows.length ? (
+        <p className="sm dm">No paper attempts yet. Log one in your <Link href="/study" style={{ color: "var(--mint)" }}>Study space</Link> and the marks show up here.</p>
+      ) : (
+        <div className="st" style={{ gap: 8 }}>
+          {weakest && rows.length > 0 && (
+            <p className="sm" style={{ margin: 0 }}>
+              Revise next: <b>{weakest.name}</b>{topLost ? <> · {topLost[0]} ({topLost[1]} marks lost)</> : null}{" "}
+              <WhyThis method="rules" steps={["Averaged your logged paper marks per subject.", `${weakest.name} has the lowest average (${weakest.avg}%).`, topLost ? `Within it, "${topLost[0]}" lost the most marks across your attempts.` : "No mistakes logged by topic yet, so no topic is named."]} limits="Only counts papers you logged with a score. A few attempts can swing the average." />
+            </p>
+          )}
+          {rows.map((r) => (
+            <Link key={r.id} href={`/study/${r.id}`} className="row" style={{ textDecoration: "none", color: "inherit" }}>
+              <Dot color={r.color} />
+              <b style={{ flex: 1 }}>{r.name}</b>
+              <span className="sm dm">{r.pcts.length} attempt{r.pcts.length === 1 ? "" : "s"} · last {r.last.paper} {r.last.year}</span>
+              <b style={{ color: r.avg >= 60 ? "var(--mint)" : "var(--orange)" }}>{r.avg}%</b>
+            </Link>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }

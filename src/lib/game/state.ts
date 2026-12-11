@@ -31,7 +31,7 @@ export async function loadGame(db: DB, profile: Profile, { write = false }: { wr
     db.from("tasks").select("id, title, due_date, planned_for, subject_id, est_minutes").eq("user_id", uid).neq("status", "done").is("parent_task_id", null),
     db.from("tasks").select("id, completed_at, subject_id").eq("user_id", uid).eq("status", "done").is("parent_task_id", null),
     db.from("quiz_attempts").select("score, total, created_at, quizzes(subject_id, mode)").eq("user_id", uid).gte("created_at", since),
-    db.from("syllabus_topics").select("subject_id, status").eq("user_id", uid),
+    db.from("syllabus_topics").select("subject_id, status, title, position").eq("user_id", uid),
     db.from("exams").select("id, title, exam_date, subject_id, topic_ids, created_at").eq("user_id", uid).gte("exam_date", addDays(today, -1)).order("exam_date"),
     db.from("inventory").select("item_key, qty").eq("user_id", uid),
     db.from("streak_freezes_used").select("day").eq("user_id", uid),
@@ -106,14 +106,27 @@ export async function loadGame(db: DB, profile: Profile, { write = false }: { wr
       const examDays = exam ? daysBetween(today, exam.exam_date) : null;
       const overdueHere = overdue.filter((t) => t.subject_id === s.subject.id).length;
       const behind = s.weeklyTarget ? Math.max(0, (s.weeklyTarget - s.minutesWeek) / s.weeklyTarget) : 0;
-      const score = (examDays !== null && examDays <= 14 ? (15 - examDays) * 5 : 0) + (100 - s.mastery) * 0.5 + overdueHere * 15 + behind * 30;
+      // Score parts, shown to the student in "Why this?" so they can see exactly how the pick was made.
+      const parts = [
+        { label: exam ? `Test: ${exam.title}` : "No test in the next 2 weeks", points: examDays !== null && examDays <= 14 ? (15 - examDays) * 5 : 0 },
+        { label: `Mastery ${s.mastery}%`, points: Math.round((100 - s.mastery) * 0.5) },
+        { label: `${overdueHere} overdue`, points: overdueHere * 15 },
+        { label: `${s.minutesWeek} of ${s.weeklyTarget || 0} min this week`, points: Math.round(behind * 30) },
+      ];
+      const score = parts.reduce((n, p) => n + p.points, 0);
+      // The concrete thing to do: the earliest-due open task, else the first topic not covered yet.
+      const task = open.filter((t) => t.subject_id === s.subject.id).sort((a, b) => (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999"))[0];
+      const topic = (topics as { subject_id: string; status: string; title?: string; position?: number }[])
+        .filter((t) => t.subject_id === s.subject.id && t.status !== "covered")
+        .sort((a, b) => (a.status === "not_started" ? 0 : 1) - (b.status === "not_started" ? 0 : 1) || (a.position ?? 0) - (b.position ?? 0))[0];
+      const action = task ? { kind: "task" as const, text: task.title, id: task.id as string } : topic?.title ? { kind: "topic" as const, text: `Learn: ${topic.title}`, id: null } : { kind: "review" as const, text: "Quick quiz to see what's stuck", id: null };
       const reasons = [
         examDays !== null && examDays <= 14 ? `${exam!.title} in ${examDays} ${(examDays) === 1 ? "day" : "days"}` : null,
         overdueHere ? `${overdueHere} overdue ${overdueHere === 1 ? "task" : "tasks"}` : null,
         behind > 0.3 ? `only ${s.minutesWeek} of ${s.weeklyTarget} min this week` : null,
         s.mastery < 50 ? `mastery ${s.mastery}%` : null,
       ].filter(Boolean) as string[];
-      return { subject: s.subject, score: Math.round(score), reasons, suggestedMinutes: examDays !== null && examDays <= 3 ? 45 : 25 };
+      return { subject: s.subject, score: Math.round(score), reasons, parts, action, suggestedMinutes: examDays !== null && examDays <= 3 ? 45 : 25 };
     })
     .sort((a, b) => b.score - a.score);
 

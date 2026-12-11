@@ -150,15 +150,21 @@ textarea.gp-input { padding: 12px 14px; min-height: 140px; resize: vertical; lin
 @keyframes pal-wave { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
 @media (prefers-reduced-motion: reduce) { .pal * { animation: none !important; } .pal-float { opacity: 1; } }
 
-/* Page transitions (React <ViewTransition> + View Transitions API). Calm: 150ms out, 220ms in, 24px travel. */
+/* Page transitions (React <ViewTransition> + View Transitions API). Edge-to-edge push, 420ms. */
 ::view-transition { pointer-events: none; }
 ::view-transition-group(gp-header) { animation: none; z-index: 100; }
 ::view-transition-old(gp-header) { display: none; }
 ::view-transition-new(gp-header) { animation: none; }
-/* Old page leaves at once (no ghost of the previous page); new page slides in fast. */
-::view-transition-old(.gp-fwd), ::view-transition-old(.gp-back), ::view-transition-old(.gp-swap) { animation: none; display: none; }
-::view-transition-new(.gp-fwd) { --gp-off: 16px; animation: 160ms ease-out both gp-vt-fade, 260ms var(--ease) both gp-vt-slide; }
-::view-transition-new(.gp-back) { --gp-off: -16px; animation: 160ms ease-out both gp-vt-fade, 260ms var(--ease) both gp-vt-slide; }
+/* Push: the old page slides fully off one edge while the new one slides in from the opposite edge, in step. */
+::view-transition-old(.gp-swap) { animation: none; display: none; }
+::view-transition-old(.gp-fwd) { animation: 420ms var(--ease) both gp-vt-out-left; }
+::view-transition-new(.gp-fwd) { animation: 420ms var(--ease) both gp-vt-in-right; }
+::view-transition-old(.gp-back) { animation: 420ms var(--ease) both gp-vt-out-right; }
+::view-transition-new(.gp-back) { animation: 420ms var(--ease) both gp-vt-in-left; }
+@keyframes gp-vt-out-left { to { translate: -100vw 0; } }
+@keyframes gp-vt-out-right { to { translate: 100vw 0; } }
+@keyframes gp-vt-in-right { from { translate: 100vw 0; } }
+@keyframes gp-vt-in-left { from { translate: -100vw 0; } }
 ::view-transition-new(.gp-swap) { animation: 160ms ease-out both gp-vt-fade; }
 @keyframes gp-vt-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes gp-vt-slide { from { translate: var(--gp-off) 0; } to { translate: 0 0; } }
@@ -241,7 +247,7 @@ html.gp-contrast .gp .gp-tile, html.gp-contrast .gp .gp-input, html.gp-contrast 
 .gp-select-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
 .gp-select-btn:disabled { opacity: .55; cursor: not-allowed; }
 .gp-select-scrim { display: none; }
-.gp-select-pop { position: absolute; z-index: 160; top: calc(100% + 6px); left: 0; right: 0; min-width: 220px; display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 18px 48px oklch(0 0 0 / .5); animation: gp-up .16s var(--ease) both; }
+.gp-select-pop { position: absolute; z-index: 160; top: calc(100% + 6px); left: 0; right: 0; min-width: 220px; display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 18px 48px oklch(0 0 0 / .5); transform-origin: top center; animation: gp-grow .22s var(--ease) both; }
 .gp-select-grab, .gp-select-title { display: none; }
 .gp-select-search { min-height: 44px; border-radius: 12px; }
 .gp-select-pop ul { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow-y: auto; overscroll-behavior: contain; }
@@ -260,7 +266,7 @@ html.gp-contrast .gp .gp-tile, html.gp-contrast .gp .gp-input, html.gp-contrast 
 @keyframes gp-sheet { from { transform: translateY(100%); } }
 @keyframes gp-fade { from { opacity: 0; } }
 
-/* ============ Redesign v2: one quiet system (see docs/REDESIGN.md) ============ */
+/* ============ Redesign v2: one quiet system (see DESIGN.md) ============ */
 .gp-tile { box-shadow: var(--shadow); }
 /* Old solid colour blocks become calm cards everywhere; colour only marks meaning now. */
 .gp .gp-solid { background: var(--surface) !important; color: var(--text); border: 1px solid var(--line); }
@@ -295,7 +301,7 @@ html.gp-contrast .gp .gp-tile, html.gp-contrast .gp .gp-input, html.gp-contrast 
 /* Undo toast (animated undo) */
 .gp-toast { position: fixed; left: 50%; bottom: 28px; z-index: 300; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 18px; border-radius: 999px; background: var(--text); color: var(--ink); font-weight: 600; font-size: 14px; box-shadow: var(--shadow); animation: gp-toast .28s var(--ease) both; }
 .gp-toast button { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--ink); color: var(--text); font: 600 14px var(--font-geist-sans), sans-serif; cursor: pointer; }
-@keyframes gp-toast { from { opacity: 0; transform: translate(-50%, 12px) scale(.96); } }
+@keyframes gp-toast { from { transform: translate(-50%, calc(100% + 40px)); } } /* rises from the bottom edge */
 
 /* Phone shell v2: floating pill tab bar that shrinks on scroll, title collapses into the top bar */
 .gp-top-title { display: none; }
@@ -324,7 +330,7 @@ html.gp-contrast .gp .gp-tile, html.gp-contrast .gp .gp-input, html.gp-contrast 
   .gp-hero .gp-big { font-size: 38px; }
 }
 @keyframes gp-tab-pop { 40% { transform: translateY(-3px) scale(1.12); } }
-@keyframes gp-grow { from { opacity: 0; transform: scale(.85); } }
+@keyframes gp-grow { from { opacity: 0; transform: scale(.2); } } /* grows out of its transform-origin (the thing that opened it) */
 
 /* ============ Polish pass (phone review) ============ */
 /* Type: one clear scale. Titles are the heaviest thing on screen; cards never shout louder. */
@@ -417,7 +423,7 @@ html:has(.gp-buddy.on) .gp-tabbar { opacity: 0; pointer-events: none; }
 @media (max-width: 720px) { .gd-make > .gp-btn { flex: 1; } .gd-code { font-size: 30px; } }
 
 /* ───── Bottom sheet (Vaul) ───── */
-.gp-sheet-scrim { position: fixed; inset: 0; z-index: 200; background: oklch(0 0 0 / .45); backdrop-filter: blur(2px); }
+.gp-sheet-scrim { position: fixed; inset: 0; z-index: 200; background: oklch(0 0 0 / .45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .gp-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 201; display: flex; flex-direction: column; gap: 4px; max-height: 85dvh; padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); border-radius: 28px 28px 0 0; background: var(--surface); border-top: 1px solid oklch(1 0 0 / .08); box-shadow: 0 -12px 40px oklch(0 0 0 / .4); outline: none; }
 .gp-sheet-grab { align-self: center; width: 40px; height: 5px; margin: 4px 0 8px; border-radius: 99px; background: oklch(1 0 0 / .2); }
 .gp-sheet-title { margin: 0 8px 6px; font-size: 13px; font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
@@ -730,8 +736,8 @@ html.gp-reduce .rv-bars i[data-state="run"] { animation-duration: 0s !important;
 .gp-stage { position: relative; min-height: 100dvh; background: var(--bg); transform-origin: 0 50%; transition: transform .5s var(--ease), border-radius .5s var(--ease), box-shadow .5s; }
 .gp-nav2[data-menu] .gp-stage { transform: translateX(290px) scale(.92); border-radius: 28px; box-shadow: -20px 0 60px oklch(0 0 0 / .5); overflow: hidden; height: 100dvh; cursor: pointer; }
 .gp-nav2[data-menu] .gp-stage > * { pointer-events: none; }
-.gp-drawer { position: fixed; inset: 0 auto 0 0; width: 290px; padding: 24px 18px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; opacity: 0; transform: translateX(-24px); transition: opacity .3s, transform .5s var(--ease); }
-.gp-nav2[data-menu] .gp-drawer { opacity: 1; transform: none; }
+.gp-drawer { position: fixed; inset: 0 auto 0 0; width: 290px; padding: 24px 18px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; transform: translateX(-100%); transition: transform .45s var(--ease); } /* slides in from, and back out to, the left edge */
+.gp.gp-nav2[data-menu] .gp-drawer { transform: none; }
 .gp-drawer-grp { display: flex; flex-direction: column; gap: 2px; }
 .gp-drawer-grp > span { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: oklch(0.6 0.012 285); padding: 14px 12px 4px; }
 .gp.gp-nav2 .gp-drawer a, .gp-drawer-close { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 12px; color: var(--dim); font: 600 14px var(--font-geist-sans), sans-serif; text-decoration: none; background: none; border: 0; cursor: pointer; text-align: left; transition: background .2s, color .2s; }
@@ -744,7 +750,7 @@ html.gp-reduce .rv-bars i[data-state="run"] { animation-duration: 0s !important;
 .gp-dock .gp-pill-bg { background: #fff; }
 .gp.gp-nav2 .gp-dock a, .gp-dock button { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 999px; border: 0; background: none; color: var(--dim); font: 600 13.5px var(--font-geist-sans), sans-serif; text-decoration: none; cursor: pointer; transition: color .2s, transform .15s; -webkit-tap-highlight-color: transparent; }
 .gp.gp-nav2 .gp-dock a[aria-current="page"] { color: var(--ink); }
-.gp-dock a[aria-current="page"] svg { animation: gp-tab-pop .4s var(--ease); }
+/* The tapped tab icon bounces from shell.tsx (bounce()); no second CSS pop when it becomes active. */
 @media (hover: hover) { .gp.gp-nav2 .gp-dock a:hover:not([aria-current="page"]), .gp-dock button:hover { color: var(--text); } }
 .gp-dock a:active, .gp-dock button:active { transform: scale(.94); }
 .gp-dock button[aria-expanded="true"] { color: var(--text); }
@@ -861,6 +867,8 @@ html[data-menu] { overflow: hidden; }
 .pc-start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 70px 24px 72px; text-align: center; background: oklch(0.185 0.007 285 / .7); }
 .pc-start p { margin: 0; max-width: 28ch; text-wrap: balance; }
 .pc-start small { color: var(--dim); font-size: 13px; }
+.pc-hint-touch { display: none; }
+@media (hover: none) { .pc-hint-fine { display: none; } .pc-hint-touch { display: inline; } }
 
 /* Tab shortcuts live inside .gp-dock, so undo the phone tab-link sizing (flex: 1, column, 11px) for them. */
 .gp.gp-nav2 .gp-shortcuts a, html[data-down] .gp.gp-nav2 .gp-shortcuts a { flex: none; flex-direction: row; justify-content: flex-start; height: 44px; font-size: 14px; }
@@ -937,3 +945,54 @@ html.gp-reduce .gp-foot-wrap .gp-foot-peek { animation: none; transform: none; }
 @media (max-width: 720px) { .gp.gp-nav2 .gp-foot nav a:is(:hover, :focus-visible) { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .gp.gp-nav2 .gp-foot nav a { transition: color var(--dur-fast); } .gp.gp-nav2 .gp-foot nav a:is(:hover, :focus-visible) { transform: none; } }
 html.gp-reduce .gp.gp-nav2 .gp-foot nav a { transition: color var(--dur-fast); }
+
+/* Exits: each overlay plays back into where it came from before it unmounts (see usePresence). */
+@keyframes gp-shrink { to { opacity: 0; transform: scale(.2); } }
+@keyframes gp-sheet-out { to { transform: translateY(100%); } }
+@keyframes gp-fade-out { to { opacity: 0; } }
+.gp-shortcuts[data-leaving], .gp-select-pop[data-leaving] { animation: gp-shrink .2s var(--ease) both; pointer-events: none; }
+.gp-select-scrim[data-leaving] { animation: gp-fade-out .2s both; pointer-events: none; }
+@media (max-width: 720px) { .gp-select-pop[data-leaving] { animation: gp-sheet-out .22s var(--ease) both; } }
+html.gp-reduce [data-leaving] { animation-duration: .01s !important; }
+
+/* "Why this?": shows how a suggestion was made */
+.gp .why { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 100%; }
+.gp .why-btn { min-height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--dim); font: 600 12px var(--font-geist-sans), sans-serif; cursor: pointer; transition: color .2s, border-color .2s; }
+.gp .why-btn:hover, .gp .why-btn[aria-expanded="true"] { color: var(--text); border-color: oklch(0.88 0.08 180 / .5); }
+.gp .why-box { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 10px 12px; border-radius: 12px; background: var(--raised); font-size: 13px; line-height: 1.45; animation: why-in .25s var(--ease) both; }
+.gp .why-box ol { margin: 0; padding-left: 18px; color: var(--text); }
+.gp .why-tag { align-self: flex-start; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 11px; }
+.gp .why-tag.rules { background: oklch(0.88 0.08 180 / .18); color: var(--mint); }
+.gp .why-tag.ai { background: oklch(0.82 0.09 295 / .2); color: var(--lav); }
+.gp .why-lim { color: var(--dim); }
+@keyframes why-in { from { opacity: 0; transform: translateY(-4px); } }
+
+/* What to study next */
+.gp .nu { gap: 12px; }
+.gp .nu-top { display: flex; gap: 12px; align-items: flex-start; }
+.gp .nu-top > i { flex: none; width: 10px; height: 10px; margin-top: 10px; border-radius: 50%; }
+.gp .nu-top h2 { margin: 0; font-size: 24px; letter-spacing: -.02em; }
+.gp .nu-act { font-size: 15px; }
+.gp .nu-rest { list-style: none; margin: 0; padding: 10px 0 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; counter-reset: nu 1; }
+.gp .nu-rest li { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; counter-increment: nu; }
+.gp .nu-rest li span::before { content: counter(nu) ". "; color: var(--dim); }
+.gp .nu-rest small { color: var(--dim); text-align: right; }
+
+/* Shaped for you + exam mode */
+.gp .shaped { display: flex; flex-direction: column; gap: 8px; }
+.gp .shaped-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gp .shaped-lb { font-size: 12px; font-weight: 700; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; margin-right: 4px; }
+.gp .shaped-chip { min-height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font: 600 13px var(--font-geist-sans), sans-serif; cursor: pointer; transition: border-color .2s, background .2s; }
+.gp .shaped-chip:hover, .gp .shaped-chip[aria-expanded="true"] { border-color: oklch(0.88 0.08 180 / .55); background: var(--raised); }
+.gp .exam-mode { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-radius: 20px; background: oklch(0.82 0.12 65); color: var(--ink); }
+.gp .exam-mode-n { font: 900 40px/1 var(--font-nunito, Nunito), sans-serif; letter-spacing: -.03em; }
+.gp .exam-mode .btn { background: var(--ink); color: oklch(0.82 0.12 65); border: 0; }
+
+/* Saved by Pal */
+.gp .sbp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gp .sbp-row { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--raised); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.gp .sbp-row b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.gp .sbp-row small { color: var(--dim); }
+.gp .sbp-k { flex: none; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: oklch(0.82 0.09 295 / .2); color: var(--lav); }
+.gp .sbp-body { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.gp .sbp-text { margin: 0; white-space: pre-wrap; line-height: 1.5; font-size: 14px; }

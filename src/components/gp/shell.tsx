@@ -1,4 +1,5 @@
 "use client";
+import { usePresence } from "./presence";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, ViewTransition, type ReactNode } from "react";
@@ -51,7 +52,7 @@ const DOCK = [
 ];
 const GROUPS: { name: string; items: { href: string; label: string; icon: string }[] }[] = [
   { name: "Today", items: [DOCK[0], DOCK[1], { href: "/work", label: "My work", icon: "note" }, { href: "/diary", label: "Snap diary", icon: "cam" }] },
-  { name: "Plan", items: [{ href: "/schedule", label: "Planner & calendar", icon: "cal" }, { href: "/schedule#exams", label: "Exams", icon: "flag" }, { href: "/papers", label: "Past papers", icon: "note" }, { href: "/goals", label: "Goals", icon: "target" }] },
+  { name: "Plan", items: [{ href: "/schedule", label: "Planner & calendar", icon: "cal" }, { href: "/schedule#exams", label: "Exams", icon: "flag" }, { href: "/study", label: "Study space", icon: "book" }, { href: "/papers", label: "Past papers", icon: "note" }, { href: "/goals", label: "Goals", icon: "target" }] },
   { name: "Learn", items: [{ href: "/learn", label: "Flashcards & tests", icon: "book" }, { href: "/learn#notes", label: "Notes", icon: "note" }, { href: "/learn#technique", label: "Exam technique", icon: "target" }, { href: "/subjects", label: "Subjects", icon: "grid" }, DOCK[3]] },
   { name: "You", items: [{ href: "/progress", label: "Progress", icon: "chart" }, { href: "/play", label: "Pal & rewards", icon: "gift" }, { href: "/friends", label: "Friends", icon: "users" }, { href: "/settings", label: "Settings", icon: "cog" }, { href: "/about", label: "How it works & AI", icon: "chat" }] },
 ];
@@ -98,12 +99,16 @@ const SHORTCUTS: Record<string, { href: string; label: string }[]> = {
   "/dashboard": [{ href: "/tonight", label: "Start tonight" }, { href: "/work#add", label: "Add homework" }, { href: "/diary", label: "Snap today's diary" }],
   "/tonight": [{ href: "/tonight", label: "Start tonight" }, { href: "/work#add", label: "Add homework" }, { href: "/schedule#exams", label: "Next exam" }],
   "/learn": [{ href: "/learn#test", label: "Start a quiz" }, { href: "/learn#cards", label: "Flashcards" }, { href: "/learn#notes", label: "Notes" }],
-  "/focus": [{ href: "/focus", label: "25-minute focus" }, { href: "/goals", label: "Goals" }],
+  "/focus": [{ href: "/subjects", label: "Log time without the timer" }, { href: "/goals", label: "Goals" }, { href: "/progress", label: "My study time" }],
 };
 
 function Dock({ path, current, open, onMenu }: { path: string; current: number; open: boolean; onMenu: () => void }) {
   const { ref, pill } = useSlidingPill('[aria-current="page"]', [path]);
   const [held, setHeld] = useState<string | null>(null);
+  const [last, setLast] = useState<string | null>(null);
+  if (held && held !== last) setLast(held);
+  const menuShown = usePresence(!!held, 220);
+  const shortcutsFor = held ?? (menuShown.mounted ? last : null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const fired = useRef(false);
   // Small bounce on the tapped icon (Web Animations, so it replays on every tap; skipped with reduced motion).
@@ -144,8 +149,8 @@ function Dock({ path, current, open, onMenu }: { path: string; current: number; 
               <Icon d={P[n.icon]} />
               <span className="gp-tl">{n.label}</span>
             </Link>
-            {held === n.href && (
-              <span className="gp-shortcuts" role="menu" aria-label={`${n.label} shortcuts`}>
+            {shortcutsFor === n.href && (
+              <span className="gp-shortcuts" data-leaving={menuShown.leaving || undefined} role="menu" aria-label={`${n.label} shortcuts`}>
                 {SHORTCUTS[n.href].map((x) => (
                   <Link key={x.label} href={x.href} role="menuitem" onClick={() => setHeld(null)}>{x.label}</Link>
                 ))}

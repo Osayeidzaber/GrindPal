@@ -11,6 +11,9 @@ export const GET = route(async () => {
     db.from("tasks").select("subject_id").eq("user_id", user.id).neq("status", "done"),
     db.from("timetable_slots").select("id, subject_id, day_of_week, start_time, end_time, room").eq("user_id", user.id).order("day_of_week").order("start_time"),
   ]);
+  // Study-space columns load on their own so this keeps working before migration 20261222000000 is applied.
+  const extra = await db.from("subjects").select("id, level, syllabus_code").eq("user_id", user.id);
+  const extraRows = (extra.error ? [] : extra.data ?? []) as { id: string; level: string | null; syllabus_code: string | null }[];
   const topicRows = check(topics, "load topics") ?? [];
   const taskRows = check(tasks, "load tasks") ?? [];
   const slotRows = check(slots, "load timetable") ?? [];
@@ -19,6 +22,8 @@ export const GET = route(async () => {
       const mine = topicRows.filter((t) => t.subject_id === s.id);
       return {
         ...s,
+        level: extraRows.find((x) => x.id === s.id)?.level ?? null,
+        syllabus_code: extraRows.find((x) => x.id === s.id)?.syllabus_code ?? null,
         topics: mine,
         coveredPercent: mine.length ? Math.round((100 * mine.filter((t) => t.status === "covered").length) / mine.length) : null,
         openTasks: taskRows.filter((t) => t.subject_id === s.id).length,
@@ -33,6 +38,8 @@ const Body = z.object({
   color: hexColor.optional(),
   icon: z.string().max(40).optional(),
   target_percent: z.number().int().min(1).max(100).optional(),
+  level: z.enum(["igcse", "o_level", "as_level", "a_level", "ssc", "hsc", "ib", "other"]).nullable().optional(),
+  syllabus_code: z.string().trim().min(1).max(20).nullable().optional(),
 });
 
 export const POST = route(async (request: Request) => {

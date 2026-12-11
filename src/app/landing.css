@@ -148,7 +148,7 @@
 
 /* Auth: split screen */
 .au { display: grid; grid-template-columns: 1fr 1fr; min-height: 100dvh; }
-.au-side { margin: 16px; border-radius: 32px; padding: 40px; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; background: radial-gradient(120% 90% at 30% 10%, oklch(0.45 0.18 315), oklch(0.24 0.1 300) 75%); }
+.au-side { margin: 16px; border-radius: 32px; padding: 40px; position: sticky; top: 16px; align-self: start; height: calc(100dvh - 32px); overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; background: radial-gradient(120% 90% at 30% 10%, oklch(0.45 0.18 315), oklch(0.24 0.1 300) 75%); }
 .au-form { min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 40px clamp(24px, 6vw, 96px); }
 .au-or { display: flex; align-items: center; gap: 12px; color: var(--dim); font-size: 13px; }
 .au-or::before, .au-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }

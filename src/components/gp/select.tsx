@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
+import { usePresence } from "./presence";
 
 type Option<T extends string> = { value: T; label: string };
 
@@ -25,6 +26,7 @@ export function Select<T extends string>({
   style?: React.CSSProperties;
 }) {
   const [open, setOpen] = useState(false);
+  const pres = usePresence(open, 220);
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const root = useRef<HTMLDivElement>(null);
@@ -88,10 +90,10 @@ export function Select<T extends string>({
           <path d="M7 10l5 5 5-5" />
         </svg>
       </button>
-      {open && (
+      {pres.mounted && (
         <>
-          <div className="gp-select-scrim" aria-hidden onClick={() => setOpen(false)} />
-          <div className="gp-select-pop">
+          <div className="gp-select-scrim" data-leaving={pres.leaving || undefined} aria-hidden onClick={() => setOpen(false)} />
+          <div className="gp-select-pop" data-leaving={pres.leaving || undefined}>
             <div className="gp-select-grab" aria-hidden />
             <p className="gp-select-title">{label}</p>
             {searchable && (

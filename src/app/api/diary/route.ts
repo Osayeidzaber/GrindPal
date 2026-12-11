@@ -1,3 +1,4 @@
+import { loadPersona, personalise } from "@/lib/persona";
 import { z } from "zod";
 import { check, parseBody, requireStudent, route, sha256 } from "@/lib/api";
 import { withAI } from "@/lib/ai/guard";
@@ -45,6 +46,7 @@ Reply with JSON only.`;
 /** Diary text/photo → AI finds the work → exact dates computed from the timetable → DRAFT tasks to confirm. */
 export const POST = route(async (request: Request) => {
   const { db: supabase, user, profile } = await requireStudent();
+  const persona = await loadPersona(supabase, profile);
   const body = await parseBody(request, Body);
   const today = body.date ?? isoDateInTz(new Date(), profile.timezone);
 
@@ -80,10 +82,10 @@ export const POST = route(async (request: Request) => {
             schema: diaryExtraction,
             vision: Boolean(photo),
             maxTokens: 2000,
-            messages: [
+            messages: personalise([
               { role: "system", content: systemPrompt(today, subjectNames) },
               { role: "user", content: userContent },
-            ],
+            ], persona.brief),
           }),
       );
   if (photo) await discardPhoto(supabase, photo.upload.id, photo.upload.storage_path);

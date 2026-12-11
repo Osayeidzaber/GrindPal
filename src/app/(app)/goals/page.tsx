@@ -69,10 +69,11 @@ export default function Goals() {
       <Swap k={tab}>{loading ? (
         <Rows n={3} h={140} />
       ) : goals.length === 0 ? (
-        <section className="t" style={{ alignItems: "center", textAlign: "center", padding: 28 }}>
-          <b style={{ fontSize: 18 }}>{tab === "active" ? "No active goals" : "No finished goals yet"}</b>
-          <p className="dm">{tab === "active" ? "Add one and it tracks itself from your homework, focus time and quizzes." : "Finish one and it lands here."}</p>
-          {tab === "active" && <button type="button" className="btn pri" onClick={() => setOpen(true)}>New goal</button>}
+        <section className="t" style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: "14px 16px" }}>
+          <span className="st" style={{ gap: 2, minWidth: 0 }}>
+            <b>{tab === "active" ? "No active goals" : "No finished goals yet"}</b>
+            <span className="sm dm">{tab === "active" ? "Set one below. It tracks itself from your homework, focus time and quizzes." : "Finish one and it lands here."}</span>
+          </span>
         </section>
       ) : (
         <div className="g a">

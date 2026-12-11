@@ -58,7 +58,13 @@ export default function FocusPage() {
   const [chain, setChain] = useState(0); // minutes saved by earlier parts of this paused-and-resumed session
   const [resumeTotal, setResumeTotal] = useState(0);
   const [ask, setAsk] = useState("");
-  const [plan, setPlan] = useState<string | null>(null);
+  const [fresh, setFresh] = useState<string | null>(null);
+  // Today's plan is kept on the account: show it again instead of spending another AI call.
+  const savedPlan = useApi<{ saved: { title: string; result: unknown }[] }>("/api/ai/saved?feature=coach&limit=1");
+  const todayIso = new Date().toLocaleDateString("en-CA");
+  const keptToday = savedPlan.data?.saved[0]?.title.endsWith(todayIso) ? (savedPlan.data.saved[0].result as string) : null;
+  const plan = fresh ?? keptToday;
+  const setPlan = setFresh;
 
   const open = focus.data?.open ?? null;
   const running = !!open || !!breakAt;
@@ -251,184 +257,165 @@ export default function FocusPage() {
         <span className="dm">{focus.data ? `${fmtMin(focus.data.todayMinutes)} today · ${fmtMin(focus.data.weekMinutes)} this week` : "One timer. Every minute counts."}</span>
       </div>
     </div>
-    <div className="gp-grid" style={{ alignItems: "start" }}>
-      <section className="t hero" style={{ gridColumn: "span 7", alignItems: "center", gap: 22, padding: 24 }}>
+    <div className="fc-grid">
+      <section className="t hero fc-stage" aria-label="Timer">
         <Segmented label="Timer length" value={open ? (open.planned_minutes && open.planned_minutes !== LEN.focus ? "custom" : "focus") : mode} onChange={(m) => !running && (setMode(m), setResult(null))} options={[{ value: "focus", label: "Focus 25" }, { value: "custom", label: "Custom" }, { value: "short", label: "Break 5" }, { value: "long", label: "Long 15" }]} />
-        <div style={{ position: "relative", width: "min(300px, 78vw)", aspectRatio: "1" }}>
-          <svg viewBox="0 0 300 300" width="100%" height="100%" style={{ transform: "rotate(-90deg)" }} aria-hidden>
-            <circle cx="150" cy="150" r={R} fill="none" stroke="var(--raised)" strokeWidth="10" />
-            <circle cx="150" cy="150" r={R} fill="none" stroke={isBreak && !open ? "var(--lav, var(--mint))" : "var(--mint)"} strokeWidth="10" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - pct / 100)} style={{ transition: "stroke-dashoffset 1s linear" }} />
+        <div className="fc-ring" data-run={running ? "" : undefined}>
+          <span className="fc-glow" aria-hidden />
+          <svg viewBox="0 0 300 300" aria-hidden>
+            {Array.from({ length: 60 }, (_, k) => {
+              const a = (k / 60) * 2 * Math.PI, r1 = k % 5 ? 146 : 143, q = (n: number) => Math.round(n * 100) / 100;
+              return <line key={k} x1={q(150 + r1 * Math.cos(a))} y1={q(150 + r1 * Math.sin(a))} x2={q(150 + 149 * Math.cos(a))} y2={q(150 + 149 * Math.sin(a))} stroke="var(--line)" strokeWidth={k % 5 ? 1 : 1.5} />;
+            })}
+            <circle cx="150" cy="150" r={R} fill="none" stroke="var(--raised)" strokeWidth="8" />
+            <circle className="fc-arc" cx="150" cy="150" r={R} fill="none" stroke={(isBreak && !open) || breakAt ? "var(--lav)" : "var(--mint)"} strokeWidth="8" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - pct / 100)} style={{ transition: "stroke-dashoffset 1s linear" }} />
           </svg>
-          <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6 }}>
-            <Pal state={palState} size={52} />
-            <span className="gp-big" style={{ fontSize: "clamp(52px, 16vw, 68px)" }} role="timer" aria-live="off">
-              {mm}:{ss}
-            </span>
-            <span className="gp-sub" style={{ textAlign: "center", maxWidth: 200 }}>
-              {open ? taskTitle(open.task_id) ?? `Studying ${name(open.subject_id)}` : paused ? `Paused · ${fmtMin(paused.saved)} saved` : breakAt ? "Break time. Stretch, drink water." : result ? `Saved ${fmtMin(result.minutes)}. Nice work.` : isBreak ? "Rest up" : "Ready when you are"}
-            </span>
+          <div className="fc-face">
+            <Pal state={palState} size={48} />
+            <span className="fc-time" role="timer" aria-live="off">{mm}:{ss}</span>
+            <span className="fc-cap">{open ? taskTitle(open.task_id) ?? `Studying ${name(open.subject_id)}` : paused ? `Paused · ${fmtMin(paused.saved)} saved` : breakAt ? "Break time. Stretch, drink water." : result ? `Saved ${fmtMin(result.minutes)}. Nice work.` : isBreak ? "Rest up" : "Ready when you are"}</span>
           </div>
         </div>
-        <div className="gp-stack" style={{ width: "100%", maxWidth: 360, gap: 12 }}>
-          {result && (
-            <div className="gp-tile gp-stack" style={{ gap: 10, padding: 16 }}>
-              <b>+{fmtMin(result.minutes)} for {name(result.subjectId)}</b>
-              {result.noted === undefined && (
-                <>
-                  <label className="gp-label">
-                    What did you get done?
-                    <textarea className="gp-input" style={{ minHeight: 84 }} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Finished Q1–6 of the physics worksheet" autoFocus />
-                  </label>
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <button type="button" className="gp-btn gp-primary" style={{ flex: 1 }} disabled={busy || !note.trim()} onClick={saveNote}>Save note</button>
-                    <button type="button" className="gp-btn" onClick={() => setResult({ ...result, noted: false })}>Skip</button>
-                  </div>
-                </>
-              )}
-              {hits.length > 0 && (
-                <div className="gp-stack" style={{ gap: 8 }}>
-                  <span className="gp-sub">Sounds like you finished these. Count them?</span>
-                  {hits.map((h, i) => (
-                    <label key={h.id} style={{ display: "flex", gap: 10, alignItems: "center", cursor: "pointer" }}>
-                      <input type="checkbox" checked={h.on} onChange={() => setHits(hits.map((x, j) => (j === i ? { ...x, on: !x.on } : x)))} style={{ width: 20, height: 20, accentColor: "var(--mint)" }} />
-                      <span style={{ flex: 1 }}>{h.title}</span>
-                      <span className="gp-sub">{h.kind === "task" ? "Mark done" : "Topic covered"}</span>
-                    </label>
-                  ))}
-                  <button type="button" className="gp-btn gp-primary" disabled={busy || !hits.some((h) => h.on)} onClick={countHits}>Count them</button>
-                </div>
-              )}
-              {result.noted !== undefined && !hits.length && result.taskId && taskTitle(result.taskId) && (
-                <button type="button" className="gp-btn" disabled={busy} onClick={() => finishTask(result.taskId!)}>
-                  Mark “{taskTitle(result.taskId)}” done
-                </button>
-              )}
-              <button type="button" className="gp-btn" onClick={takeBreak}>Take a 5 min break</button>
-            </div>
-          )}
-          {!open && !breakAt && !paused && !result && !isBreak && (tip || plan) && (
-            <div className="gp-list">
-              {tip && (
-                <div style={{ alignItems: "flex-start", paddingTop: 14, paddingBottom: 14 }}>
-                  <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                    <span className="gp-sub">Pal suggests</span>
-                    <b>{tip.subject.name} · {tip.suggestedMinutes} min</b>
-                    {tip.reasons.length > 0 && <span className="gp-sub">{tip.reasons.join(" · ")}</span>}
-                  </span>
-                  <button type="button" className="gp-btn" style={{ minHeight: 40 }} onClick={() => {
-                    setSubject(tip.subject.id);
-                    if (tip.suggestedMinutes === LEN.focus) setMode("focus");
-                    else {
-                      setMode("custom");
-                      setCustom(tip.suggestedMinutes);
-                    }
-                  }}>Use</button>
-                </div>
-              )}
-              {plan ? (
-                <>
-                  <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.5, fontSize: 15, display: "block" }}>{plan}</p>
-                  <span className="gp-note">AI wrote this plan from your tasks and goals. AI can make mistakes, so check it against your diary.</span>
-                </>
-              ) : (
-                <form onSubmit={(e) => (e.preventDefault(), askPal())}>
-                  <input className="gp-input" style={{ flex: 1, minHeight: 42 }} maxLength={200} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="I have 40 min, tired…" aria-label="Tell Pal about this session" />
-                  <button className="gp-btn" style={{ minHeight: 42 }} disabled={busy}>{busy ? "…" : "Plan it"}</button>
-                </form>
-              )}
-            </div>
-          )}
-          {mode === "custom" && !open && !breakAt && !paused && (
-            <div className="gp-label" style={{ alignItems: "center" }}>
-              How long?
-              <div className="gp-stepper">
-                <button type="button" aria-label="5 minutes less" onClick={() => setCustom((m) => Math.max(5, m - 5))}>−</button>
-                <output aria-live="polite">{custom} min</output>
-                <button type="button" aria-label="5 minutes more" onClick={() => setCustom((m) => Math.min(240, m + 5))}>+</button>
-              </div>
-            </div>
-          )}
-          {!isBreak && !open && !paused && (
-            <>
-              <Select
-                label="Task"
-                value={task}
-                onChange={(id) => {
-                  setTask(id);
-                  const t = tasks.data?.tasks.find((x) => x.id === id);
-                  if (t?.subject_id) setSubject(t.subject_id);
-                }}
-                options={[{ value: "", label: "No task, just study" }, ...(tasks.data?.tasks ?? []).map((t) => ({ value: t.id, label: t.title }))]}
-              />
-              <Select
-                label="Subject"
-                value={subject}
-                onChange={setSubject}
-                options={[{ value: "", label: "No subject" }, ...(subs.data?.subjects ?? []).map((s) => ({ value: s.id, label: s.name }))]}
-              />
-              <QuickAdd subjectId={subject} onTask={(id) => (tasks.reload(), setTask(id))} />
-            </>
-          )}
-          <ErrorNote>{err || focus.error}</ErrorNote>
+        {mode === "custom" && !open && !breakAt && !paused && (
+          <div className="gp-stepper" aria-label="How long">
+            <button type="button" aria-label="5 minutes less" onClick={() => setCustom((m) => Math.max(5, m - 5))}>−</button>
+            <output aria-live="polite">{custom} min</output>
+            <button type="button" aria-label="5 minutes more" onClick={() => setCustom((m) => Math.min(240, m + 5))}>+</button>
+          </div>
+        )}
+        <div className="fc-actions">
           {open ? (
             left === 0 ? (
-              <button type="button" className="gp-btn gp-primary" style={{ minHeight: 54 }} disabled={busy} onClick={stop}>{busy ? "Saving…" : "Save session"}</button>
+              <button type="button" className="gp-btn gp-primary" disabled={busy} onClick={stop}>{busy ? "Saving…" : "Save session"}</button>
             ) : (
-              <div style={{ display: "flex", gap: 10 }}>
-                <button type="button" className="gp-btn" style={{ flex: 1, minHeight: 54 }} disabled={busy} onClick={pause}>Pause</button>
-                <span style={{ flex: 1, display: "grid" }}>
+              <>
+                <button type="button" className="gp-btn" disabled={busy} onClick={pause}>Pause</button>
+                <span style={{ display: "grid" }}>
                   <FuseButton label={busy ? "Saving…" : "Finish early"} undoLabel="Undo" doneLabel="Saved" commitOn="fuseEnd" undoWindow={3000} pauseOnHover={false} color="#15101b" background="#a6e3d3" fuseColor="#15101b" size="lg" radius={999} disabled={busy} onFuseEnd={() => void stop()} />
                 </span>
-              </div>
+              </>
             )
           ) : paused ? (
-            <div style={{ display: "flex", gap: 10 }}>
-              <button type="button" className="gp-btn" style={{ flex: 1, minHeight: 54 }} disabled={busy} onClick={endPaused}>End</button>
-              <button type="button" className="gp-btn gp-primary" style={{ flex: 1, minHeight: 54 }} disabled={busy} onClick={resume}>Resume</button>
-            </div>
+            <>
+              <button type="button" className="gp-btn" disabled={busy} onClick={endPaused}>End</button>
+              <button type="button" className="gp-btn gp-primary" disabled={busy} onClick={resume}>Resume</button>
+            </>
           ) : breakAt ? (
-            <button type="button" className="gp-btn" style={{ minHeight: 54 }} onClick={() => setBreakAt(0)}>
-              End break
-            </button>
+            <button type="button" className="gp-btn" onClick={() => setBreakAt(0)}>End break</button>
           ) : (
-            <button type="button" className="gp-btn gp-primary" style={{ minHeight: 54 }} disabled={busy || focus.loading} onClick={start}>
+            <button type="button" className="gp-btn gp-primary" disabled={busy || focus.loading} onClick={start}>
               {isBreak ? `Start ${LEN[mode]} min break` : `Start ${planned} min focus`}
             </button>
           )}
-          <p className="gp-sub" style={{ textAlign: "center" }}>Every minute you study counts, even if you stop early or close the app. Breaks don’t count.</p>
         </div>
+        <ErrorNote>{err || focus.error}</ErrorNote>
+        <p className="fc-foot">Every minute you study counts, even if you stop early or close the app. Breaks don’t count.</p>
       </section>
 
-      <div className="gp-stack" style={{ gridColumn: "span 5", gap: 12 }}>
-        <div className="gp-list gp-stats" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>
-          <div>
-            <b>{focus.data ? <CountUp value={focus.data.todayMinutes} format={fmtMin} /> : "–"}</b>
-            <span className="gp-sub">today</span>
-          </div>
-          <div>
-            <b>{focus.data ? <CountUp value={focus.data.weekMinutes} format={fmtMin} /> : "–"}</b>
-            <span className="gp-sub">this week</span>
-          </div>
-        </div>
-        <div className="gp-sec">
-          <h2>Recent sessions</h2>
-        </div>
-        {focus.data && focus.data.sessions.length === 0 ? (
-          <p className="gp-dim" style={{ padding: "0 4px" }}>Your sessions will show here.</p>
-        ) : (
-          <div className="gp-list">
-            {(focus.data?.sessions ?? []).slice(0, 6).map((s) => (
-              <div key={s.id}>
-                <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                  {name(s.subject_id)}
-                  {s.note && <span className="gp-sub" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.note}</span>}
-                </span>
-                <span className="gp-sub">{new Date(s.started_at).toLocaleDateString("en", { weekday: "short" })}</span>
-                <b style={{ width: 56, textAlign: "right" }}>{s.minutes} min</b>
+      <div className="fc-side">
+        {result ? (
+          <section className="t" aria-label="Session saved">
+            <h2>+{fmtMin(result.minutes)} for {name(result.subjectId)}</h2>
+            {result.noted === undefined && (
+              <>
+                <label className="gp-label">
+                  What did you get done?
+                  <textarea className="gp-input" style={{ minHeight: 84 }} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Finished Q1–6 of the physics worksheet" autoFocus />
+                </label>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button type="button" className="gp-btn gp-primary" style={{ flex: 1 }} disabled={busy || !note.trim()} onClick={saveNote}>Save note</button>
+                  <button type="button" className="gp-btn" onClick={() => setResult({ ...result, noted: false })}>Skip</button>
+                </div>
+              </>
+            )}
+            {hits.length > 0 && (
+              <div className="gp-stack" style={{ gap: 8 }}>
+                <span className="gp-sub">Sounds like you finished these. Count them?</span>
+                {hits.map((h, i) => (
+                  <label key={h.id} style={{ display: "flex", gap: 10, alignItems: "center", cursor: "pointer", minHeight: 44 }}>
+                    <input type="checkbox" checked={h.on} onChange={() => setHits(hits.map((x, j) => (j === i ? { ...x, on: !x.on } : x)))} style={{ width: 20, height: 20, accentColor: "var(--mint)" }} />
+                    <span style={{ flex: 1, minWidth: 0 }}>{h.title}</span>
+                    <span className="gp-sub">{h.kind === "task" ? "Mark done" : "Topic covered"}</span>
+                  </label>
+                ))}
+                <button type="button" className="gp-btn gp-primary" disabled={busy || !hits.some((h) => h.on)} onClick={countHits}>Count them</button>
               </div>
-            ))}
+            )}
+            {result.noted !== undefined && !hits.length && result.taskId && taskTitle(result.taskId) && (
+              <button type="button" className="gp-btn" disabled={busy} onClick={() => finishTask(result.taskId!)}>Mark “{taskTitle(result.taskId)}” done</button>
+            )}
+            <button type="button" className="gp-btn" onClick={takeBreak}>Take a 5 min break</button>
+          </section>
+        ) : !isBreak && !open && !paused && !breakAt ? (
+          <section className="t" aria-label="This session">
+            <h2>This session</h2>
+            <Select
+              label="Task"
+              value={task}
+              onChange={(id) => {
+                setTask(id);
+                const t = tasks.data?.tasks.find((x) => x.id === id);
+                if (t?.subject_id) setSubject(t.subject_id);
+              }}
+              options={[{ value: "", label: "No task, just study" }, ...(tasks.data?.tasks ?? []).map((t) => ({ value: t.id, label: t.title }))]}
+            />
+            <Select label="Subject" value={subject} onChange={setSubject} options={[{ value: "", label: "No subject" }, ...(subs.data?.subjects ?? []).map((s) => ({ value: s.id, label: s.name }))]} />
+            <QuickAdd subjectId={subject} onTask={(id) => (tasks.reload(), setTask(id))} />
+            {(tip || plan) && <div className="hr" style={{ height: 1, background: "var(--line)", margin: "4px 0" }} />}
+            {tip && (
+              <div className="row" style={{ alignItems: "center" }}>
+                <span className="st" style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                  <span className="sm dm">Pal suggests</span>
+                  <b>{tip.subject.name} · {tip.suggestedMinutes} min</b>
+                  {tip.reasons.length > 0 && <span className="sm dm">{tip.reasons.join(" · ")}</span>}
+                </span>
+                <button type="button" className="gp-btn" style={{ minHeight: 44, flex: "none" }} onClick={() => {
+                  setSubject(tip.subject.id);
+                  if (tip.suggestedMinutes === LEN.focus) setMode("focus");
+                  else {
+                    setMode("custom");
+                    setCustom(tip.suggestedMinutes);
+                  }
+                }}>Use</button>
+              </div>
+            )}
+            {plan ? (
+              <>
+                <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.5, fontSize: 15, margin: 0 }}>{plan}</p>
+                <span className="gp-note">{fresh ? "AI wrote this plan from your tasks and goals." : "Today's plan, saved on your account (no new AI call)."} AI can make mistakes, so check it against your diary.</span>
+              </>
+            ) : (
+              <form className="fx" style={{ gap: 8, flexWrap: "nowrap" }} onSubmit={(e) => (e.preventDefault(), askPal())}>
+                <input className="gp-input" style={{ flex: 1, minWidth: 0, minHeight: 44 }} maxLength={200} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="I have 40 min, tired…" aria-label="Tell Pal about this session" />
+                <button className="gp-btn" style={{ minHeight: 44, flex: "none" }} disabled={busy}>{busy ? "…" : "Plan it"}</button>
+              </form>
+            )}
+          </section>
+        ) : null}
+
+        <section className="t" aria-label="Your focus time">
+          <div className="fc-stats">
+            <div><b>{focus.data ? <CountUp value={focus.data.todayMinutes} format={fmtMin} /> : "–"}</b><span className="sm dm">today</span></div>
+            <div><b>{focus.data ? <CountUp value={focus.data.weekMinutes} format={fmtMin} /> : "–"}</b><span className="sm dm">this week</span></div>
           </div>
-        )}
+          <h2 style={{ marginTop: 6 }}>Recent sessions</h2>
+          {focus.data && focus.data.sessions.length === 0 ? (
+            <p className="sm dm" style={{ margin: 0 }}>Your sessions will show here.</p>
+          ) : (
+            <div className="st" style={{ gap: 6 }}>
+              {(focus.data?.sessions ?? []).slice(0, 6).map((s) => (
+                <div key={s.id} className="row">
+                  <span className="st" style={{ flex: 1, minWidth: 0, gap: 0 }}>
+                    <span>{name(s.subject_id)}</span>
+                    {s.note && <span className="sm dm" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.note}</span>}
+                  </span>
+                  <span className="sm dm">{new Date(s.started_at).toLocaleDateString("en", { weekday: "short" })}</span>
+                  <b style={{ width: 56, textAlign: "right", flex: "none" }}>{s.minutes} min</b>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </div>
     </div>
@@ -465,7 +452,7 @@ function QuickAdd({ subjectId, onTask }: { subjectId: string; onTask: (id: strin
   };
   if (!kind)
     return (
-      <div className="fx" style={{ justifyContent: "center" }}>
+      <div className="fx" style={{ gap: 4 }}>
         <button type="button" className="copy" onClick={() => setKind("task")}>+ New task</button>
         <button type="button" className="copy" onClick={() => setKind("goal")}>+ New goal</button>
       </div>

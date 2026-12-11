@@ -1,6 +1,0 @@
-<h1 class="ta"><span>Pick</span> <span>a</span> <span>new</span> <span>password</span></h1><p class="dm">At least 8 characters. You'll stay logged in.</p>
-<label class="lb" for="r1">New password<input id="r1" class="in" type="password" value="••••••••••"></label>
-<label class="lb" for="r2">Type it again<input id="r2" class="in" type="password" value="••••••••••"></label>
-<div class="fx"><span class="mk ok">✓</span><span class="sm">Passwords match</span></div>
-<a class="btn pri" style="min-height:50px" href="Dashboard.dc.html">Save and continue</a>
-<div class="err">This link has expired. <a href="Forgot.dc.html" style="color:inherit;text-decoration:underline">Send a new one</a>.</div>

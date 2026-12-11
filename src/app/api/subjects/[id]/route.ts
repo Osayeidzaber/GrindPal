@@ -11,6 +11,8 @@ const Patch = z
     position: z.number().int().min(0).max(1000),
     target_percent: z.number().int().min(1).max(100).nullable(),
     weekly_minutes_target: z.number().int().min(0).max(3000),
+    level: z.enum(["igcse", "o_level", "as_level", "a_level", "ssc", "hsc", "ib", "other"]).nullable(),
+    syllabus_code: z.string().trim().min(1).max(20).nullable(),
   })
   .partial()
   .strict();

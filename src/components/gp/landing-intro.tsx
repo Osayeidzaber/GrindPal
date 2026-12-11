@@ -17,9 +17,9 @@ export function HeroTitle() {
   const d = intro ? 0.7 : 0.05;
   return (
     <h1 className="lp2-h1">
-      <TextAnimate text="Diary in." delay={d} />
+      <TextAnimate text="Messy diary," delay={d} />
       <br />
-      <TextAnimate className="lp2-soft" text="Plan out." delay={d + 0.16} />
+      <TextAnimate text="Calm night." delay={d + 0.16} />
     </h1>
   );
 }

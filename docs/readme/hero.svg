@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360" font-family="Nunito, Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <radialGradient id="bg" cx="25%" cy="0%" r="120%"><stop offset="0" stop-color="#3a1f4f"/><stop offset=".75" stop-color="#16111f"/></radialGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4fa3" stop-opacity="0"/><stop offset=".7" stop-color="#ff4fa3" stop-opacity=".25"/><stop offset="1" stop-color="#ff4fa3" stop-opacity=".6"/></linearGradient>
+    <linearGradient id="line" x1="0" x2="1"><stop offset="0" stop-color="#7fe3d3"/><stop offset="1" stop-color="#ff4fa3"/></linearGradient>
+    <clipPath id="page"><rect x="70" y="70" width="300" height="230" rx="8"/></clipPath>
+  </defs>
+  <rect width="960" height="360" rx="28" fill="url(#bg)"/>
+  <!-- diary page -->
+  <g transform="rotate(-3 220 185)">
+    <rect x="70" y="70" width="300" height="230" rx="8" fill="#fbf6e6"/>
+    <g stroke="#b9c6dc" stroke-opacity=".6"><line x1="70" y1="128" x2="370" y2="128"/><line x1="70" y1="168" x2="370" y2="168"/><line x1="70" y1="208" x2="370" y2="208"/><line x1="70" y1="248" x2="370" y2="248"/></g>
+    <line x1="100" y1="70" x2="100" y2="300" stroke="#f08a8a" stroke-opacity=".6"/>
+    <text x="112" y="100" font-size="13" font-weight="800" fill="#9a6b50" letter-spacing="2">TUE 9 · DIARY</text>
+    <g font-size="19" font-weight="800" fill="#2a3150">
+      <text x="112" y="150">Maths ex 4B q1–12</text>
+      <text x="112" y="190">Phys w/sheet THU</text>
+      <text x="112" y="230">Hist: para source B</text>
+      <text x="112" y="270">Bio: label cell diag</text>
+    </g>
+    <g clip-path="url(#page)">
+      <rect x="70" y="0" width="300" height="46" fill="url(#beam)">
+        <animate attributeName="y" values="24;300;24" dur="3.2s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/>
+      </rect>
+      <rect x="70" y="0" width="300" height="2" fill="#ff4fa3">
+        <animate attributeName="y" values="70;346;70" dur="3.2s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/>
+      </rect>
+    </g>
+  </g>
+  <!-- arrow -->
+  <path d="M400 185 H470" stroke="url(#line)" stroke-width="4" stroke-linecap="round" stroke-dasharray="10 10">
+    <animate attributeName="stroke-dashoffset" from="40" to="0" dur="1s" repeatCount="indefinite"/>
+  </path>
+  <path d="M462 175 L476 185 L462 195" fill="none" stroke="#ff4fa3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- plan -->
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+    <text x="510" y="92" font-size="15" font-weight="700" fill="#f4f2f7">Tonight's plan</text>
+    <rect x="510" y="104" width="380" height="6" rx="3" fill="#ffffff" fill-opacity=".12"/>
+    <rect x="510" y="104" width="0" height="6" rx="3" fill="url(#line)"><animate attributeName="width" values="0;380;380;0" keyTimes="0;.6;.9;1" dur="6s" repeatCount="indefinite"/></rect>
+    <g>
+      <g opacity="0"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.08;.9;1" dur="6s" repeatCount="indefinite"/>
+        <rect x="510" y="126" width="380" height="44" rx="12" fill="#221a2c"/><circle cx="534" cy="148" r="8" fill="none" stroke="#7fe3d3" stroke-width="2"/><text x="554" y="153" font-size="15" fill="#f4f2f7">Maths ex 4B, q1–12</text><text x="826" y="153" font-size="13" fill="#a8a2b3">Wed · 25m</text></g>
+      <g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.15;.23;.9;1" dur="6s" repeatCount="indefinite"/>
+        <rect x="510" y="178" width="380" height="44" rx="12" fill="#221a2c"/><circle cx="534" cy="200" r="8" fill="none" stroke="#c9b6f2" stroke-width="2"/><text x="554" y="205" font-size="15" fill="#f4f2f7">Physics worksheet</text><text x="826" y="205" font-size="13" fill="#a8a2b3">Thu · 20m</text></g>
+      <g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.3;.38;.9;1" dur="6s" repeatCount="indefinite"/>
+        <rect x="510" y="230" width="380" height="44" rx="12" fill="#221a2c"/><circle cx="534" cy="252" r="8" fill="none" stroke="#f2b97a" stroke-width="2"/><text x="554" y="257" font-size="15" fill="#f4f2f7">History paragraph</text><text x="826" y="257" font-size="13" fill="#a8a2b3">Wed · 15m</text></g>
+      <g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.45;.53;.9;1" dur="6s" repeatCount="indefinite"/>
+        <rect x="510" y="282" width="380" height="44" rx="12" fill="#221a2c"/><circle cx="534" cy="304" r="8" fill="none" stroke="#ff7ab8" stroke-width="2"/><text x="554" y="309" font-size="15" fill="#f4f2f7">Biology cell diagram</text><text x="826" y="309" font-size="13" fill="#a8a2b3">Fri · 10m</text></g>
+    </g>
+  </g>
+</svg>

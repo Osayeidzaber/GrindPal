@@ -1,5 +1,3 @@
-import "./(app)/app.css";
-import "./(app)/kit.css";
 import "./landing.css";
 import "./landing2.css";
 import "./landing3.css";
@@ -51,10 +49,9 @@ export default function Landing() {
         <section className="lp3-hero">
           <div className="lp3-glow" aria-hidden />
           <div className="lp3-hero-copy">
-            <h1 className="lp3-h1"><span>Diary in.</span><span>Plan out.</span></h1>
+            <h1 className="lp3-h1"><span>Messy diary,</span><span>Calm night.</span></h1>
             <p className="lp3-lede">Snap the homework you scribbled in your diary. Pal turns it into tonight&apos;s plan, sorted by what&apos;s due first. Free for students.</p>
             <div className="lp3-actions"><StartCta /><DemoButton className="btn lp2-ghost" /></div>
-            <p className="lp3-trust">Diary photos are deleted right after reading.</p>
           </div>
           <NightDemo />
         </section>

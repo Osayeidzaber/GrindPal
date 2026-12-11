@@ -2,7 +2,7 @@ import { z } from "zod";
 import { assertOwned, check, parseBody, requireStudent, route } from "@/lib/api";
 import { isoDate } from "@/lib/validators";
 
-const SELECT = "id, subject_id, board, code, year, session, paper, score, max_score, minutes, limit_minutes, thresholds, mistakes, done_on, created_at, subjects(name, color)";
+const SELECT = "id, subject_id, doc_id, board, code, year, session, paper, score, max_score, minutes, limit_minutes, thresholds, mistakes, done_on, created_at, subjects(name, color)";
 
 /** Past papers done, newest first. */
 export const GET = route(async () => {
@@ -13,10 +13,11 @@ export const GET = route(async () => {
 const Grade = z.enum(["A*", "A", "B", "C", "D", "E", "U", "9", "8", "7", "6", "5", "4"]);
 export const PaperInput = z.object({
   subject_id: z.uuid().nullable().optional(),
-  board: z.enum(["cambridge", "edexcel", "other"]).default("cambridge"),
+  board: z.enum(["cambridge", "edexcel", "national_bd", "other"]).default("cambridge"),
   code: z.string().trim().max(20).nullable().optional(),
   year: z.number().int().min(2000).max(2100),
-  session: z.enum(["may_june", "oct_nov", "feb_mar", "jan"]),
+  session: z.enum(["may_june", "oct_nov", "feb_mar", "jan", "annual", "test", "other"]),
+  doc_id: z.uuid().nullable().optional(),
   paper: z.string().trim().min(1).max(60),
   score: z.number().min(0).max(1000).nullable().optional(),
   max_score: z.number().positive().max(1000),
@@ -31,6 +32,7 @@ export const POST = route(async (request: Request) => {
   const { db, user } = await requireStudent();
   const body = await parseBody(request, PaperInput);
   await assertOwned(db, "subjects", user.id, [body.subject_id]);
+  await assertOwned(db, "study_papers", user.id, [body.doc_id]);
   const paper = check(await db.from("past_papers").insert({ ...body, user_id: user.id }).select(SELECT).single(), "save the paper");
   return Response.json({ paper }, { status: 201 });
 });

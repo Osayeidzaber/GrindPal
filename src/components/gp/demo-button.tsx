@@ -5,7 +5,7 @@ import { api } from "@/lib/client";
 import { startWipe } from "./wipe";
 
 /** Signs into the sample student. Secondary style: mint stays reserved for the main CTA. */
-export function DemoButton({ className = "gp-btn", onError }: { className?: string; onError?: (m: string) => void }) {
+export function DemoButton({ className = "gp-btn", onError, label = "Try the demo — no sign-up", compact = false }: { className?: string; onError?: (m: string) => void; label?: string; compact?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -23,8 +23,8 @@ export function DemoButton({ className = "gp-btn", onError }: { className?: stri
   };
   return (
     <>
-    <button type="button" className={className} onClick={go} disabled={busy} style={{ minHeight: 52 }}>
-      {busy ? "Opening the demo…" : "Try the demo — no sign-up"}
+    <button type="button" className={className} onClick={go} disabled={busy} style={compact ? undefined : { minHeight: 52 }}>
+      {busy ? "Opening…" : label}
     </button>
     {err && <span role="alert" className="gp-dim" style={{ fontSize: 14 }}>{err}</span>}
     </>

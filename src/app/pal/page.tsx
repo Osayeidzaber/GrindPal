@@ -1,4 +1,3 @@
-import "../(app)/app.css";
 import { notFound } from "next/navigation";
 import { Pal, PAL_STATES } from "@/components/gp/pal";
 

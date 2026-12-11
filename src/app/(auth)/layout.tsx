@@ -1,5 +1,3 @@
-import "../(app)/app.css";
-import "../(app)/kit.css";
 import "../landing.css";
 import { BrandLogo } from "@/components/gp/brand";
 import { AuthSide } from "@/components/gp/auth-side";

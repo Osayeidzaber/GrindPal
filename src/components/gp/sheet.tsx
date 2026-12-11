@@ -23,7 +23,16 @@ export function Sheet({ open, onOpenChange, title, children }: { open: boolean; 
     <Drawer.Root open={open} onOpenChange={onOpenChange} shouldScaleBackground={false}>
       <Drawer.Portal>
         <Drawer.Overlay className="gp-sheet-scrim" />
-        <Drawer.Content className="gp gp-sheet" aria-describedby={undefined}>
+        <Drawer.Content
+          className="gp gp-sheet"
+          aria-describedby={undefined}
+          tabIndex={-1}
+          // Move focus into the sheet (the panel itself, not a field, so the phone keyboard stays down); Radix keeps it trapped there.
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            (e.currentTarget as HTMLElement | null)?.focus({ preventScroll: true });
+          }}
+        >
           <span className="gp-sheet-grab" aria-hidden />
           <Drawer.Title className="gp-sheet-head">{title}</Drawer.Title>
           <div className="gp-sheet-body">{children}</div>
