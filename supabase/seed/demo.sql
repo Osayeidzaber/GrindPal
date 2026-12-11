@@ -22,6 +22,14 @@ begin
   insert into public.subjects (user_id, name, color, position, target_percent) values (uid, 'Maths', '#3DDC97', 1, 85) returning id into mat;
   insert into public.subjects (user_id, name, color, position, target_percent) values (uid, 'Geography', '#FF8A3D', 2, 75) returning id into geo;
 
+  -- Weekly timetable (0 = Sunday), so the Planner calendar shows classes on each school day.
+  insert into public.timetable_slots (user_id, subject_id, day_of_week, start_time, end_time, room) values
+    (uid, mat, 1, '08:30', '09:30', 'R12'), (uid, phy, 1, '10:00', '11:00', 'Lab 2'), (uid, geo, 1, '13:00', '14:00', 'R5'),
+    (uid, phy, 2, '08:30', '09:30', 'Lab 2'), (uid, mat, 2, '11:00', '12:00', 'R12'),
+    (uid, geo, 3, '08:30', '09:30', 'R5'), (uid, mat, 3, '10:00', '11:00', 'R12'), (uid, phy, 3, '13:00', '14:00', 'Lab 2'),
+    (uid, mat, 4, '08:30', '09:30', 'R12'), (uid, geo, 4, '11:00', '12:00', 'R5'),
+    (uid, phy, 5, '08:30', '09:30', 'Lab 2'), (uid, mat, 5, '10:00', '11:00', 'R12');
+
   insert into public.syllabus_topics (user_id, subject_id, title, position, status) values
     (uid, phy, 'Forces and motion', 0, 'covered'), (uid, phy, 'Energy', 1, 'in_progress'),
     (uid, phy, 'Waves', 2, 'not_started'), (uid, phy, 'Electricity', 3, 'not_started'),
