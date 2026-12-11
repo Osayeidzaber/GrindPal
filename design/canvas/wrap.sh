@@ -4,8 +4,9 @@
 # width <= 430 = phone board: body/Name.inner is the content, framed with phone header + floating pill + drawer.
 # body/Name.html = page content; optional body/Name.js = class methods: init() -> extra state, extra(s) -> extra renderVals.
 N=$1; T=$2; A=$3; H=$4; W=${5:-1440}; B=body/$N.html
-CSS=/_blob/bae90eb0440961bffd01b1ea4545f7ac
+CSS=/_blob/8c3e00c22f3cc2cf76f72af7f0978675
 ic(){ case $1 in
+ check) p='<path d="M5 12l4 4 10-10"/>';;
  home) p='<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>';;
  moon) p='<path d="M20 15A8 8 0 1 1 9 4a6 6 0 0 0 11 11z"/>';;
  book) p='<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>';;
@@ -46,17 +47,19 @@ cat <<H1
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&amp;family=Nunito:wght@800;900&amp;display=swap" rel="stylesheet">
 <style>body{margin:0;background:#121016}</style>
 H1
+[ -f body/$N.css ] && { echo '<style>'; cat body/$N.css; echo '</style>'; }
 [ -n "$PH" ] && echo '<style>.gp.nav2.phn{width:390px;height:844px}.phn .drawer{width:262px;padding:20px 14px;overflow:auto}.phn .shell{height:844px;min-height:0;overflow:hidden}.phn .shell.open{transform:translateX(246px) scale(.88);border-radius:32px}.phn .shell.open~.dock{transform:translateX(246px) scale(.88);opacity:0;pointer-events:none}.dock.ph{position:absolute;left:12px;right:12px;bottom:12px;width:auto;justify-content:space-between;transition:transform .5s var(--e),opacity .3s}.dock.ph a,.dock.ph button{flex-direction:column;gap:3px;height:56px;padding:0;flex:1;justify-content:center;font-size:11px}.phn .askp{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:70%;animation-name:askup}@keyframes askup{from{transform:translateY(40px);opacity:0}}</style>'
 cat <<H1b
 </helmet>
 H1b
 if [ "$A" != "auth" ]; then
 echo '<div class="gp nav2'"${PH:+ phn}"'">'
+[ -z "$PH" ] && echo '<div class="palwipe" aria-hidden="true"><i></i><img src="/_blob/627984ba6f858787a062d8d664d0b739" alt=""><b>Grind<span>Pal</span></b></div>'
 echo '<aside class="drawer" aria-label="All pages">'
 echo '<div class="fx" style="gap:10px;padding:0 6px 14px"><i class="av"><i style="background:var(--lav);width:42px;height:42px;font-size:14px">DE</i></i><div class="st" style="gap:0"><b>Demo</b><span class="sm dm">Level 3 · 13 day streak</span></div></div>'
-echo '<span class="grp">Today</span>'; dl Dashboard home Today; dl Tonight moon Tonight; dl Diary cam "Snap diary"
-echo '<span class="grp">Plan</span>'; dl Planner cal "Planner &amp; calendar"; dl Exams flag Exams; dl Goals target Goals
-echo '<span class="grp">Learn</span>'; dl Study book "Flashcards &amp; tests"; dl Notes note Notes; dl Subjects grid Subjects; dl Focus timer Focus
+echo '<span class="grp">Today</span>'; dl Dashboard home Today; dl Tonight moon Tonight; dl Work check "My work"; dl Diary cam "Snap diary"
+echo '<span class="grp">Plan</span>'; dl Planner cal "Planner &amp; calendar"; dl Exams flag Exams; dl Papers note "Past papers"; dl Goals target Goals
+echo '<span class="grp">Learn</span>'; dl Study book "Flashcards &amp; tests"; dl Notes note Notes; dl Technique target "Exam technique"; dl Subjects grid Subjects; dl Focus timer Focus
 echo '<span class="grp">You</span>'; dl Progress chart Progress; dl Rewards gift "Pal &amp; rewards"; dl Friends users Friends; dl Settings cog Settings
 echo '<button class="dl" style="margin-top:auto" onClick="{{ toggleMenu }}">'"$(ic esc)"'Close menu</button>'
 echo '</aside>'
@@ -89,7 +92,9 @@ cat <<'ASK'
 ASK
 echo '</div>'
 else
-echo '<div class="gp">'; cat "$B"; echo '</div>'
+echo '<div class="gp">'
+[ -z "$PH" ] && echo '<div class="palwipe" aria-hidden="true"><i></i><img src="/_blob/627984ba6f858787a062d8d664d0b739" alt=""><b>Grind<span>Pal</span></b></div>'
+cat "$B"; echo '</div>'
 fi
 cat <<H2
 </x-dc>

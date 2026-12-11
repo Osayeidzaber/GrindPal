@@ -18,7 +18,7 @@ export function Slide({ children, from = "left", delay = 0, className }: { child
 }
 
 /** Big glowing tile with the cursor spotlight. */
-export function Tile({ children, className, glow = "rgba(166,227,211,.18)" }: { children: ReactNode; className?: string; glow?: string }) {
+export function Tile({ children, className, glow = "rgba(255,255,255,.07)" }: { children: ReactNode; className?: string; glow?: string }) {
   return (
     <SpotlightCard className={`lp2-tile ${className ?? ""}`} spotlightColor={glow} spotlightSize={420} borderGlow={0.5} theme="dark">
       {children}

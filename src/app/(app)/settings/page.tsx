@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { api, useApi } from "@/lib/client";
 import { ErrorNote, Rows, Segmented } from "@/components/gp/ui";
 import { Select } from "@/components/gp/select";
+import { CURRICULA } from "@/lib/curriculum";
 import { COMPANIONS } from "@/lib/game/companions";
 import { applyPrefs, clearPrefs } from "@/components/gp/prefs";
 import SquishSwitch from "@/components/rb/SquishSwitch";
@@ -14,7 +15,7 @@ import { ExamsSection } from "@/components/gp/exams";
 import { Avatar, AVATAR_COLOURS, AVATAR_MOODS, parseAvatar } from "@/components/gp/avatar";
 import Link from "next/link";
 
-type Me = { profile: { nickname: string; avatar: string | null; companion: string; companion_name: string | null; vibe: string; study_start: string; large_text: boolean; high_contrast: boolean; reduce_motion: boolean } };
+type Me = { profile: { nickname: string; avatar: string | null; curriculum?: string | null; companion: string; companion_name: string | null; vibe: string; study_start: string; large_text: boolean; high_contrast: boolean; reduce_motion: boolean } };
 type Prefs = Pick<Me["profile"], "large_text" | "high_contrast" | "reduce_motion">;
 
 const TOGGLES: { key: keyof Prefs; label: string; hint: string }[] = [
@@ -101,6 +102,16 @@ export default function Settings() {
               value={p.companion}
               onChange={(companion) => save({ companion })}
               options={Object.entries(COMPANIONS).map(([value, c]) => ({ value, label: `${c.name} · ${c.species}` }))}
+            />
+          </div>
+          <div className="gp-label" style={{ flex: "1 1 180px" }}>
+            Curriculum
+            <Select
+              label="Curriculum"
+              placeholder="Not set"
+              value={p.curriculum ?? ""}
+              onChange={(curriculum) => save({ curriculum: curriculum || null })}
+              options={CURRICULA.map((c) => ({ value: c.id, label: c.name }))}
             />
           </div>
           <label className="gp-label" style={{ flex: "1 1 180px" }}>

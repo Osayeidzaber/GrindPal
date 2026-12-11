@@ -33,10 +33,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         {/* Applies cached display prefs (gp-large/gp-contrast/gp-reduce) before first paint — mirrors gp/prefs.ts.
+            Also flags the landing's first-visit preloader (html[data-intro], once per browser, never with reduced motion).
             Must stay a plain script in <head>: next/script beforeInteractive runs after paint, and a body script gets React's hoist warning. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var p=JSON.parse(localStorage.getItem("gp_prefs")||"null");if(p){var c=document.documentElement.classList;p[0]&&c.add("gp-large");p[1]&&c.add("gp-contrast");p[2]&&c.add("gp-reduce")}}catch(e){}`,
+            __html: `try{var p=JSON.parse(localStorage.getItem("gp_prefs")||"null");if(p){var c=document.documentElement.classList;p[0]&&c.add("gp-large");p[1]&&c.add("gp-contrast");p[2]&&c.add("gp-reduce")}}catch(e){}try{var h=document.documentElement;if(location.pathname==="/"&&!localStorage.getItem("gp_intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!h.classList.contains("gp-reduce")){h.setAttribute("data-intro","");localStorage.setItem("gp_intro","1")}}catch(e){}`,
           }}
         />
       </head>

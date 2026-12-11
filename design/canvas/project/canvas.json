@@ -32,7 +32,7 @@
    "x": 0,
    "y": 0,
    "w": 1440,
-   "h": 2350,
+   "h": 3900,
    "title": "Landing /",
    "page": "public",
    "is_interactive": true,
@@ -314,10 +314,61 @@
    "page": "public",
    "is_interactive": true,
    "expand": "fill"
+  },
+  "Work.dc.html": {
+   "x": 0,
+   "y": 5720,
+   "w": 1440,
+   "h": 1080,
+   "title": "My work /work (new)",
+   "page": "app",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "Papers.dc.html": {
+   "x": 1520,
+   "y": 5720,
+   "w": 1440,
+   "h": 1220,
+   "title": "Past papers /papers (new)",
+   "page": "app",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "Technique.dc.html": {
+   "x": 3040,
+   "y": 5720,
+   "w": 1440,
+   "h": 1000,
+   "title": "Study \u2192 Exam technique (new)",
+   "page": "app",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "About.dc.html": {
+   "x": 4560,
+   "y": 5720,
+   "w": 1440,
+   "h": 1060,
+   "title": "How it works /about (new)",
+   "page": "app",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "Onboarding.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 980,
+   "title": "Onboarding (interactive) /signup \u2192 /setup",
+   "page": "public",
+   "is_interactive": true,
+   "expand": "fill"
   }
  },
  "order": [
   "Main.dc.html",
+  "Onboarding.dc.html",
   "Login.dc.html",
   "Signup.dc.html",
   "Forgot.dc.html",
@@ -345,7 +396,11 @@
   "Notes.dc.html",
   "Exams.dc.html",
   "NotFound.dc.html",
-  "ErrorPage.dc.html"
+  "ErrorPage.dc.html",
+  "Work.dc.html",
+  "Papers.dc.html",
+  "Technique.dc.html",
+  "About.dc.html"
  ],
  "notes": {},
  "designSystems": []

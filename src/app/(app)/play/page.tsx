@@ -1,5 +1,6 @@
 "use client";
 import { haptic } from "@/components/gp/haptic";
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api, useApi } from "@/lib/client";
@@ -22,6 +23,8 @@ type Game = {
   bosses: Boss[];
   achievements: { key: string; title: string; desc: string; unlocked: boolean }[];
 };
+const GO: Record<string, string> = { diary: "/diary", focus25: "/focus", cards10: "/learn", quiz1: "/learn", hard70: "/learn" };
+
 type Shop = { coins: number; items: { key: string; kind: string; name: string; price: number; min_level: number; owned: number }[] };
 
 // Themes and skins are left out: the app keeps one dark look, and the mascot art has no variants yet.
@@ -83,7 +86,7 @@ export default function Play() {
       )}
       {g && (
         <div className="g a">
-          <section className="c4 t"><div className="fx sp"><h2>Today&apos;s missions</h2><span className="sm dm">reset at midnight</span></div>
+          <section className="c6 t"><div className="fx sp"><h2>Today&apos;s missions</h2><span className="sm dm">reset at midnight</span></div>
           <div className="gp-list" aria-label="Today's missions">
             {g.missions.map((m) => (
               <div key={m.key} style={{ flexWrap: "wrap" }}>
@@ -95,15 +98,17 @@ export default function Play() {
                 {m.claimed ? (
                   <span className="gp-sub">Claimed</span>
                 ) : (
-                  <button type="button" className={`gp-btn${m.complete ? " gp-primary" : ""}`} disabled={!m.complete || busy === m.key} onClick={() => claimMission(m)}>
-                    {m.complete ? "Claim" : "Not yet"}
-                  </button>
+                  m.complete ? (
+                    <button type="button" className="gp-btn gp-primary" disabled={busy === m.key} onClick={() => claimMission(m)}>Claim</button>
+                  ) : (
+                    <Link href={GO[m.key] ?? "/dashboard"} className="gp-btn">Do it</Link>
+                  )
                 )}
               </div>
             ))}
           </div>
           </section>
-          <section className="c4 t"><div className="fx sp"><h2>Exam bosses</h2><span className="tag">{g.bosses.filter((b) => !b.defeated).length} live</span></div>
+          <section className="c6 t"><div className="fx sp"><h2>Exam bosses</h2><span className="tag">{g.bosses.filter((b) => !b.defeated).length} live</span></div>
           {g.bosses.length === 0 ? (
             <p className="gp-dim">No exams yet. Each exam you add becomes a boss, and study in that subject does damage.</p>
           ) : (
@@ -121,13 +126,14 @@ export default function Play() {
                   {b.defeated && !b.rewardClaimed && (
                     <button type="button" className="gp-btn gp-primary" disabled={busy === b.examId} onClick={() => claimBoss(b)}>Claim</button>
                   )}
+                  {!b.defeated && <Link href="/focus" className="gp-btn">Fight: focus</Link>}
                   {b.rewardClaimed && <span className="gp-sub">Beaten</span>}
                 </div>
               ))}
             </div>
           )}
           </section>
-          <section className="c4 t"><div className="fx sp"><h2>Badges</h2><span className="sm dm">{unlocked} of {g.achievements.length}</span></div>
+          <section className="c12 t"><div className="fx sp"><h2>Badges</h2><span className="sm dm">{unlocked} of {g.achievements.length}</span></div>
           <div className="tx-grid" aria-label="Badges">
             {g.achievements.map((a) => (
               <div key={a.key} style={{ opacity: a.unlocked ? 1 : 0.5 }}>

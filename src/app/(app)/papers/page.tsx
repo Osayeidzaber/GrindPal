@@ -7,6 +7,19 @@ import { ErrorNote, Rows } from "@/components/gp/ui";
 import { Select } from "@/components/gp/select";
 import { Pal } from "@/components/gp/pal";
 
+const STEPS = [
+  ["Get a real paper", "Download a past paper and its mark scheme from your board (see the guide on this page)."],
+  ["Sit it timed", "Press \u201cSit a timed paper\u201d. The timer is the real exam length and counts as focus time."],
+  ["Mark it honestly", "Use the official mark scheme. Enter your score and, for each lost mark, the topic."],
+  ["See your grade", "Add the board\u2019s grade thresholds. GrindPal shows your grade, marks to the next one, and your weakest topics."],
+] as const;
+
+const BOARDS = [
+  { id: "cie", name: "Cambridge", papers: "On the Cambridge International website (School Support Hub, or the free sample papers on each syllabus page). Your teacher can also give you recent ones.", grades: "Each session has a grade threshold table (PDF) on the Cambridge website. Find your paper code (e.g. 0625/42) and copy the A*/A/B/C marks." },
+  { id: "edx", name: "Edexcel", papers: "On the Pearson Qualifications website: pick your qualification, then Course materials \u2192 Exam materials.", grades: "Pearson publishes grade boundaries for every series. Copy the 9\u20134 (or A*\u2013E) boundaries for your paper." },
+  { id: "bd", name: "SSC/HSC", papers: "Board question papers from previous years, from your school or your education board\u2019s website.", grades: "Grades are fixed by percentage: A+ 80, A 70, A\u2212 60, B 50, C 40, D 33. Log it out of 100 and read your grade from the percentage GrindPal shows." },
+] as const;
+
 /**
  * Past papers, for senior (O/A Level, IGCSE) students.
  * Research: past papers are their main revision tool, but they rush through them without learning from mistakes,
@@ -44,6 +57,10 @@ export default function PastPapers() {
   const subs = useApi<{ subjects: Subj[] }>("/api/subjects");
   const [adding, setAdding] = useState<null | "log" | "timed">(null);
   const [open, setOpen] = useState<string | null>(null);
+  const me = useApi<{ profile: { curriculum?: string | null } }>("/api/me");
+  const [picked, setBoard] = useState<(typeof BOARDS)[number]["id"] | null>(null);
+  const cur = me.data?.profile.curriculum;
+  const board = picked ?? (cur === "edexcel" ? "edx" : cur === "national_bd" ? "bd" : "cie");
   const [err, setErr] = useState<string | null>(null);
   const list = useMemo(() => papers.data?.papers ?? [], [papers.data]);
   const subjects = subs.data?.subjects ?? [];
@@ -97,6 +114,15 @@ export default function PastPapers() {
           <button type="button" className="btn pri" onClick={() => setAdding(adding === "timed" ? null : "timed")} aria-expanded={adding === "timed"}>Sit a timed paper</button>
         </div>
       </div>
+      <ol className="g a start pp-steps" aria-label="How past papers work">
+        {STEPS.map(([title, text], i) => (
+          <li key={title} className="c3 t" style={{ gap: 4 }}>
+            <span className="tag" style={{ alignSelf: "flex-start" }}>Step {i + 1}</span>
+            <b>{title}</b>
+            <span className="sm dm">{text}</span>
+          </li>
+        ))}
+      </ol>
       <ErrorNote>{papers.error || err}</ErrorNote>
 
       {adding && <PaperForm timed={adding === "timed"} subjects={subjects} onDone={() => (setAdding(null), papers.reload())} onCancel={() => setAdding(null)} />}
@@ -147,9 +173,9 @@ export default function PastPapers() {
           <section className="t">
             <h2>Where you lose marks</h2>
             {weak.length ? weak.map((w) => (
-              <div key={w.topic} className="fx" style={{ flexWrap: "nowrap" }}>
-                <span className="sm" style={{ flex: 1, textTransform: "capitalize" }}>{w.topic}</span>
-                <span className="tag" style={{ color: "var(--orange)" }}>−{w.marks} marks</span>
+              <div key={w.topic} className="st" style={{ gap: 3 }}>
+                <div className="fx sp sm" style={{ flexWrap: "nowrap" }}><span style={{ textTransform: "capitalize" }}>{w.topic}</span><span style={{ color: "var(--orange)" }}>−{w.marks} marks</span></div>
+                <div className="bar"><i style={{ width: `${(100 * w.marks) / weak[0].marks}%`, background: "var(--orange)" }} /></div>
               </div>
             )) : <span className="sm dm">Log mistakes on a paper and your weakest topics show up here.</span>}
             {weak.length > 0 && <p className="sm dm">Revise these first. Make flashcards from them in Study → Notes.</p>}
@@ -164,8 +190,17 @@ export default function PastPapers() {
             )) : <span className="sm dm">Scores appear here as you log papers.</span>}
           </section>
           <section className="t">
-            <h2>How grades work</h2>
-            <p className="sm dm">Boards turn raw marks into grades using a threshold table for each paper and session. Copy the thresholds into a paper and GrindPal shows your grade and how many marks you need for the next one. Without them it shows your percentage only.</p>
+            <h2>Where to find papers</h2>
+            <div className="seg" role="tablist" aria-label="Exam board">
+              {BOARDS.map((b) => <button key={b.id} type="button" role="tab" aria-selected={board === b.id} className={board === b.id ? "on" : undefined} onClick={() => setBoard(b.id)}>{b.name}</button>)}
+            </div>
+            {BOARDS.filter((b) => b.id === board).map((b) => (
+              <div key={b.id} className="st" style={{ gap: 8 }}>
+                <p className="sm"><b>Papers and mark schemes:</b> <span className="dm">{b.papers}</span></p>
+                <p className="sm"><b>Grades:</b> <span className="dm">{b.grades}</span></p>
+              </div>
+            ))}
+            <p className="sm dm">GrindPal never guesses a grade. With no thresholds it shows your percentage only.</p>
           </section>
         </aside>
       </div>
@@ -284,6 +319,27 @@ function PaperForm({ timed, subjects, onDone, onCancel }: { timed: boolean; subj
   );
 }
 
+/** Score against the board's thresholds: where you are, and how far to the next line. */
+function Ladder({ paper }: { paper: Paper }) {
+  const t = paper.thresholds ?? {};
+  const lines = GRADES.filter((g) => typeof t[g] === "number").map((g) => ({ g, at: t[g] }));
+  if (paper.score === null || !lines.length) return null;
+  const pos = (v: number) => `${Math.min(100, (100 * v) / paper.max_score)}%`;
+  const next = nextGrade(paper.score, t);
+  return (
+    <div className="st" style={{ gap: 6 }} role="img" aria-label={`Score ${paper.score} of ${paper.max_score}. ${lines.map((l) => `${l.g} at ${l.at}`).join(", ")}.`}>
+      <b className="sm">Your score against the thresholds</b>
+      <div style={{ position: "relative", height: 30, borderRadius: 10, background: "var(--raised)" }}>
+        <i style={{ position: "absolute", inset: "0 auto 0 0", width: pos(paper.score), borderRadius: 10, background: "var(--lav)" }} />
+        {lines.map((l) => <span key={l.g} style={{ position: "absolute", left: pos(l.at), top: -3, bottom: -3, borderLeft: `2px dashed ${next?.grade === l.g ? "var(--mint)" : "var(--dim)"}` }} />)}
+      </div>
+      <div style={{ position: "relative", height: 18 }} className="sm dm">
+        {lines.map((l) => <span key={l.g} style={{ position: "absolute", left: pos(l.at), transform: "translateX(-50%)", color: next?.grade === l.g ? "var(--mint)" : undefined }}>{l.g} {l.at}</span>)}
+      </div>
+    </div>
+  );
+}
+
 function PaperDetail({ paper, onSaved, onDelete, onError }: { paper: Paper; onSaved: () => void; onDelete: () => void; onError: (e: string) => void }) {
   const [m, setM] = useState({ topic: "", marks: "1", note: "" });
   const mistakes = paper.mistakes ?? [];
@@ -297,6 +353,7 @@ function PaperDetail({ paper, onSaved, onDelete, onError }: { paper: Paper; onSa
   };
   return (
     <div className="pp-detail">
+      <Ladder paper={paper} />
       <b className="sm">Mistake log</b>
       <p className="sm dm">For each question you lost marks on: which topic, how many marks, and why (didn&apos;t know it, misread the command word, ran out of time…).</p>
       {mistakes.map((x, i) => (

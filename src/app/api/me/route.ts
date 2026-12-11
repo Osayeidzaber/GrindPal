@@ -9,6 +9,9 @@ export const GET = route(async () => {
   // Avatar lives in its own query so the app keeps working before its migration is applied.
   const { data: av } = await db.from("profiles").select("avatar").eq("id", user.id).maybeSingle();
   profile.avatar = (av as { avatar?: string | null } | null)?.avatar ?? null;
+  // Same for curriculum (migration 20261221000000).
+  const { data: cu } = await db.from("profiles").select("curriculum").eq("id", user.id).maybeSingle();
+  profile.curriculum = (cu as { curriculum?: string | null } | null)?.curriculum ?? null;
   const { data: used } = await db.rpc("ai_calls_today");
   return Response.json({
     email: user.email,
@@ -40,6 +43,7 @@ const Body = z
     companion_name: z.string().trim().min(1).max(24).nullable(),
     vibe: z.enum(["formal", "fun", "brainrot"]),
     avatar: z.string().regex(/^[a-z]{3,12}:[a-z]{3,8}$/).nullable(),
+    curriculum: z.enum(["cambridge", "edexcel", "ib", "national_bd", "other"]).nullable(),
   })
   .partial()
   .strict();
@@ -51,6 +55,7 @@ export const PATCH = route(async (request: Request) => {
   check(await db.from("profiles").update(body).eq("id", user.id), "save settings");
   const profile = await getProfile(db, user.id);
   if ("avatar" in body) profile.avatar = body.avatar ?? null;
+  if ("curriculum" in body) profile.curriculum = body.curriculum ?? null;
   return Response.json({ profile });
 });
 

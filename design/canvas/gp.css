@@ -136,3 +136,27 @@ background:var(--bg);color:var(--tx);font:500 14px/1.45 Geist,Inter,system-ui,sa
 /* Desktop: the pill sits in the top bar, centred; phones: it floats at the bottom */
 .top2 .dock{position:static;margin:0 auto;box-shadow:none;background:var(--sf);backdrop-filter:none}
 @media(max-width:720px){.top2 .dock{position:fixed;left:12px;right:12px;bottom:12px;width:auto;justify-content:space-around;box-shadow:0 12px 32px oklch(0 0 0 / .45)}.top2 .dock a span,.top2 .dock button span{font-size:11px}}
+/* ---- Spice pass: Pal page transition, scroll reveals, marquee ---- */
+.palwipe{position:fixed;inset:0;z-index:200;display:grid;place-items:center;align-content:center;gap:10px;pointer-events:none;animation:pw-out .75s .7s cubic-bezier(.76,0,.24,1) forwards}
+.palwipe i{position:absolute;inset:0;background:radial-gradient(110% 90% at 50% 20%,oklch(0.46 0.19 318),oklch(0.22 0.1 298) 70%)}
+.palwipe img{position:relative;width:132px;animation:pw-pal .9s cubic-bezier(.22,1,.36,1) both}
+.palwipe b{position:relative;font:900 30px Nunito,sans-serif;color:#fff;letter-spacing:-.02em;animation:pw-pal .9s .08s cubic-bezier(.22,1,.36,1) both}.palwipe b span{color:var(--pink)}
+@keyframes pw-out{to{transform:translateY(-102%);border-radius:0 0 50% 50%/0 0 120px 120px}}
+@keyframes pw-pal{0%{opacity:0;transform:translateY(46px) scale(.6) rotate(-8deg)}55%{opacity:1;transform:translateY(-12px) scale(1.06) rotate(3deg)}100%{transform:none}}
+@supports (animation-timeline:view()){
+.rv{animation:rv linear both;animation-timeline:view();animation-range:entry 0% cover 28%}
+.rv-l{animation:rvl linear both;animation-timeline:view();animation-range:entry 0% cover 30%}
+.rv-r{animation:rvr linear both;animation-timeline:view();animation-range:entry 0% cover 30%}
+.px{animation:px linear both;animation-timeline:view()}
+}
+@keyframes rv{from{opacity:0;transform:translateY(48px) scale(.96)}}
+@keyframes rvl{from{opacity:0;transform:translateX(-60px) rotate(-2deg)}}
+@keyframes rvr{from{opacity:0;transform:translateX(60px) rotate(2deg)}}
+@keyframes px{from{transform:translateY(60px)}to{transform:translateY(-60px)}}
+.marq{display:flex;overflow:hidden;mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.marq>div{display:flex;gap:10px;flex:none;padding-right:10px;animation:marq 28s linear infinite}
+@keyframes marq{to{transform:translateX(-100%)}}
+.bob{animation:bob 3.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-10px) rotate(2deg)}}
+.pop-in{animation:popin .55s cubic-bezier(.22,1.4,.36,1) both}@keyframes popin{from{opacity:0;transform:scale(.7) translateY(20px)}}
+.swap-a{animation:swapin .5s cubic-bezier(.22,1,.36,1) both}.swap-b{animation:swapin2 .5s cubic-bezier(.22,1,.36,1) both}@keyframes swapin{from{opacity:0;transform:translateY(16px)}}@keyframes swapin2{from{opacity:0;transform:translateY(16px)}}
+@media (prefers-reduced-motion:reduce){.palwipe{display:none}.rv,.rv-l,.rv-r,.px,.marq>div,.bob,.pop-in,.swap-a,.swap-b{animation:none}}

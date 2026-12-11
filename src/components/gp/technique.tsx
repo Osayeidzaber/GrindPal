@@ -43,8 +43,9 @@ export function Technique() {
   const d = useMemo(() => decode(q), [q]);
   const main = d.words[0];
   return (
-    <div className="st" style={{ gap: 18 }}>
-      <section className="st" style={{ gap: 10 }}>
+    <div className="st" style={{ gap: 12 }}>
+      <div className="g a start">
+      <section className="c7 t" style={{ gap: 10 }}>
         <h2 style={{ fontSize: 22 }}>Question decoder</h2>
         <p className="sm dm">Paste or type an exam question. GrindPal finds the command word and the marks, and tells you what a full-mark answer needs. No AI: plain rules.</p>
         <textarea className="in" style={{ minHeight: 96, padding: "10px 14px", resize: "vertical" }} maxLength={1200} value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. Explain why the rate of reaction increases with temperature. [3]" aria-label="Exam question" />
@@ -52,11 +53,12 @@ export function Technique() {
           <div className="t tq-out" aria-live="polite">
             {main ? (
               <>
-                <div className="fx" style={{ gap: 8 }}>
-                  <span className="tq-word">{main.word}</span>
-                  <span className="tag">{DEPTH[main.depth]}</span>
-                  {d.marks !== null && <span className="tag">{d.marks} mark{d.marks === 1 ? "" : "s"}</span>}
+                <div className="g" style={{ gap: 8 }}>
+                  <div className="c4 t" style={{ gap: 2, background: "var(--lav)", color: "var(--ink)", border: 0 }}><span className="sm">Command word</span><b className="big" style={{ fontSize: 26, textTransform: "capitalize" }}>{main.word}</b></div>
+                  <div className="c4 t" style={{ gap: 2, background: "var(--raised)", border: 0 }}><span className="sm dm">Marks</span><b className="big" style={{ fontSize: 26 }}>{d.marks ?? "–"}</b></div>
+                  <div className="c4 t" style={{ gap: 2, background: "var(--raised)", border: 0 }}><span className="sm dm">Spend about</span><b className="big" style={{ fontSize: 26 }}>{d.marks !== null ? `${d.marks} min` : "–"}</b></div>
                 </div>
+                <span className="tag" style={{ alignSelf: "flex-start" }}>{DEPTH[main.depth]}</span>
                 <p><b>It wants:</b> {main.means}</p>
                 <p><b>How to answer:</b> {main.how}</p>
                 {d.marks !== null && (
@@ -72,24 +74,28 @@ export function Technique() {
           </div>
         )}
       </section>
-      <Trainer />
-      <details className="gp-details">
-        <summary>All {COMMAND_WORDS.length} command words</summary>
-        <div className="st" style={{ gap: 6, marginTop: 10 }}>
+      <div className="c5"><Trainer /></div>
+      </div>
+      <section className="t">
+        <h2>All {COMMAND_WORDS.length} command words</h2>
+        <div className="st" style={{ gap: 10 }}>
           {[1, 2, 3].map((dep) => (
             <div key={dep} className="st" style={{ gap: 6 }}>
               <span className="lb">{DEPTH[dep]}</span>
-              {COMMAND_WORDS.filter((w) => w.depth === dep).map((w) => (
-                <div key={w.word} className="row" style={{ alignItems: "flex-start", minHeight: 0, padding: 10 }}>
-                  <b style={{ width: 90, flex: "none", textTransform: "capitalize" }}>{w.word}</b>
-                  <span className="st" style={{ gap: 2 }}><span className="sm">{w.means}</span><span className="sm dm">{w.how}</span></span>
-                </div>
-              ))}
+              <div className="g" style={{ gap: 8 }}>
+                {COMMAND_WORDS.filter((w) => w.depth === dep).map((w) => (
+                  <div key={w.word} className="c4 row st" style={{ alignItems: "flex-start", minHeight: 0, padding: 12, gap: 2 }}>
+                    <b style={{ textTransform: "capitalize" }}>{w.word}</b>
+                    <span className="sm">{w.means}</span>
+                    <span className="sm dm">{w.how}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           ))}
         </div>
-        <p className="sm dm" style={{ marginTop: 8 }}>Meanings are a general guide in our own words. Your board&apos;s official command-word list is the final say.</p>
-      </details>
+        <p className="sm dm">Meanings are a general guide in our own words. Your board&apos;s official command-word list is the final say.</p>
+      </section>
     </div>
   );
 }

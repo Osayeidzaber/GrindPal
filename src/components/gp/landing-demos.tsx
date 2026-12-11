@@ -202,3 +202,64 @@ export function FlashDemo() {
     </div>
   );
 }
+
+/* ───────── Exam crunch: tap a day, see that night's plan ───────── */
+
+const CRUNCH: { day: string; ready: number; rows: [string, string, boolean][] }[] = [
+  { day: "Mon", ready: 42, rows: [["Waves", "25m", true], ["Energy recap", "10m", false]] },
+  { day: "Tue", ready: 55, rows: [["Past paper Q1–3", "30m", false], ["Waves cards", "10m", true]] },
+  { day: "Wed", ready: 66, rows: [["Waves again", "20m", true], ["Forces", "15m", false]] },
+  { day: "Thu", ready: 78, rows: [["Full mock paper", "40m", false], ["Early night", "", false]] },
+  { day: "Fri", ready: 81, rows: [["10-minute card run", "10m", false], ["Then go smash it", "", false]] },
+];
+
+export function CrunchDemo() {
+  const [d, setD] = useState(0);
+  const day = CRUNCH[d];
+  return (
+    <div className="lp3-crunch">
+      <div className="lp3-crunch-stat">
+        <motion.b key={day.ready} initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}>{day.ready}%</motion.b>
+        <span>ready for Physics</span>
+      </div>
+      <ul className="lp3-crunch-rows" aria-live="polite">
+        {day.rows.map(([t, m, weak]) => (
+          <motion.li key={`${d}-${t}`} initial={{ x: 12, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}>
+            <span>{t}{weak && <em>weakest</em>}</span><small>{m}</small>
+          </motion.li>
+        ))}
+      </ul>
+      <div className="lp3-count" role="group" aria-label="Pick a day">
+        {CRUNCH.map((x, k) => (
+          <button key={x.day} type="button" aria-pressed={k === d} onClick={() => setD(k)}>{k === CRUNCH.length - 1 ? "Fri · test" : x.day}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ───────── Past paper score you can drag ───────── */
+
+const OUT_OF = 80;
+// Sample boundaries for the demo; the app uses the board's published ones.
+const BOUNDS: [string, number][] = [["C", 40], ["B", 48], ["A", 58], ["A*", 67]];
+
+export function PaperDemo() {
+  const [score, setScore] = useState(52);
+  const got = [...BOUNDS].reverse().find(([, m]) => score >= m)?.[0] ?? "U";
+  const next = BOUNDS.find(([, m]) => score < m);
+  return (
+    <div className="lp3-paper">
+      <div className="lp3-paper-stat">
+        <motion.b key={got} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 500, damping: 26 }}>{got}</motion.b>
+        <span><b>{score}</b>/{OUT_OF} on 0625/42</span>
+      </div>
+      <div className="lp3-ladder">
+        <i style={{ width: `${(score / OUT_OF) * 100}%` }} aria-hidden />
+        {BOUNDS.map(([g, m]) => <span key={g} style={{ left: `${(m / OUT_OF) * 100}%` }} aria-hidden>{g}</span>)}
+        <input type="range" className="lp3-paper-range" min={0} max={OUT_OF} value={score} onChange={(e) => setScore(Number(e.target.value))} aria-label="Your score out of 80" />
+      </div>
+      <b className="lp3-ladder-say" aria-live="polite">{next ? `${next[1] - score} more mark${next[1] - score === 1 ? "" : "s"} for ${next[0] === "A" || next[0] === "A*" ? "an" : "a"} ${next[0]}.` : "Top grade. Go to bed."}</b>
+    </div>
+  );
+}

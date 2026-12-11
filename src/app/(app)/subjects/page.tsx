@@ -5,6 +5,7 @@ import { useState } from "react";
 import { api, fmtMin, useApi } from "@/lib/client";
 import { Bar, ErrorNote, Rows } from "@/components/gp/ui";
 import { Select } from "@/components/gp/select";
+import { Sheet } from "@/components/gp/sheet";
 
 type Topic = { id: string; title: string; status: "not_started" | "in_progress" | "covered" };
 type Subjects = { subjects: { id: string; name: string; color: string; target_percent: number | null; topics: Topic[] }[] };
@@ -65,6 +66,7 @@ export default function Subjects() {
   };
 
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
   const refresh = () => (reload(), topics.reload());
 
   const subjects = data?.subjects ?? [];
@@ -118,21 +120,21 @@ export default function Subjects() {
                   ))}
                   {!list.length && <span className="sm dm">No topics yet. Add them as your class reaches them.</span>}
                 </div>
-                <div className="g" style={{ gap: 6 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6 }}>
                   {[
                     [`${s.homeworkDone}/${s.homeworkDone + s.homeworkOpen}`, "homework"],
                     [s.quizAverage === null ? "–" : `${s.quizAverage}%`, "quiz avg"],
                     [`${s.sharePercent}%`, "of week"],
                   ].map(([v, k]) => (
-                    <div key={k} className="c4 row" style={{ flexDirection: "column", alignItems: "flex-start", gap: 0, minHeight: 0, padding: 8 }}><b>{v}</b><span className="sm dm">{k}</span></div>
+                    <div key={k} className="row" style={{ flexDirection: "column", alignItems: "flex-start", gap: 0, minHeight: 0, padding: 8 }}><b>{v}</b><span className="sm dm">{k}</span></div>
                   ))}
                 </div>
                 <AddTopics subjectId={s.subject.id} onAdded={topics.reload} onError={setErr} />
+                {full && <button type="button" className="gp-btn" style={{ alignSelf: "flex-start" }} onClick={() => setEditing(full.id)}>Edit or delete</button>}
                 {full && (
-                  <details className="gp-details">
-                    <summary className="sm dm">Edit or delete {s.subject.name}</summary>
-                    <SubjectForm subject={full} onDone={refresh} onError={setErr} />
-                  </details>
+                  <Sheet open={editing === full.id} onOpenChange={(o) => setEditing(o ? full.id : null)} title={`Edit ${s.subject.name}`}>
+                    <SubjectForm subject={full} onDone={() => (setEditing(null), refresh())} onError={setErr} />
+                  </Sheet>
                 )}
               </article>
             );

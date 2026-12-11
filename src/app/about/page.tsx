@@ -41,9 +41,9 @@ export default function About() {
           <p className="lp2-lede" style={{ maxWidth: "52ch" }}>Where we use AI, where we use plain rules, what each can get wrong, and the parts other people made.</p>
 
           <div className="g">
-            <div className="c4 t"><b>Logic first, AI last</b><p className="sm dm">If a rule can do the job, a rule does it. AI is only called when it adds something, and the same request is never paid for twice (answers are cached).</p></div>
-            <div className="c4 t"><b>You check everything</b><p className="sm dm">AI drafts (diary items, flashcards) are shown to you first. Nothing is saved until you confirm it.</p></div>
-            <div className="c4 t"><b>AI can make mistakes</b><p className="sm dm">Every AI answer is labelled. Check anything important with your teacher or textbook.</p></div>
+            <div className="c4 t" style={{ background: "var(--lav)", color: "var(--ink)", border: 0 }}><b style={{ fontSize: 18 }}>Logic first, AI last</b><p className="sm">If a rule can do the job, a rule does it. AI is only called when it adds something, and the same request is never paid for twice (answers are cached).</p></div>
+            <div className="c4 t" style={{ background: "var(--pink)", color: "var(--ink)", border: 0 }}><b style={{ fontSize: 18 }}>You check everything</b><p className="sm">AI drafts (diary items, flashcards) are shown to you first. Nothing is saved until you confirm it.</p></div>
+            <div className="c4 t" style={{ background: "var(--orange)", color: "var(--ink)", border: 0 }}><b style={{ fontSize: 18 }}>AI can make mistakes</b><p className="sm">Every AI answer is labelled. Check anything important with your teacher or textbook.</p></div>
           </div>
 
           <h2 style={{ fontSize: 28, margin: "24px 0 0" }}>Every feature, and what powers it</h2>
@@ -60,7 +60,9 @@ export default function About() {
             ))}
           </div>
 
-          <h2 style={{ fontSize: 28, margin: "24px 0 0" }}>Keeping AI use small</h2>
+          <div className="g a start" style={{ marginTop: 24 }}>
+          <div className="c4 t">
+          <h2>Keeping AI use small</h2>
           <ul className="about-list">
             <li>Each student has a daily AI allowance and a short pause between AI requests.</li>
             <li>The same question, note or diary page gets the saved answer instead of a new AI call. Spacing and capital letters don&apos;t count as a new question.</li>
@@ -68,7 +70,9 @@ export default function About() {
             <li>AI models used: free tiers of Google Gemini, Groq, OpenRouter and similar providers. If one is busy, the next one is tried.</li>
           </ul>
 
-          <h2 style={{ fontSize: 28, margin: "24px 0 0" }}>Your data</h2>
+          </div>
+          <div className="c4 t">
+          <h2>Your data</h2>
           <ul className="about-list">
             <li>Use a nickname, not your real name.</li>
             <li>Diary photos are deleted as soon as they&apos;ve been read. You can also just type your homework instead.</li>
@@ -78,7 +82,9 @@ export default function About() {
             <li>Study tips here are general and simple. GrindPal doesn&apos;t give medical advice.</li>
           </ul>
 
-          <h2 style={{ fontSize: 28, margin: "24px 0 0" }}>Credits</h2>
+          </div>
+          <div className="c4 t">
+          <h2>Credits</h2>
           <p className="sm dm">Parts of GrindPal we didn&apos;t make ourselves (several adapted from their free, open-source versions):</p>
           <ul className="about-list">
             <li>UI components adapted from <a href="https://reactbits.dev" target="_blank" rel="noopener noreferrer">React Bits</a>, <a href="https://www.cult-ui.com" target="_blank" rel="noopener noreferrer">Cult UI</a> and <a href="https://magicui.design" target="_blank" rel="noopener noreferrer">Magic UI</a>.</li>
@@ -87,6 +93,8 @@ export default function About() {
             <li>Built with Next.js, React, Supabase, Motion and auto-animate (FormKit).</li>
             <li>AI coding assistants helped write and explain parts of the code.</li>
           </ul>
+          </div>
+          </div>
         </section>
       </main>
     </div>

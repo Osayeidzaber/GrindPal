@@ -74,7 +74,7 @@ export default function TonightMode() {
       <ErrorNote>{err}</ErrorNote>
 
       <div className="g a">
-      <div className="c8">
+      <div className="c8 tn-main">
       <ViewTransition key={step + i} enter="gp-deck" exit="gp-deck" default="none">
         <section className="t hero gp-stack" style={{ padding: 28, gap: 20, minHeight: 460 }}>
           {step === "start" &&
@@ -194,14 +194,14 @@ export default function TonightMode() {
 
 function Empty() {
   return (
-    <>
-      <Image src="/pal/sleepy.svg" alt="" width={84} height={84} />
+    <div className="tn-empty">
+      <Image src="/pal/sleepy.svg" alt="" width={96} height={96} />
       <h1 className="gp-big" style={{ fontSize: "clamp(28px, 8vw, 40px)", lineHeight: 1.1 }}>Nothing planned tonight.</h1>
       <p className="gp-dim">Add today&apos;s diary and the plan fills in.</p>
-      <Link href="/diary" className="gp-btn gp-primary" style={{ alignSelf: "flex-start" }}>
+      <Link href="/diary" className="gp-btn gp-primary">
         Add today&apos;s diary
       </Link>
-    </>
+    </div>
   );
 }
 

@@ -127,6 +127,19 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       <button className="gp-btn gp-primary" disabled={busy} style={{ minHeight: 54, fontSize: 16 }}>
         {busy ? "One moment…" : signup ? "Create account" : "Log in"}
       </button>
+      {signup && !adult && (
+        <div className="t au-next" style={{ gap: 8, padding: 14 }} aria-label="What happens next">
+          <b className="sm">What happens next · about 2 minutes</b>
+          {[["Pick your curriculum", "So tips match your exam board."], ["Snap your timetable", "Or type your subjects. Skippable."], ["Add tonight's homework", "A diary photo, or just type it."]].map(([t, d], i) => (
+            <div key={t} className="fx" style={{ gap: 10, flexWrap: "nowrap" }}>
+              <span className="tag" style={{ flex: "none" }}>{i + 1}</span>
+              <span className="st" style={{ gap: 0 }}><span className="sm">{t}</span><span className="sm dm">{d}</span></span>
+            </div>
+          ))}
+          <span className="sm dm">Every step after this one can be skipped.</span>
+        </div>
+      )}
+      {signup && !adult && <DemoButton onError={setErr} />}
       <p className="gp-dim" style={{ fontSize: 14 }}>
         {signup ? (
           <>Have an account? <Link href="/login">Log in</Link></>

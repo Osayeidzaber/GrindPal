@@ -125,28 +125,24 @@ export default function Home() {
       {tonight.loading || !date ? (
         <div className="t goal-strip" aria-hidden><Skeleton h={64} /></div>
       ) : (
-        <section className="t hero goal-strip" aria-label="Today's goal">
-          <div className="st" style={{ gap: 2, flex: "1 1 260px", minWidth: 0 }}>
-            <span className="lb" style={{ color: "var(--mint)" }}>{allDone ? "Today's goal · done" : `Today's goal · step ${nowStep + 1} of 4`}</span>
-            <b style={{ fontSize: 20 }}>{allDone ? "All four done. Nice work." : cur.label}</b>
-            <span className="sm dm">{allDone ? "Rest, or get ahead on tomorrow." : cur.why}</span>
+        <section className="t goal-strip" aria-label="Today's goal">
+          <div className="st" style={{ gap: 4, flex: "1 1 260px", minWidth: 0 }}>
+            <span className="lb">{allDone ? "Today's goal · done" : `Today's goal · ${nowStep + 1} of 4`}</span>
+            <b style={{ fontSize: 18 }}>{allDone ? "All four done. Nice work." : cur.label}<span className="sm dm" style={{ fontWeight: 400 }}> · {allDone ? "Rest, or get ahead on tomorrow." : cur.why}</span></b>
+            <ol className="goal-bar" aria-label="Your path today">
+              {steps.map((x, i) => (
+                <li key={x.k} data-state={x.done ? "done" : i === nowStep ? "now" : "next"}>
+                  <Link href={x.href} aria-current={i === nowStep ? "step" : undefined} title={x.label} aria-label={`${i + 1}. ${x.label}${x.done ? " (done)" : ""}`} />
+                </li>
+              ))}
+            </ol>
           </div>
-          <ol className="goal-path" aria-label="Your path today">
-            {steps.map((x, i) => (
-              <li key={x.k} data-state={x.done ? "done" : i === nowStep ? "now" : "next"}>
-                <Link href={x.href} aria-current={i === nowStep ? "step" : undefined}>
-                  <span className="mk">{x.done ? "✓" : i + 1}</span>
-                  <span className="sm">{x.label}</span>
-                </Link>
-              </li>
-            ))}
-          </ol>
           {!allDone && <Link href={cur.href} className="btn pri" style={{ minHeight: 48, flex: "none" }}>{cur.cta}</Link>}
         </section>
       )}
       <ErrorNote>{tonight.error || err}</ErrorNote>
 
-      <div className="g a">
+      <div className="g a eq">
         <section className="c8 t db-hero" aria-label="Tonight">
           <div className="st" style={{ flex: 1, gap: 12, minWidth: 0 }}>
             <div className="fx sp">
@@ -154,13 +150,13 @@ export default function Home() {
               <AccountChip />
             </div>
             {/* Wait for real data: the built page would otherwise show the build-time greeting. */}
-            <h1 style={{ fontSize: 34 }}>{date && game.data ? `${hello}, ${game.data.player.nickname}` : "\u00a0"}</h1>
+            <h1 className="db-hello">{date && game.data ? `${hello}, ${game.data.player.nickname}` : "\u00a0"}</h1>
             {left.length >= 2 && <Calm first={left[0] ? { title: left[0].title, minutes: left[0].minutes } : undefined} minutes={minutesLeft} />}
             {tonight.loading ? (
               <Skeleton h={124} />
             ) : items.length ? (
               <>
-                <p className="dm">{left.length ? `${left.length} thing${left.length > 1 ? "s" : ""} tonight, about ${fmtMin(minutesLeft)}. Start with 10 minutes on the first one.` : "All done tonight. Anything new from school today?"}</p>
+                <p className="db-sum">{left.length ? <><b>{left.length} thing{left.length > 1 ? "s" : ""}</b> tonight · about <b>{fmtMin(minutesLeft)}</b><br />Start with just 10 minutes on the first one.</> : "All done tonight. Anything new from school today?"}</p>
                 <ReorderList
                   className="st"
                   items={items}
@@ -211,7 +207,7 @@ export default function Home() {
           </div>
         </section>
 
-        <aside className="c4 st" style={{ gap: 12 }}>
+        <aside className="c4 st db-aside" style={{ gap: 12 }}>
           {exams.loading ? (
             <Skeleton h={80} />
           ) : next ? (
@@ -226,10 +222,24 @@ export default function Home() {
             <span className="big roll" style={{ fontSize: 40 }}>{game.data ? <CountUp value={game.data.player.streak} /> : "–"}</span>
             <div className="st" style={{ gap: 0 }}><b>day streak</b><span className="sm dm">{game.data?.player.streak ? "Study today to keep it." : "Study 10 minutes to start one."}</span></div>
           </div>
+          {game.data && (() => {
+            const ready = game.data.missions.filter((m) => m.complete && !m.claimed).length;
+            return (
+              <Link className="t" href="/play" style={{ color: "var(--text)" }} aria-label="Level and rewards">
+                <div className="fx sp"><b>Level {game.data.player.level}</b>{ready > 0 && <span className="sm" style={{ color: "var(--mint)" }}>{ready} reward{ready > 1 ? "s" : ""} to collect</span>}</div>
+                <Bar percent={game.data.player.progress} color="var(--pink)" />
+                <span className="sm dm">{game.data.player.coins} coins · Pal &amp; rewards</span>
+              </Link>
+            );
+          })()}
+          <Link className="t" href="/settings" style={{ flexDirection: "row", alignItems: "center", gap: 14, color: "var(--text)" }}>
+            <div className="bell" aria-hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" /><path d="M10 20a2 2 0 0 0 4 0" /></svg></div>
+            <div className="st" style={{ gap: 2, flex: 1 }}><b>Homework reminder{me.data?.profile.study_start ? ` at ${me.data.profile.study_start.slice(0, 5)}` : ""}</b><span className="sm dm">Pal nudges you if tonight hasn&apos;t started.</span></div>
+          </Link>
         </aside>
       </div>
 
-      <div className="g a">
+      <div className="g a eq">
         <section className="c5 t">
           <div className="fx sp">
             <h2>Time per subject</h2>
@@ -273,14 +283,15 @@ export default function Home() {
         </section>
       </div>
 
-      <div className="g a">
+      <div className="g a db-row eq">
         {classes.length > 0 && schoolDay && date && (
-          <div className="c4">
+          <div className="c8 t">
             <PackBag day={schoolDay} label={schoolDay === addDaysIso(date, 1) ? "tomorrow" : dayLabel(schoolDay, { weekday: "long" })} lessons={classes} />
           </div>
         )}
+        <div className={`st db-more ${classes.length > 0 && schoolDay && date ? "c4" : "c12"}`}>
         {game.data?.nextUp[0] && (
-          <section className="c4 t">
+          <section className="t">
             <div className="fx sp"><h2>Study {game.data.nextUp[0].subject.name} next</h2></div>
             <p className="sm dm">{game.data.nextUp[0].reasons.join(" · ") || "It's had the least time lately."}</p>
             <div className="fx" style={{ marginTop: "auto" }}>
@@ -289,26 +300,13 @@ export default function Home() {
             </div>
           </section>
         )}
-        {game.data && (() => {
-          const ready = game.data.missions.filter((m) => m.complete && !m.claimed).length;
-          return (
-            <Link className="c4 t" href="/play" style={{ color: "var(--text)" }} aria-label="Level and rewards">
-              <div className="fx sp"><b>Level {game.data.player.level}</b>{ready > 0 && <span className="sm" style={{ color: "var(--mint)" }}>{ready} reward{ready > 1 ? "s" : ""} to collect</span>}</div>
-              <Bar percent={game.data.player.progress} color="var(--pink)" />
-              <span className="sm dm">{game.data.player.coins} coins · Pal &amp; rewards</span>
-            </Link>
-          );
-        })()}
         {showRecap && (
-          <section className="c4 t" style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <section className="t" style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <span className="st" style={{ flex: 1, gap: 0, minWidth: 0 }}><b>Your week, wrapped</b><span className="sm dm">Focus, homework and how you stack up.</span></span>
             <WeekReview />
           </section>
         )}
-        <Link className="c4 t" href="/settings" style={{ flexDirection: "row", alignItems: "center", gap: 14, color: "var(--text)" }}>
-          <div className="bell" aria-hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" /><path d="M10 20a2 2 0 0 0 4 0" /></svg></div>
-          <div className="st" style={{ gap: 2, flex: 1 }}><b>Homework reminder{me.data?.profile.study_start ? ` at ${me.data.profile.study_start.slice(0, 5)}` : ""}</b><span className="sm dm">Pal nudges you if tonight hasn&apos;t started.</span></div>
-        </Link>
+        </div>
       </div>
     </div>
   );

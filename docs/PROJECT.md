@@ -276,6 +276,12 @@ Updated 11 Dec 2026. The detailed audit is `finding.md` (IDs cited below); the f
 | Weekly Wrapped: story of your week (focus, best day, top subject, homework, quizzes) plus "you vs friends" (points podium, focus face-off). Pops up once on the dashboard Sunday after 5 pm or Monday (`localStorage gp_wrapped_seen`), and opens any time from the dashboard or Progress | `src/components/gp/review.tsx`, `/api/progress`, `/api/leaderboard` | no |
 | Signed-in account chip on the dashboard (name, email or "Demo account"; Settings, Log out) | `src/components/gp/account-chip.tsx`, `/api/me` (`demo` flag) | no |
 | Demo data | `supabase/seed/demo.sql` (sign up demo@grindpal.test first). Also creates 3 sample friends (Nova, Rift, Pixel) who can't sign in, with this week's activity | – |
+| Confirm: `useConfirm()` replaces every `window.confirm` (vaul sheet on phones, native `<dialog>` on desktop, red-outlined destructive button). Popover mark edit and goal edit become sheets on phones (`Sheet`, `usePhone` in `gp/sheet.tsx`) | `gp/confirm.tsx`, `gp/sheet.tsx` | no |
+| Haptics: `haptic(kind)` (skipped without `navigator.vibrate` or with reduced motion), used only on calendar homework tick, mission/boss claim, sheet open/close, focus timer end | `gp/haptic.ts` | no |
+| Button hover: 1px lift on `.btn`/`.gp-btn`, light sweep on mint primaries; off with reduced motion | end of `kit.css` | no |
+| Landing: first-visit preloader (`html[data-intro]`, set by the root boot script, `localStorage.gp_intro`), headline revealed line by line, privacy chip; type scale is display / title / 20px / 14px (demo labels 12px) | `gp/landing-intro.tsx`, `landing2.css` | no |
+| 404 game: catch 4 → 0 → 4 sheets to rebuild the page (pointer, touch, ← → / Space) | `gp/pal-catch.tsx` in `gp/oops.tsx` | no |
+| Tab bar: icon bounce on tap; hold a tab for shortcuts (deep links `/work#add`, `/learn#test`, `#cards`); left-edge swipe goes back on pages with a Back button | `gp/shell.tsx` | no |
 
 Rule self-checks: `node --experimental-strip-types --no-warnings src/lib/<name>.check.ts` for exam-plan, tonight, nudges.
 The (app) layout wraps the Shell in `<Suspense>` because `/exam/[id]` has a request-time param.

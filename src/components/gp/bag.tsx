@@ -61,7 +61,7 @@ export function PackBag({ day, label, lessons }: { day: string; label: string; l
     <section className="bag" aria-labelledby="bag-h">
       <div className="gp-sec">
         <h2 id="bag-h">Pack for {label}</h2>
-        <span className="gp-sub">{all ? "All packed" : `${done}/${items.length}`}</span>
+        <span className="gp-sub">{all ? "All packed" : `${done}/${items.length}`} · <Link href="/setup">Edit classes</Link></span>
       </div>
       <div className="bag-bar" aria-hidden><motion.i animate={{ width: `${items.length ? (100 * done) / items.length : 0}%` }} transition={{ type: "spring", stiffness: 300, damping: 30 }} data-all={all || undefined} /></div>
       {unfinished.length > 0 && (

@@ -66,7 +66,7 @@ export default function Schedule() {
           <h1 className="ta"><span>Planner</span></h1>
           <span className="dm">{days[0].toLocaleDateString("en", { day: "numeric", month: "long" })} – {days[6].toLocaleDateString("en", { day: "numeric", month: "long" })}</span>
         </div>
-        <Link href="/setup" className="btn">{all.some((s) => s.slots.length) ? "Rescan timetable" : "Scan timetable"}</Link>
+        <Link href="/setup" className="btn">{all.some((s) => s.slots.length) ? "Edit timetable" : "Scan timetable"}</Link>
       </div>
       <ErrorNote>{subs.error || tasks.error}</ErrorNote>
       <div className="g a">

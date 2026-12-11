@@ -19,9 +19,12 @@ type Cards = { cards: { id: string; front: string; back: string }[] };
 
 export default function Learn() {
   const [tab, setTab] = useState<"test" | "cards" | "notes" | "teach" | "technique">("test");
-  // The drawer's "Notes" link lands here as /learn#notes.
+  // Drawer and tab-bar shortcuts land here as /learn#notes, #technique, #test, #cards.
   useEffect(() => {
-    const go = () => (location.hash === "#notes" ? setTab("notes") : location.hash === "#technique" ? setTab("technique") : undefined);
+    const go = () => {
+      const h = location.hash.slice(1);
+      if (h === "test" || h === "cards" || h === "notes" || h === "technique") setTab(h);
+    };
     const f = requestAnimationFrame(go);
     window.addEventListener("hashchange", go);
     return () => (cancelAnimationFrame(f), window.removeEventListener("hashchange", go));
@@ -34,20 +37,20 @@ export default function Learn() {
           <h1 className="ta"><span>Study</span></h1>
           <span className="dm">{due.data ? `${due.data.cards.length} card${due.data.cards.length === 1 ? "" : "s"} due` : "Practice tests, flashcards and Teach Pal"}</span>
         </div>
-        <Segmented label="Study mode" value={tab} onChange={setTab} options={[{ value: "test", label: "Practice test" }, { value: "cards", label: "Flashcards" }, { value: "notes", label: "Notes" }, { value: "teach", label: "Teach Pal" }, { value: "technique", label: "Exam technique" }]} />
+        <Segmented label="Study mode" value={tab} onChange={setTab} options={[{ value: "test", label: <><span className="ph-hide">Practice test</span><span className="ph-only">Test</span></> }, { value: "cards", label: <><span className="ph-hide">Flashcards</span><span className="ph-only">Cards</span></> }, { value: "notes", label: "Notes" }, { value: "teach", label: "Teach Pal" }, { value: "technique", label: <><span className="ph-hide">Exam technique</span><span className="ph-only">Technique</span></> }]} />
       </div>
       <div className="g a">
-        <section className="c9 t hero" style={{ padding: 22 }}>
+        <section className={tab === "technique" ? "c12" : "c9 t hero"} style={tab === "technique" ? undefined : { padding: 22 }}>
           <Swap k={tab}>{tab === "test" ? <Test /> : tab === "cards" ? <Flashcards /> : tab === "notes" ? <Notes /> : tab === "technique" ? <Technique /> : <TeachPal />}</Swap>
         </section>
-        <aside className="c3 st" style={{ gap: 12 }}>
+        {tab !== "technique" && <aside className="c3 st" style={{ gap: 12 }}>
           {([["cards", "Flashcards", "Come back right before you'd forget them."], ["test", "Practice test", "Timed questions on your weak topics."], ["notes", "Notes", "Summarise a note or turn it into cards."], ["teach", "Teach Pal", "Explain a topic; see what you missed."], ["technique", "Exam technique", "Decode a question; learn the command words."]] as const).map(([k, t, d]) => (
             <button key={k} type="button" className="t spot st-mode" aria-pressed={tab === k} onClick={() => setTab(k)}>
               <b>{t}</b>
               <span className="sm dm">{d}</span>
             </button>
           ))}
-        </aside>
+        </aside>}
       </div>
     </div>
   );

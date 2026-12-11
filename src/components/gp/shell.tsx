@@ -6,6 +6,7 @@ import { MotionConfig } from "motion/react";
 import { Toaster } from "sonner";
 import { useApi } from "@/lib/client";
 import { BrandLogo } from "./brand";
+import { Pal } from "./pal";
 import { applyPrefs } from "./prefs";
 import { Buddy } from "./buddy";
 import { Tour } from "./tour";
@@ -14,6 +15,7 @@ import { WipeReveal } from "./wipe";
 import { MotionKit } from "./motion-kit";
 import { useSlidingPill } from "./ui";
 import { useHomeworkReminder } from "./reminder";
+import { useReducedMotion } from "./reduce-motion";
 
 // Nav v2 (user decision 11 Dec 2026): a short pill (4 places + Menu), centred in the top bar on desktop,
 // floating at the bottom on phones; everything else lives in a push-over drawer.
@@ -93,9 +95,9 @@ function Drawer({ open, path, onClose, name, avatar }: { open: boolean; path: st
 
 // Press and hold a tab for shortcuts.
 const SHORTCUTS: Record<string, { href: string; label: string }[]> = {
-  "/dashboard": [{ href: "/diary", label: "Snap today's diary" }, { href: "/schedule", label: "This week" }],
-  "/tonight": [{ href: "/tonight", label: "Start tonight" }, { href: "/schedule#exams", label: "Next exam" }],
-  "/learn": [{ href: "/learn", label: "Practice test" }, { href: "/learn#notes", label: "Notes" }],
+  "/dashboard": [{ href: "/tonight", label: "Start tonight" }, { href: "/work#add", label: "Add homework" }, { href: "/diary", label: "Snap today's diary" }],
+  "/tonight": [{ href: "/tonight", label: "Start tonight" }, { href: "/work#add", label: "Add homework" }, { href: "/schedule#exams", label: "Next exam" }],
+  "/learn": [{ href: "/learn#test", label: "Start a quiz" }, { href: "/learn#cards", label: "Flashcards" }, { href: "/learn#notes", label: "Notes" }],
   "/focus": [{ href: "/focus", label: "25-minute focus" }, { href: "/goals", label: "Goals" }],
 };
 
@@ -104,6 +106,10 @@ function Dock({ path, current, open, onMenu }: { path: string; current: number; 
   const [held, setHeld] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const fired = useRef(false);
+  // Small bounce on the tapped icon (Web Animations, so it replays on every tap; skipped with reduced motion).
+  const reduce = useReducedMotion();
+  const bounce = (el: HTMLElement) =>
+    !reduce && el.querySelector("svg")?.animate([{ transform: "none" }, { transform: "scale(.82)" }, { transform: "translateY(-3px) scale(1.12)" }, { transform: "none" }], { duration: 360, easing: "cubic-bezier(.32,.72,0,1)" });
   useEffect(() => {
     if (!held) return;
     const close = (e: PointerEvent) => !(e.target as HTMLElement).closest(".gp-shortcuts") && setHeld(null);
@@ -129,7 +135,11 @@ function Dock({ path, current, open, onMenu }: { path: string; current: number; 
               onPointerUp={() => clearTimeout(timer.current)}
               onPointerLeave={() => clearTimeout(timer.current)}
               onContextMenu={(e) => e.preventDefault()}
-              onClick={(e) => fired.current && e.preventDefault()}
+              onClick={(e) => {
+                // A long-press opened the shortcuts: swallow only the click that ends that press.
+                if (fired.current) return void ((fired.current = false), e.preventDefault());
+                bounce(e.currentTarget);
+              }}
             >
               <Icon d={P[n.icon]} />
               <span className="gp-tl">{n.label}</span>
@@ -145,7 +155,7 @@ function Dock({ path, current, open, onMenu }: { path: string; current: number; 
         );
       })}
       <span className="gp-dock-sep" aria-hidden />
-      <button type="button" aria-expanded={open} aria-label={open ? "Close menu" : "Menu, all pages"} onClick={onMenu}>
+      <button type="button" aria-expanded={open} aria-label={open ? "Close menu" : "Menu, all pages"} onClick={(e) => (bounce(e.currentTarget), onMenu())}>
         <span className="gp-morph" key={open ? "x" : "m"}><Icon d={open ? P.close : P.menu} /></span>
         <span className="gp-tl">{open ? "Close" : "Menu"}</span>
       </button>
@@ -186,6 +196,7 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     const el = stage.current;
     if (!el || !menu) return;
+    if (!window.matchMedia("(max-width: 720px)").matches) return;
     const y = scrollAt.current;
     document.documentElement.setAttribute("data-menu", "");
     const f = requestAnimationFrame(() => (el.scrollTop = y)); // the stage is now a fixed card: scroll it to where you were
@@ -197,9 +208,10 @@ export function Shell({ children }: { children: ReactNode }) {
     };
   }, [menu]);
   // Phones:
-  //  - swipe right from the left edge opens the drawer, swipe left closes it;
-  //  - on Today/Tonight/Study/Focus, a sideways swipe anywhere moves to the next or previous tab;
-  //  - on any other page, swiping right from anywhere goes back.
+  //  - on Today/Tonight/Study/Focus: swipe right from the left edge opens the drawer, a sideways swipe anywhere
+  //    moves to the next or previous tab;
+  //  - on pages with a Back button: swiping right from the left edge (or a quick swipe anywhere) goes back;
+  //  - swipe left closes the drawer.
   useEffect(() => {
     let x0 = -1, y0 = 0, edge = false, t0 = 0;
     const blocked = (el: EventTarget | null) =>
@@ -223,10 +235,10 @@ export function Shell({ children }: { children: ReactNode }) {
         }
         return;
       }
-      if (edge && dx > 60) return void (setMenu(true), (x0 = -1));
+      const tab = DOCK.findIndex((d) => path.startsWith(d.href));
+      if (edge && dx > 60) return void (tab >= 0 ? setMenu(true) : goBack(), (x0 = -1));
       if (Math.abs(dx) < 90 || Date.now() - t0 > 600) return;
       x0 = -1;
-      const tab = DOCK.findIndex((d) => path.startsWith(d.href));
       if (tab >= 0) {
         const next = DOCK[tab + (dx < 0 ? 1 : -1)];
         if (next) router.push(next.href, { transitionTypes: [dx < 0 ? "gp-fwd" : "gp-back"] } as never);
@@ -236,21 +248,6 @@ export function Shell({ children }: { children: ReactNode }) {
     window.addEventListener("touchmove", move, { passive: true });
     return () => (window.removeEventListener("touchstart", start), window.removeEventListener("touchmove", move));
   }, [menu, setMenu, path, router, goBack]);
-  // Desktop: resting the mouse on the left edge for a moment opens it; leaving the drawer closes it again.
-  useEffect(() => {
-    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const onMove = (e: MouseEvent) => {
-      if (e.clientX <= 8 && !menu) {
-        timer ??= setTimeout(() => setMenu(true), 280);
-      } else if (timer) {
-        clearTimeout(timer);
-        timer = undefined;
-      }
-    };
-    window.addEventListener("mousemove", onMove);
-    return () => (window.removeEventListener("mousemove", onMove), clearTimeout(timer));
-  }, [menu, setMenu]);
   // Navigating from the drawer keeps it open; the card shows the new page from its top.
   useEffect(() => {
     if (stage.current && document.documentElement.hasAttribute("data-menu")) stage.current.scrollTop = 0;
@@ -305,6 +302,22 @@ export function Shell({ children }: { children: ReactNode }) {
       </div>
       <ViewTransition key={path} enter={{ "gp-fwd": "gp-fwd", "gp-back": "gp-back", default: "none" }} exit={{ "gp-fwd": "gp-fwd", "gp-back": "gp-back", default: "none" }} default="none">
         <main className="gp-main">{children}</main>
+        <footer className="gp-foot">
+          <div className="gp-foot-cols">
+            <div className="gp-foot-brand">
+              <BrandLogo href="/dashboard" />
+              <p>A calm study space for school nights. Built for the GlenTech Summit AI Hackathon.</p>
+            </div>
+            <nav aria-label="Product"><b>Product</b><Link href="/dashboard">Today</Link><Link href="/tonight">Tonight</Link><Link href="/learn">Study</Link><Link href="/papers">Past papers</Link><Link href="/schedule">Timetable</Link></nav>
+            <nav aria-label="People"><b>People</b><Link href="/friends">Friends</Link><Link href="/settings">Parents &amp; teachers</Link></nav>
+            <nav aria-label="Trust"><b>Trust</b><Link href="/about">How AI is used</Link><Link href="/settings">Your data</Link><Link href="/about">Credits</Link></nav>
+          </div>
+          <div className="gp-foot-wrap" aria-hidden>
+            <div className="gp-foot-word">Grind<b>Pal</b></div>
+            <span className="gp-foot-peek"><Pal state="love" size={110} /></span>
+          </div>
+          <div className="gp-foot-bottom"><span>© 2026 GrindPal</span></div>
+        </footer>
       </ViewTransition>
       </div>
       <Tour />

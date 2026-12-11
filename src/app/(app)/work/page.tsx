@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, fmtMin, useApi } from "@/lib/client";
 import { addDaysIso } from "@/lib/tonight";
@@ -52,6 +52,19 @@ export default function MyWork() {
     }
     return Object.entries(by).filter(([, v]) => v.length);
   }, [tasks.data, all, show, subject]);
+
+  // Minutes of open work due on each of the next 5 days, so a heavy day shows up before it arrives.
+  const load = useMemo(() => {
+    if (!tasks.data) return [];
+    const today = iso(new Date());
+    return [0, 1, 2, 3, 4].map((i) => {
+      const d = addDaysIso(today, i);
+      const min = all.filter((t) => t.status !== "done" && t.due_date === d).reduce((n, t) => n + (t.est_minutes ?? 30), 0);
+      return { d, min, label: i === 0 ? "Today" : new Date(`${d}T12:00:00`).toLocaleDateString("en", { weekday: "short" }) };
+    });
+  }, [tasks.data, all]);
+  const peak = Math.max(60, ...load.map((x) => x.min));
+  const heavy = load.find((x, i) => i > 0 && x.min >= 90);
 
   const set = (id: string, patch: Partial<Task>) => tasks.setData({ tasks: all.map((t) => (t.id === id ? { ...t, ...patch } : t)) });
 
@@ -175,6 +188,20 @@ export default function MyWork() {
             <div className="fx" style={{ alignItems: "baseline", gap: 6 }}><span className="big" style={{ fontSize: 34 }}>{pct}%</span><span className="sm dm">done · {doneCount} of {all.length}</span></div>
             <div className="bar"><i style={{ width: `${pct}%`, background: "var(--mint)" }} /></div>
           </section>
+          {load.length > 0 && (
+            <section className="t" aria-label="Work due per day">
+              <h2>Load per day</h2>
+              <div className="fx" style={{ gap: 6, alignItems: "flex-end", height: 84, flexWrap: "nowrap" }}>
+                {load.map((x) => (
+                  <div key={x.d} className="st" style={{ gap: 4, flex: 1, alignItems: "center" }} title={`${x.label}: ${fmtMin(x.min)}`}>
+                    <i style={{ display: "block", width: "100%", height: Math.max(6, (60 * x.min) / peak), borderRadius: 6, background: x.min >= 90 ? "var(--orange)" : x.min ? "var(--lav)" : "var(--raised)" }} />
+                    <span className="sm dm">{x.label}</span>
+                  </div>
+                ))}
+              </div>
+              <span className="sm dm">{heavy ? `${heavy.label} is heavy (${fmtMin(heavy.min)}). Start some of it earlier.` : "No heavy days coming up."}</span>
+            </section>
+          )}
           <section className="t">
             <div className="fx sp"><h2>Tests coming up</h2><Link href="/schedule#exams" className="sm">Manage</Link></div>
             {upcoming.length ? upcoming.map((e) => (
@@ -193,6 +220,14 @@ export default function MyWork() {
 
 function AddTask({ subjects, onAdded }: { subjects: Subj[]; onAdded: () => void }) {
   const [f, setF] = useState({ title: "", subject_id: "", due_date: "", type: "homework" });
+  // The tab bar's "Add homework" shortcut lands here as /work#add.
+  const title = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const go = () => location.hash === "#add" && title.current?.focus();
+    const r = requestAnimationFrame(go);
+    window.addEventListener("hashchange", go);
+    return () => (cancelAnimationFrame(r), window.removeEventListener("hashchange", go));
+  }, []);
   const [busy, setBusy] = useState(false);
   const add = async () => {
     if (!f.title.trim()) return;
@@ -210,7 +245,7 @@ function AddTask({ subjects, onAdded }: { subjects: Subj[]; onAdded: () => void 
   };
   return (
     <form className="t work-add" onSubmit={(e) => (e.preventDefault(), add())} aria-label="Add work">
-      <input className="in work-add-title" aria-label="What was set" required maxLength={200} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Add homework or a test, e.g. Physics worksheet Q1–6" />
+      <input ref={title} className="in work-add-title" aria-label="What was set" required maxLength={200} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Add homework or a test, e.g. Physics worksheet Q1–6" />
       <div className="work-add-opts">
         <div style={{ minWidth: 150 }}><Select label="Subject" placeholder="Subject" value={f.subject_id} onChange={(subject_id) => setF({ ...f, subject_id })} options={subjects.map((s) => ({ value: s.id, label: s.name }))} /></div>
         <input className="in" type="date" aria-label="Due date" style={{ width: "auto", minHeight: 44 }} value={f.due_date} onChange={(e) => setF({ ...f, due_date: e.target.value })} />

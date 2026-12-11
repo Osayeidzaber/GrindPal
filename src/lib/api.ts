@@ -42,6 +42,7 @@ export type Profile = {
   equipped_title: string | null;
   friend_code: string;
   avatar?: string | null;
+  curriculum?: string | null;
 };
 
 const PROFILE_COLS =

@@ -69,7 +69,7 @@
 .gp-btn:active { transform: scale(.97); }
 .gp-btn[disabled] { opacity: .5; cursor: not-allowed; }
 .gp-primary { background: var(--mint); border-color: var(--mint); color: var(--ink); }
-@media (hover: hover) { .gp-primary:hover { background: #fff; border-color: #fff; } }
+/* Button hover lives at the end of kit.css, for both .gp-btn and the canvas .btn. */
 .gp-input { min-height: 46px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: 500 15px var(--font-geist-sans), sans-serif; min-width: 0; }
 .gp-input:focus { border-color: var(--mint); outline: none; }
 textarea.gp-input { padding: 12px 14px; min-height: 140px; resize: vertical; line-height: 1.5; }
@@ -366,7 +366,7 @@ html.gp-contrast .gp .gp-tile, html.gp-contrast .gp .gp-input, html.gp-contrast 
 @media (hover: hover) { .gp-days button:hover:not([aria-selected="true"]) { color: var(--text); } }
 .gp-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 36px 20px; }
 .gp-empty .gp-btn { margin-top: 6px; }
-@media (max-width: 720px) { .gp-days-wd { font-size: 10px; letter-spacing: 0; } .gp-days-n { font-size: 17px; } }
+@media (max-width: 720px) { .gp-days-wd { font-size: 11px; letter-spacing: 0; } .gp-days-n { font-size: 17px; } }
 .gp-list.gp-details > summary { padding: 0 16px; min-height: 54px; font-size: 15px; }
 .gp-list.gp-details > summary::after { content: "+"; font-size: 20px; }
 .gp-list.gp-details[open] > summary::after { content: "–"; }
@@ -497,7 +497,7 @@ html.gp-reduce .gp-sheet-scrim { backdrop-filter: none; }
 .wi { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 16px; background: var(--raised); }
 .wi-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .wi-val { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.wi-range { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; border-radius: 99px; background: linear-gradient(to right, var(--c) var(--p), oklch(1 0 0 / .1) var(--p)); outline-offset: 6px; }
+.wi-range { -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 100%; height: 44px; padding: 18px 0; background: linear-gradient(to right, var(--c) var(--p), oklch(1 0 0 / .1) var(--p)) content-box; border-radius: 99px; outline-offset: -8px; } /* 8px track, 44px to grab */
 .wi-range::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px oklch(0 0 0 / .4); cursor: grab; transition: transform var(--dur-fast) var(--ease); }
 .wi-range:active::-webkit-slider-thumb { transform: scale(1.12); cursor: grabbing; }
 .wi-range::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px oklch(0 0 0 / .4); }
@@ -524,7 +524,7 @@ html.gp-reduce .gp-sheet-scrim { backdrop-filter: none; }
 .wl-cap { position: absolute; left: -6px; right: -6px; height: 0; border-top: 1.5px dashed oklch(1 0 0 / .3); pointer-events: none; }
 .wl-key { display: inline-block; width: 16px; vertical-align: middle; border-top: 1.5px dashed oklch(1 0 0 / .4); margin-right: 4px; }
 .wl-col { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
-.wl-min { height: 14px; font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wl-min { height: 16px; font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wl-track { position: relative; flex: 1; width: 100%; max-width: 36px; display: flex; align-items: flex-end; }
 .wl-track i { display: block; width: 100%; border-radius: 8px 8px 3px 3px; background: oklch(0.88 0.08 180 / .5); }
 .wl-track i[data-today] { background: var(--mint); }
@@ -542,7 +542,7 @@ html.gp-reduce .gp-sheet-scrim { backdrop-filter: none; }
 .mf-sub { font-size: 14px; margin-top: 2px; max-width: 52ch; line-height: 1.45; }
 .mf-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; height: 110px; }
 .mf-day { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
-.mf-n { height: 14px; font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.mf-n { height: 16px; font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
 .mf-track { flex: 1; width: 100%; max-width: 30px; display: flex; align-items: flex-end; }
 .mf-track i { display: block; width: 100%; border-radius: 6px 6px 2px 2px; background: oklch(0.82 0.09 295 / .55); }
 .mf-track i[data-today] { background: var(--lav); }
@@ -609,7 +609,7 @@ html.gp-reduce .gp-sheet-scrim { backdrop-filter: none; }
 .hc-lessons { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; }
 .hc-lessons span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 12.5px; }
 .hc-lessons i { width: 7px; height: 7px; border-radius: 50%; }
-.hc-lessons small { color: var(--dim); font-variant-numeric: tabular-nums; }
+.hc-lessons small { font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
 
 /* Back button: phones only, on pages outside the 4 main tabs. */
 .gp-back { display: none; }
@@ -695,7 +695,7 @@ html.gp-reduce .rv-bars i[data-state="run"] { animation-duration: 0s !important;
 .cc-corner { position: absolute; width: 16px; height: 16px; background: radial-gradient(circle at 0 100%, transparent 15.5px, var(--bg) 16px); }
 .cc-c1 { top: 0; left: -16px; }
 .cc-c2 { bottom: -16px; right: 0; }
-.cc-label { font-size: 11px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.cc-label { font-size: 12px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
 .cc b { font-size: 17px; }
 .cc .gp-btn { margin-top: auto; align-self: flex-start; }
 /* Cult UI TextureCard (badges) */
@@ -848,3 +848,92 @@ html[data-menu] { overflow: hidden; }
 .gp-sheet-body label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--dim); }
 .gp-sheet-body .cf-detail { margin: 0 0 6px; }
 .gp-sheet-body .pv-row .gp-btn { flex: 1; }
+
+/* ───── 404 mini game (gp/pal-catch.tsx) ───── */
+.pc { position: relative; width: min(420px, 100%); height: clamp(260px, 44dvh, 340px); overflow: hidden; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); touch-action: none; user-select: none; cursor: crosshair; outline: none; }
+.pc:focus-visible { box-shadow: 0 0 0 2px var(--mint); }
+.pc-goal { position: absolute; top: 10px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; font: 750 64px/1 var(--font-geist-sans), sans-serif; letter-spacing: -0.04em; pointer-events: none; z-index: 1; }
+.pc-goal b { color: oklch(1 0 0 / .18); transition: color .2s, transform .2s var(--ease); }
+.pc-goal b[data-on] { color: var(--mint); transform: translateY(-2px); }
+.pc-score { position: absolute; top: 14px; right: 14px; font-size: 13px; color: var(--dim); }
+.pc-sheet { position: absolute; top: 0; left: 0; width: 36px; height: 44px; display: grid; place-items: center; border-radius: 6px; background: linear-gradient(225deg, oklch(0.8 0.01 285) 9px, var(--text) 9px); color: var(--ink); font: 750 22px var(--font-geist-sans), sans-serif; box-shadow: 0 6px 14px oklch(0 0 0 / .35); will-change: transform; }
+.pc-pal { position: absolute; left: 0; bottom: 0; width: 64px; height: 64px; will-change: transform; }
+.pc-start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 70px 24px 72px; text-align: center; background: oklch(0.185 0.007 285 / .7); }
+.pc-start p { margin: 0; max-width: 28ch; text-wrap: balance; }
+.pc-start small { color: var(--dim); font-size: 13px; }
+
+/* Tab shortcuts live inside .gp-dock, so undo the phone tab-link sizing (flex: 1, column, 11px) for them. */
+.gp.gp-nav2 .gp-shortcuts a, html[data-down] .gp.gp-nav2 .gp-shortcuts a { flex: none; flex-direction: row; justify-content: flex-start; height: 44px; font-size: 14px; }
+
+/* Menu v3 (user, 11 Dec): on desktop the drawer is a side panel; the page moves over and stays usable. No scrollbars. */
+@media (min-width: 721px) {
+  .gp-stage { transition: margin-left .45s var(--ease); }
+  .gp-nav2[data-menu] .gp-stage { position: relative; inset: auto; transform: none; margin-left: 290px; height: auto; min-height: 100dvh; overflow: visible; border-radius: 0; box-shadow: none; cursor: auto; }
+  .gp-nav2[data-menu] .gp-stage > * { pointer-events: auto; }
+  html[data-menu] { overflow: auto; }
+  .gp-drawer { border-right: 1px solid var(--line); }
+}
+html:has(.gp-nav2), .gp, .gp * { scrollbar-width: none; }
+html:has(.gp-nav2)::-webkit-scrollbar, .gp ::-webkit-scrollbar { display: none; }
+/* App footer: the same footer as the canvas design (brand, three link columns, Pal peeking over the big wordmark) */
+.gp-foot { position: relative; overflow: hidden; max-width: 1320px; margin: 56px auto 0; padding: 48px 24px 0; border-top: 1px solid var(--line); }
+.gp-foot-cols { position: relative; z-index: 1; display: grid; grid-template-columns: 1.5fr repeat(3, 1fr); gap: 28px; }
+.gp-foot-brand p { color: var(--dim); max-width: 32ch; margin: 12px 0 0; }
+.gp-foot nav { display: flex; flex-direction: column; }
+.gp-foot nav b { font-size: 12px; font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 6px; }
+.gp.gp-nav2 .gp-foot nav a { display: flex; align-items: center; min-height: 36px; width: fit-content; color: var(--text); text-decoration: none; transition: color var(--dur-fast); }
+.gp.gp-nav2 .gp-foot nav a:hover { color: var(--mint); }
+.gp-foot-peek { position: absolute; right: 64px; bottom: 100px; transform-origin: bottom; animation: gp-peek 4.5s ease-in-out infinite; }
+@keyframes gp-peek { 0%, 100% { transform: translateY(46px) rotate(-4deg); } 40%, 60% { transform: none; } }
+.gp-foot-word { position: relative; margin: 40px 0 -22px -6px; font: 900 clamp(64px, 19vw, 240px)/.8 var(--font-nunito), sans-serif; letter-spacing: -.05em; background: linear-gradient(180deg, oklch(0.3 0.03 300), oklch(0.15 0.01 300)); -webkit-background-clip: text; background-clip: text; color: transparent; user-select: none; white-space: nowrap; }
+.gp-foot-bottom { position: relative; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 16px 0 28px; border-top: 1px solid var(--line); color: var(--dim); font-size: 13px; }
+@media (max-width: 860px) { .gp-foot-cols { grid-template-columns: 1fr 1fr; } .gp-foot-brand { grid-column: 1 / -1; } .gp-foot-peek { display: none; } }
+@media (max-width: 720px) { .gp-foot { padding: 32px 16px 0; margin-top: 40px; } .gp.gp-nav2 .gp-foot nav a { min-height: 44px; } .gp-foot-bottom { padding-bottom: 120px; } }
+@media (prefers-reduced-motion: reduce) { .gp-foot-peek { animation: none; transform: none; } }
+html.gp-reduce .gp-foot-peek { animation: none; transform: none; }
+/* Dashboard bottom row: the bag and the tiles beside it end on one line, and an odd last tile fills its row */
+.db-row > .c4 { display: flex; flex-direction: column; }
+/* Tonight: the main tile fills its column so both bottoms line up */
+.tn-main { display: flex; flex-direction: column; }
+.tn-main > section { flex: 1; }
+/* Tonight: an empty plan sits in the middle of its tile, not stuck to the top corner */
+.tn-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; }
+/* An open dropdown's tile sits above its neighbours (their entry animation makes each tile its own layer). */
+.gp :has(> .gp-select-pop), .gp .t:has(.gp-select-pop), .gp .gp-tile:has(.gp-select-pop), .gp-main > *:has(.gp-select-pop) { position: relative; z-index: 40; }
+/* Footer v2 (user, 11 Dec): like the landing. Pink "Pal", and Pal peeks from behind the word, clipped inside it. */
+.gp-foot-wrap { position: relative; overflow: hidden; margin-top: 32px; padding-top: 100px; }
+.gp-foot-wrap .gp-foot-word { margin: 0 0 -22px -6px; z-index: 1; }
+.gp-foot-word b { background: linear-gradient(180deg, oklch(0.72 0.24 350), oklch(0.5 0.22 345)); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: inherit; }
+.gp-foot-wrap .gp-foot-peek { right: 12%; bottom: 36%; z-index: 0; animation: gp-peek2 4.5s ease-in-out infinite; }
+@keyframes gp-peek2 { 0%, 100% { transform: translateY(70%) rotate(-4deg); } 40%, 60% { transform: none; } }
+@media (max-width: 860px) { .gp-foot-wrap .gp-foot-peek { display: block; right: 6%; } .gp-foot-wrap { padding-top: 70px; } }
+@media (prefers-reduced-motion: reduce) { .gp-foot-wrap .gp-foot-peek { animation: none; transform: none; } }
+html.gp-reduce .gp-foot-wrap .gp-foot-peek { animation: none; transform: none; }
+
+/* Dashboard: small tiles stay small (user, 11 Dec). */
+.gp .db-hero ~ aside > .t, .gp .db-more > .t { padding: 14px 16px; gap: 8px; }
+/* Sheets on desktop: a centred dialog, not a bar stuck to the bottom of a wide screen. */
+@media (min-width: 721px) {
+  .gp-sheet { inset: auto !important; top: 50% !important; left: 50% !important; translate: -50% -50%; margin: 0; width: min(560px, calc(100vw - 48px)); height: fit-content; max-height: 85dvh; padding: 22px 24px 24px; border-radius: 24px; border: 1px solid oklch(1 0 0 / .08); box-shadow: 0 30px 80px oklch(0 0 0 / .55); }
+  .gp-sheet-grab { display: none; }
+  .gp-sheet::after { display: none !important; }
+  .gp-sheet-head { font-size: 20px; font-weight: 650; margin-bottom: 8px; }
+}
+/* Footer v3 (user, 11 Dec): nothing clipped, Pal sits right against "Pal", and it all scales with the space it has (also when the menu is open). */
+.gp-foot-wrap { overflow: visible; padding-top: 24px; margin-top: 28px; container-type: inline-size; display: flex; align-items: flex-end; }
+.gp-foot-wrap .gp-foot-word { margin: 0 0 6px -4px; font-size: clamp(56px, 17cqi, 230px); line-height: .9; }
+.gp-foot-wrap .gp-foot-peek { position: relative; right: auto; bottom: auto; flex: none; width: clamp(48px, 9cqi, 120px); margin: 0 0 3cqi -1.5cqi; animation: gp-peek3 4s ease-in-out infinite; }
+.gp-foot-wrap .gp-foot-peek > * { width: 100% !important; height: auto !important; }
+@keyframes gp-peek3 { 0%, 100% { transform: translateY(6px) rotate(-6deg); } 50% { transform: translateY(-6px) rotate(6deg); } }
+@media (max-width: 860px) { .gp-foot-wrap { padding-top: 16px; } .gp-foot-wrap .gp-foot-peek { right: auto; } }
+/* Footer: wordmark + Pal centred as one group (the wrap keeps full width so its cqi sizing still works) */
+.gp-foot-wrap { justify-content: center; width: 100%; }
+.gp-foot-wrap .gp-foot-word { margin-left: 0; }
+.gp-foot-bottom { justify-content: center; }
+@media (max-width: 720px) { .gp-foot-cols { text-align: center; } .gp-foot-brand p { margin-inline: auto; } .gp-foot nav { align-items: center; } .gp-foot-brand > :first-child { margin-inline: auto; } }
+/* Footer links: a mint underline grows in from the left and the text nudges over; keyboard focus gets the same */
+.gp.gp-nav2 .gp-foot nav a { background: linear-gradient(var(--mint), var(--mint)) 0 calc(50% + .75em) / 0 2px no-repeat; transition: color var(--dur-fast), background-size .25s cubic-bezier(.22,1,.36,1), transform .25s cubic-bezier(.22,1,.36,1); }
+.gp.gp-nav2 .gp-foot nav a:is(:hover, :focus-visible) { color: var(--mint); background-size: 100% 2px; transform: translateX(3px); }
+@media (max-width: 720px) { .gp.gp-nav2 .gp-foot nav a:is(:hover, :focus-visible) { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gp.gp-nav2 .gp-foot nav a { transition: color var(--dur-fast); } .gp.gp-nav2 .gp-foot nav a:is(:hover, :focus-visible) { transform: none; } }
+html.gp-reduce .gp.gp-nav2 .gp-foot nav a { transition: color var(--dur-fast); }

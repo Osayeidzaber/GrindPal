@@ -2,10 +2,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { api } from "@/lib/client";
+import { api, useApi } from "@/lib/client";
+import { TimetableEditor, type Klass } from "@/components/gp/timetable-editor";
 import { ErrorNote } from "@/components/gp/ui";
 import LatticeLoader from "@/components/rb/LatticeLoader";
 import StatusMark from "@/components/rb/StatusMark";
+import { CURRICULA, type Curriculum } from "@/lib/curriculum";
 
 type Report = { status: "complete" | "check" | "retake"; summary: string; read: string[]; notRead: { what: string; why: string }[]; needsCheck: string[] };
 type TT = { classes: { subject: string; day: number | string; start: string; end?: string | null; room?: string | null }[] };
@@ -108,7 +110,7 @@ function ScanStep<T>({ kind, title, hint, onDone }: { kind: "timetable"; title: 
           <span className="gp-note">{res.disclaimer}</span>
           <div style={{ display: "flex", gap: 10 }}>
             <button type="button" className="gp-btn" onClick={() => setRes(null)}>Retake</button>
-            <button type="button" className="gp-btn gp-primary" disabled={res.report.status === "retake"} onClick={() => onDone(res.draft)}>Looks right</button>
+            <button type="button" className="gp-btn gp-primary" disabled={res.report.status === "retake"} onClick={() => onDone(res.draft)}>Looks right, let me check</button>
           </div>
         </>
       )}
@@ -180,10 +182,40 @@ function TypeSubjects() {
   );
 }
 
+/** Optional: which curriculum. Saves on tap; never blocks setup (skippable, and a failed save is not an error). */
+function CurriculumPick() {
+  const [pick, setPick] = useState<Curriculum | null>(null);
+  const choose = (c: Curriculum) => {
+    setPick(c);
+    api("/api/me", { method: "PATCH", body: { curriculum: c } }).catch(() => {}); // can be set again in Settings
+  };
+  return (
+    <section className="t" style={{ gap: 12, padding: 22 }} aria-labelledby="cur-h">
+      <div className="fx sp"><h2 id="cur-h" style={{ fontSize: 22 }}>What do you study for?</h2><span className="tag">optional</span></div>
+      <p className="gp-dim">So Past papers and exam tips match your exam board. Change it any time in Settings.</p>
+      <div className="g a" style={{ gap: 8 }} role="radiogroup" aria-label="Curriculum">
+        {CURRICULA.map((c) => (
+          <button key={c.id} type="button" role="radio" aria-checked={pick === c.id} className="c4 row st" onClick={() => choose(c.id)}
+            style={{ alignItems: "flex-start", gap: 2, minHeight: 64, padding: 12, textAlign: "left", outline: pick === c.id ? "2px solid var(--mint)" : undefined }}>
+            <b className="sm">{pick === c.id ? "✓ " : ""}{c.name}</b>
+            <span className="sm dm">{c.sub}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function Setup() {
   const router = useRouter();
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // A timetable already saved is shown for checking and editing, so nobody has to upload it again.
+  const subs = useApi<{ subjects: { name: string; slots: { day_of_week: number; start_time: string; end_time: string | null; room: string | null }[] }[] }>("/api/subjects");
+  const saved: Klass[] = (subs.data?.subjects ?? []).flatMap((s) => s.slots.map((x) => ({ subject: s.name, day: x.day_of_week, start: x.start_time, end: x.end_time, room: x.room })));
+  const [draft, setDraft] = useState<Klass[] | null>(null);
+  const [rescan, setRescan] = useState(false);
+  const editing = draft ?? (!rescan && saved.length ? saved : null);
 
   // Topics are added later, per subject, as the student reaches them (syllabi are often PDFs or missing).
   const finish = async (tt: TT) => {
@@ -197,7 +229,7 @@ export default function Setup() {
           profile: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
         },
       });
-      router.push("/dashboard");
+      router.push(saved.length ? "/schedule" : "/dashboard"); // came to edit: back to the Planner
     } catch (e) {
       setErr((e as Error).message);
       setSaving(false);
@@ -225,8 +257,15 @@ export default function Setup() {
         </div>
       ) : (
         <>
-          <ScanStep<TT> kind="timetable" title="Your class timetable" hint="Take a straight, well-lit photo of the whole week. We use it to work out when homework is due. You can add topics to each subject later, as you reach them." onDone={(d) => d && finish(d)} />
-          <TypeSubjects />
+          <CurriculumPick />
+          {subs.loading ? null : editing ? (
+            <TimetableEditor key={draft ? "draft" : "saved"} title={draft ? "Check what Pal read" : "Your timetable"} initial={editing} saving={saving} onSave={(classes) => finish({ classes })} onRescan={() => (setDraft(null), setRescan(true))} />
+          ) : (
+            <>
+              <ScanStep<TT> kind="timetable" title="Your class timetable" hint="Take a straight, well-lit photo of the whole week. We use it to work out when homework is due. You can add topics to each subject later, as you reach them." onDone={(d) => d && setDraft(d.classes)} />
+              <TypeSubjects />
+            </>
+          )}
         </>
       )}
     </div>

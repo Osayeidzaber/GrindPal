@@ -24,7 +24,7 @@ export function AuthSide() {
         <p>{c.sub}</p>
       </div>
       <div className="g a au-steps">
-        {[["Snap", "your diary"], ["Check", "what Pal read"], ["Work", "tonight's plan"]].map(([b, s]) => (
+        {(path === "/signup" ? [["1 · Snap", "your diary page"], ["2 · Check", "what Pal read"], ["3 · Work", "the plan, 10 min first"]] : [["Snap", "your diary"], ["Check", "what Pal read"], ["Work", "tonight's plan"]]).map(([b, s]) => (
           <div key={b} className="c4 row"><b>{b}</b><span className="sm">{s}</span></div>
         ))}
       </div>

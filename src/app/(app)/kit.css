@@ -3,7 +3,7 @@
 .gp{--sf:var(--surface);--rs:var(--raised);--ln:var(--line);--tx:var(--text);--dm:var(--dim);--or:var(--orange);--red:var(--danger);--e:var(--ease);--bg:oklch(0.14 0.006 285);--sf:oklch(0.185 0.007 285);--rs:oklch(0.225 0.008 285);--ln:oklch(1 0 0 / .08);--tx:oklch(0.97 0.003 285);--dm:oklch(0.74 0.012 285);--mint:oklch(0.88 0.08 180);--pink:oklch(0.72 0.17 350);--lav:oklch(0.82 0.09 295);--or:oklch(0.82 0.12 65);--red:oklch(0.72 0.17 25);--ink:oklch(0.15 0.02 300);--e:cubic-bezier(.32,.72,0,1);
 background:var(--bg);color:var(--tx);font:500 14px/1.45 var(--font-geist-sans),system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;min-height:100vh;box-sizing:border-box}
 .gp *{box-sizing:border-box}
-.gp h1,.gp h2,.gp h3,.gp p{margin:0;text-wrap:balance}
+.gp h1,.gp h2,.gp h3,.gp p{margin:0}.gp :is(h1,h2,h3,h4){text-wrap:balance}.gp :is(p,li,dd,label,blockquote,figcaption){text-wrap:pretty}.gp{overflow-wrap:break-word}
 .gp h1{font-size:30px;font-weight:680;letter-spacing:-.025em;line-height:1.08}
 .gp h2{font-size:16px;font-weight:650;letter-spacing:-.01em}
 /* shell */
@@ -31,7 +31,7 @@ background:var(--bg);color:var(--tx);font:500 14px/1.45 var(--font-geist-sans),s
 .gp .dm{color:var(--dm)}
 .gp .sm{font-size:12px}
 .gp .lb{font-size:12px;font-weight:600;color:var(--dm)}
-.gp .tag{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--rs);white-space:nowrap}
+.gp .tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--rs);white-space:nowrap}
 .gp .dot{width:9px;height:9px;border-radius:50%;flex:none}
 .gp .bar{height:8px;border-radius:999px;background:var(--rs);overflow:hidden;flex:1}
 .gp .bar i{display:block;height:100%;border-radius:999px;transform-origin:left;animation:grow .9s var(--e) both}
@@ -40,7 +40,7 @@ background:var(--bg);color:var(--tx);font:500 14px/1.45 var(--font-geist-sans),s
 .gp .btn:hover{border-color:var(--dm)}
 .gp .btn:active{transform:scale(.97)}
 .gp .pri{background:var(--mint);border-color:var(--mint);color:var(--ink)}
-.gp .pri:hover{background:#fff;border-color:#fff}
+
 .gp .in{min-height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font:500 14px var(--font-geist-sans),sans-serif;width:100%}
 .gp .in:focus{border-color:var(--mint);outline:none}
 .gp :focus-visible{outline:2px solid var(--mint);outline-offset:2px}
@@ -181,7 +181,7 @@ background:var(--bg);color:var(--tx);font:500 14px/1.45 var(--font-geist-sans),s
 .gp .diary-cap{font-size:12px;letter-spacing:.05em;text-transform:uppercase}
 @keyframes scan{from{top:0}to{top:calc(100% - 40px)}}
 .gp .pl-week{display:grid;gap:6px;font-size:13px}
-.gp .pl-dayhead{background:none;border:0;color:var(--dm);font:700 12px var(--font-geist-sans),sans-serif;text-align:left;padding:4px 2px;cursor:pointer;border-radius:8px}
+.gp .pl-dayhead{display:flex;align-items:center;min-height:44px;background:none;border:0;color:var(--dm);font:700 12px var(--font-geist-sans),sans-serif;text-align:left;padding:4px 2px;cursor:pointer;border-radius:8px}
 .gp .pl-dayhead[data-today]{color:var(--mint)}.gp .pl-dayhead[aria-pressed="true"]{color:var(--tx)}
 .gp .pl-cell{min-height:52px;flex-direction:column;align-items:flex-start;gap:0;border:0;color:var(--tx);font:inherit;text-align:left;cursor:pointer;transition:transform .15s,background .2s}
 .gp .pl-cell:hover{background:oklch(0.27 0.008 285)}.gp .pl-cell:active{transform:scale(.97)}
@@ -192,7 +192,7 @@ background:var(--bg);color:var(--tx);font:500 14px/1.45 var(--font-geist-sans),s
 .gp .st-mode{text-align:left;color:var(--tx);font:inherit;cursor:pointer;gap:2px}
 .gp .st-mode[aria-pressed="true"]{border-color:var(--mint)}
 .gp .pg-bar{width:100%;border-radius:8px;transform-origin:bottom;animation:pgrow .45s var(--e) both}@keyframes pgrow{from{transform:scaleY(0)}}
-.gp .t>.tx-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:420px;overflow:auto}
+.gp .t>.tx-grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
 /* Phone pass */
 .gp .row{min-width:0}
 .gp .head>*{max-width:100%}
@@ -316,7 +316,7 @@ background:var(--bg);color:var(--tx);font:500 14px/1.45 var(--font-geist-sans),s
 .gp .work-actions{display:flex;gap:4px;opacity:0;transition:opacity .2s}
 .gp .work-row:hover .work-actions,.gp .work-row:focus-within .work-actions{opacity:1}
 @media(hover:none){.gp .work-actions{opacity:1}}
-@media(max-width:720px){.gp .work-row{flex-wrap:wrap}.gp .work-due{order:3;margin-left:44px}.gp .work-actions{order:4;margin-left:auto}}
+@media(max-width:720px){.gp .work-row{flex-wrap:wrap}.gp .work-main{flex:1 1 calc(100% - 60px)}.gp .work-main>span:first-child{white-space:normal}.gp .work-due{order:3;margin-left:44px}.gp .work-actions{order:4;margin-left:auto}}
 .gp .work-empty{align-items:center;text-align:center;padding:40px 20px;gap:10px}
 /* Tour v3 */
 .gp .gp-tour2-card{width:400px;gap:12px}
@@ -362,3 +362,42 @@ background:var(--bg);color:var(--tx);font:500 14px/1.45 var(--font-geist-sans),s
 .gp .tq-opt:hover:not(:disabled){border-color:var(--dm)}
 .gp .tq-opt[data-right]{border-color:var(--mint);background:oklch(0.88 0.08 180 / .14)}
 .gp .tq-opt[data-wrong]{border-color:var(--or);background:oklch(0.82 0.12 65 / .14)}
+/* Button hover, both kits: a quiet 1px lift; the mint primary gets a soft light sweep from the left. Transform only, under 250ms, off with reduced motion. */
+@media(hover:hover){.gp :is(.btn,.gp-btn):not([disabled]):hover{transform:translateY(-1px)}}
+.gp :is(.btn,.gp-btn):not([disabled]):active{transform:scale(.97)}
+.gp :is(.pri,.gp-primary){position:relative;overflow:hidden;isolation:isolate}
+.gp :is(.pri,.gp-primary)::before{content:"";position:absolute;inset:0;z-index:-1;background:oklch(1 0 0/.4);transform:translateX(-101%);transition:transform .22s var(--e);pointer-events:none}
+@media(hover:hover){.gp :is(.pri,.gp-primary):not([disabled]):hover::before{transform:none}}
+@media(prefers-reduced-motion:reduce){.gp :is(.btn,.gp-btn):not([disabled]):hover{transform:none}.gp :is(.pri,.gp-primary)::before{display:none}.gp :is(.pri,.gp-primary):not([disabled]):hover{background:#fff;border-color:#fff}}
+html.gp-reduce .gp :is(.btn,.gp-btn):not([disabled]):hover{transform:none}html.gp-reduce .gp :is(.pri,.gp-primary)::before{display:none}html.gp-reduce .gp :is(.pri,.gp-primary):not([disabled]):hover{background:#fff;border-color:#fff}
+/* Shorter labels on phones: <span class="ph-hide">long</span><span class="ph-only">short</span> */
+.gp .ph-only{display:none}@media(max-width:720px){.gp .ph-hide{display:none}.gp .ph-only{display:inline}}
+/* Today's goal, calm version: text + thin 4-step bar + the one button */
+.gp .goal-strip{border-color:var(--line)}
+.gp .goal-bar{display:flex;gap:4px;margin:6px 0 0;padding:0;list-style:none;max-width:280px}
+.gp .goal-bar li{flex:1}
+.gp .goal-bar a{position:relative;display:block;height:6px;border-radius:9px;background:var(--raised);transition:background .3s}
+.gp .goal-bar li[data-state="done"] a{background:var(--mint)}
+.gp .goal-bar li[data-state="now"] a{background:linear-gradient(90deg,var(--mint) 35%,var(--raised) 35%)}
+.gp .goal-bar a:hover{outline:2px solid var(--line);outline-offset:2px}
+.gp .goal-bar a::after{content:"";position:absolute;inset:-19px 0}
+/* Tag-shaped buttons and links stay small to look at but get a 44px tap area */
+.gp :is(button,a).tag{position:relative}.gp :is(button,a).tag::after{content:"";position:absolute;inset:-7px 0}
+/* Tiles size to their own content (user, 11 Dec): opening one tile never makes the tiles beside it grow. */
+.gp .g,.gp .gp-grid{align-items:start}
+.gp .g>.t,.gp .gp-grid>.gp-tile{align-self:start}
+/* Dashboard rows are bento rows: tiles in one row share a height and fill it (other pages keep content height). */
+.gp .g.eq{align-items:stretch}.gp .g.eq>*{align-self:stretch}
+.gp .db-aside>*{flex:1}.gp .db-more{gap:12px}
+/* Packing list sits inside a tile on the dashboard: no second box around it. */
+.gp .t>.bag .bag-list{border:0;background:none;border-radius:0}
+/* Last dashboard row: wide two-column packing list beside "Study next", so both tiles end at the same height. */
+.gp .db-row .bag-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}
+.gp .db-row .bag-list>li{border-top:1px solid var(--line)}
+.gp .db-row .bag-list>li:nth-child(-n+2){border-top:0}
+.gp .db-more>.t:first-child{flex:1}
+@media(max-width:560px){.gp .db-row .bag-list{grid-template-columns:1fr}.gp .db-row .bag-list>li:nth-child(2){border-top:1px solid var(--line)}}
+/* Dashboard greeting: centred, large, with a two-line summary under it. */
+.gp .db-hello{font-size:clamp(30px,3.4vw,42px);line-height:1.1;letter-spacing:-.025em;text-align:center;margin:6px 0 0;text-wrap:balance}
+.gp .db-sum{text-align:center;color:var(--dm);font-size:15px;line-height:1.5;margin:0 0 4px;text-wrap:balance}.gp .db-sum b{color:var(--text);font-weight:600}
+.gp .db-hero .calm-link{align-self:center}
