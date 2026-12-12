@@ -125,6 +125,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       <button className="gp-btn gp-primary" disabled={busy} style={{ minHeight: 56, fontSize: 16 }}>
         {busy ? "One moment…" : signup ? "Create account" : "Log in"}
       </button>
+      {signup && <p className="sm dm" style={{ margin: 0 }}>By creating an account you agree to the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy</Link> notice. Under 16? Ask a parent or guardian first.</p>}
       {signup && !adult && (
         <div className="t au-next" style={{ gap: 8, padding: 16 }} aria-label="What happens next">
           <b className="sm">What happens next · about 2 minutes</b>

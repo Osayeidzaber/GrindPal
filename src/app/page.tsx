@@ -158,13 +158,13 @@ export default function Landing() {
           </div>
           <nav aria-label="Product"><b>Product</b><a href="#how">How it works</a><a href="#features">Features</a><DemoButton className="lp3-foot-link" /></nav>
           <nav aria-label="Account"><b>Account</b><WipeLink href="/signup">Sign up</WipeLink><WipeLink href="/login">Log in</WipeLink><Link href="/signup?role=parent">Parent or teacher</Link></nav>
-          <nav aria-label="Trust"><b>Trust</b><Link href="/about">How AI is used</Link><Link href="/about">Your data</Link><Link href="/about">Credits</Link></nav>
+          <nav aria-label="Trust"><b>Trust</b><Link href="/about">How AI is used</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/about">Credits</Link></nav>
         </div>
         <div className="lp3-wordwrap" aria-hidden>
           <span className="lp3-peek"><Pal state="love" size={120} /></span>
           <div className="lp3-word">{[..."Grind"].map((c, i) => <span key={i}>{c}</span>)}{[..."Pal"].map((c, i) => <span key={`p${i}`} className="pal">{c}</span>)}</div>
         </div>
-        <div className="lp3-foot-bottom"><span>© 2026 GrindPal</span></div>
+        <div className="lp3-foot-bottom"><span>© 2026 GrindPal</span><span><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></span></div>
       </footer>
     </div>
   );
