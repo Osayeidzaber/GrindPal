@@ -19,6 +19,9 @@ const FEATURES: { name: string; kind: "AI" | "Rules" | "Rules first, then AI"; w
   { name: "Flashcard maker", kind: "Rules first, then AI", where: "Study → Notes", how: "Lines written as \"term: meaning\" become cards with no AI. Otherwise an AI model makes cards for the subject and topic you pick. You choose which cards to keep.", limits: "Check each card before keeping it." },
   { name: "Ask Pal (study buddy)", kind: "Rules first, then AI", where: "Ask Pal, top bar", how: "Greetings and thanks are answered by rules. Real questions go to an AI model that explains and guides; it won't do your homework for you.", limits: "Can be wrong or out of date. Every answer says so." },
   { name: "Teach Pal", kind: "Rules first, then AI", where: "Study → Teach Pal", how: "If you have notes or cards on the topic, your explanation is marked by matching it against them (no AI). Otherwise an AI model marks it and lists what you missed.", limits: "Word matching can miss an answer said in different words." },
+  { name: "Say it out loud (speech to text)", kind: "Rules first, then AI", where: "Teach Pal, Ask Pal", how: "Your voice is recorded, sent to our server and turned into text by OpenAI Whisper (free on Groq), with Google Gemini as a backup; if both fail, your browser's own speech recognition is used. The recording is not kept. Nothing is sent until you press Check or Send; then Teach Pal marks how much of the topic you remembered.", limits: "Needs a microphone and a quiet room; uses one AI call from your daily allowance; names and formulas can be misheard, so read the text before checking." },
+  { name: "Multi-page diary scan", kind: "AI", where: "Diary", how: "Take several photos in a row; up to 6 pages go to the AI in one request, more go in turns, and everything comes back as one list for you to confirm.", limits: "Blurry or cut-off pages are listed as not read. Nothing is added until you confirm." },
+  { name: "Pal's tips", kind: "Rules", where: "Every page (bottom corner)", how: "Picked from 130+ tips we wrote and checked, matched to the page you're on and the time of day.", limits: "General study tips, not medical advice." },
   { name: "Past papers", kind: "Rules", where: "Past papers", how: "Times your paper like the real exam, adds up the marks you lose by topic, and turns your score into a grade using the thresholds you copy from the board's table.", limits: "It never guesses thresholds: without them it shows a percentage only." },
   { name: "Exam technique (question decoder)", kind: "Rules", where: "Study → Exam technique", how: "Finds the command word and the marks in a question you paste, then says what a full-mark answer needs. The trainer quizzes you on what each command word means.", limits: "A general guide in our own words; your board's official command-word list is the final say." },
   { name: "Pal's lines and Heads up", kind: "Rules", where: "Everywhere Pal talks", how: "Written from rules about your real numbers (streak, what's due, subjects with no time). No AI, so they're instant and never made up.", limits: "Simple by design." },
@@ -38,14 +41,14 @@ export default function About() {
           <h1 className="lp2-h2">How GrindPal works</h1>
           <p className="lp2-lede" style={{ maxWidth: "52ch" }}>Where we use AI, where we use plain rules, what each can get wrong, and the parts other people made.</p>
 
-          <div className="g">
-            <div className="c4 t" style={{ background: "var(--lav)", color: "var(--ink)", border: 0 }}><b style={{ fontSize: 18 }}>Logic first, AI last</b><p className="sm">If a rule can do the job, a rule does it. AI is only called when it adds something, and the same request is never paid for twice (answers are cached).</p></div>
-            <div className="c4 t" style={{ background: "var(--pink)", color: "var(--ink)", border: 0 }}><b style={{ fontSize: 18 }}>You check everything</b><p className="sm">AI drafts (diary items, flashcards) are shown to you first. Nothing is saved until you confirm it.</p></div>
-            <div className="c4 t" style={{ background: "var(--orange)", color: "var(--ink)", border: 0 }}><b style={{ fontSize: 18 }}>AI can make mistakes</b><p className="sm">Every AI answer is labelled. Check anything important with your teacher or textbook.</p></div>
-          </div>
+          <dl className="t ab-qa">
+            <div className="row"><dt>Does Pal use AI for everything?</dt><dd className="sm dm">No. If a rule can do the job, a rule does it. AI is only called when it adds something, and the same request is never paid for twice (answers are cached).</dd></div>
+            <div className="row"><dt>Does anything get saved without me checking?</dt><dd className="sm dm">No. AI drafts (diary items, flashcards) are shown to you first. Nothing is saved until you confirm it.</dd></div>
+            <div className="row"><dt>Can the AI be wrong?</dt><dd className="sm dm">Yes. Every AI answer is labelled. Check anything important with your teacher or textbook.</dd></div>
+          </dl>
 
           <h2 style={{ fontSize: 28, margin: "24px 0 0" }}>Every feature, and what powers it</h2>
-          <div className="st" style={{ gap: 10 }}>
+          <div className="st" style={{ gap: 12 }}>
             {FEATURES.map((f) => (
               <div key={f.name} className="t about-row">
                 <div className="st" style={{ gap: 4 }}>

@@ -12,18 +12,24 @@ import { HttpError } from "@/lib/api";
 
 export const maxDuration = 60;
 
+/** Pages read in ONE AI call. The client sends more in batches of this size. */
+const MAX_PAGES = 6;
+
 const Body = z
   .object({
     content: z.string().max(5000).default(""),
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     uploadId: z.uuid().optional(), // a photo of the diary page, already in Storage
+    uploadIds: z.array(z.uuid()).max(MAX_PAGES).optional(), // several pages at once (a week, or a two-page spread)
   })
-  .refine((b) => b.content.trim() || b.uploadId, "Write something or attach a photo.");
+  .refine((b) => b.content.trim() || b.uploadId || b.uploadIds?.length, "Write something or attach a photo.");
 
 type Item = DiaryExtraction["items"][number];
 
 function systemPrompt(today: string, subjects: string[]) {
   return `You turn a school student's diary notes into a list of tasks.
+The input may be typed text, photos of a paper school diary, or screenshots of a class group chat (WhatsApp, Messenger, Google Classroom).
+In chat screenshots, read only messages that set work or tests (from teachers or classmates passing on what was set); ignore jokes, stickers and chatter, and use the message date shown for "tomorrow"/"next class".
 Today is ${today} (${dayName(today)}). The student's subjects: ${subjects.join(", ") || "unknown"}.
 
 Return JSON: {"items":[{"title":"Forces worksheet Q1-10","subject":"Physics","type":"homework","due":{"kind":"next_class"},"est_minutes":40,"already_done":false,"topics":["Forces"]}],"not_understood":[]}
@@ -59,11 +65,11 @@ export const POST = route(async (request: Request) => {
 
   // Optional diary photo
   const userContent: ChatMessage["content"] = [{ type: "text", text: body.content.trim() || "(see photo)" }];
-  let photo: Awaited<ReturnType<typeof loadUpload>> | null = null;
-  if (body.uploadId) {
-    photo = await loadUpload(supabase, body.uploadId, "diary");
-    userContent.push({ type: "image_url", image_url: { url: photo.dataUrl } });
-  }
+  const ids = [...new Set([...(body.uploadIds ?? []), ...(body.uploadId ? [body.uploadId] : [])])].slice(0, MAX_PAGES);
+  const photos = await Promise.all(ids.map((id) => loadUpload(supabase, id, "diary")));
+  for (const p of photos) userContent.push({ type: "image_url", image_url: { url: p.dataUrl } });
+  if (photos.length > 1) userContent.unshift({ type: "text", text: `${photos.length} diary pages follow, in order. Read every page.` });
+  const photo = photos[0] ?? null;
 
   // Logic first: typed lines we can read ourselves ("Physics: worksheet by Fri") never reach the AI.
   const subjectNames = subjectList.map((s) => s.name);
@@ -76,7 +82,7 @@ export const POST = route(async (request: Request) => {
         supabase,
         user.id,
         "diary",
-        { content: normalise(body.content), photo: photo ? sha256(photo.bytes) : null, today, subjects: subjectNames },
+        { content: normalise(body.content), photo: photos.length ? photos.map((p) => sha256(p.bytes)).join(",") : null, today, subjects: subjectNames },
         () =>
           generateJson({
             schema: diaryExtraction,
@@ -88,7 +94,7 @@ export const POST = route(async (request: Request) => {
             ], persona.brief),
           }),
       );
-  if (photo) await discardPhoto(supabase, photo.upload.id, photo.upload.storage_path);
+  await Promise.all(photos.map((p) => discardPhoto(supabase, p.upload.id, p.upload.storage_path)));
 
   const subjectId = (name: string | null) =>
     name ? subjectList.find((s) => s.name.toLowerCase() === name.toLowerCase())?.id ?? null : null;
@@ -148,7 +154,7 @@ export const POST = route(async (request: Request) => {
   const entry = check(
     await supabase
       .from("diary_entries")
-      .insert({ user_id: user.id, entry_date: today, content: body.content, upload_id: body.uploadId ?? null, ai_result: { items: data.items, not_understood: data.not_understood } })
+      .insert({ user_id: user.id, entry_date: today, content: body.content, upload_id: ids[0] ?? null, ai_result: { items: data.items, not_understood: data.not_understood } })
       .select("id")
       .single(),
     "save the diary",

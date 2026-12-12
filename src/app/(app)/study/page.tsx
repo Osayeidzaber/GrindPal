@@ -3,7 +3,8 @@ import "./study.css";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { api, useApi } from "@/lib/client";
-import { ErrorNote, Rows } from "@/components/gp/ui";
+import { Bar, Dot, ErrorNote, Skeleton } from "@/components/gp/ui";
+import { Empty } from "@/components/gp/empty";
 import { Pal } from "@/components/gp/pal";
 import { levelName, gradeOf, isDue, type Level } from "@/lib/study";
 
@@ -72,26 +73,26 @@ export default function StudyHome() {
   const done = (atts.data?.papers ?? []).filter((a) => a.subject_id).length;
 
   return (
-    <div className="st" style={{ gap: 14 }}>
+    <div className="st" style={{ gap: 16 }}>
       <div className="head">
         <div className="st" style={{ gap: 4 }}>
           <h1 className="ta"><span>Study </span><span>space</span></h1>
           <span className="dm">
-            {level ? `${levelName(level)} · ` : ""}{cards.length} subjects · {done} papers sat{totalDue ? ` · ${totalDue} notes due to revise` : ""}
+            {subs.loading ? "Loading your subjects…" : <>{level ? `${levelName(level)} · ` : ""}{cards.length} subjects · {done} papers sat{totalDue ? ` · ${totalDue} notes due to revise` : ""}</>}
           </span>
         </div>
         <div className="fx">
           {!showPicker && <button type="button" className="btn" onClick={() => setEditTrack(true)}>Change track</button>}
-          <button type="button" className="btn pri" aria-expanded={adding} onClick={() => setAdding(!adding)}>Add subject</button>
+          <button type="button" className="btn" aria-expanded={adding} onClick={() => setAdding(!adding)}>{adding ? "Close" : "Add subject"}</button>
         </div>
       </div>
       <ErrorNote>{err || subs.error}</ErrorNote>
 
       {showPicker && p && (
         <section className="t">
-          <div className="fx" style={{ gap: 14, alignItems: "center" }}>
+          <div className="fx" style={{ gap: 16, alignItems: "center" }}>
             <Pal state="welcome" size={64} />
-            <div className="st" style={{ gap: 2 }}>
+            <div className="st" style={{ gap: 4 }}>
               <h2>What are you sitting?</h2>
               <p className="sm dm">Pal uses this to pick sessions, grade scales and the way papers are named.</p>
             </div>
@@ -120,12 +121,10 @@ export default function StudyHome() {
       {adding && <AddSubject level={level} onDone={() => (setAdding(false), subs.reload())} onError={setErr} />}
 
       {subs.loading ? (
-        <Rows n={3} h={160} />
+        <div className="ss-grid" aria-busy="true" aria-label="Loading subjects">{[0, 1, 2].map((i) => <Skeleton key={i} h={260} />)}</div>
       ) : cards.length === 0 ? (
-        <section className="t ss-empty">
-          <Pal state="thinking" size={80} />
-          <b style={{ fontSize: 18 }}>No subjects yet</b>
-          <p className="dm">Add your first subject. Each one gets its own space for papers, notes and revision.</p>
+        <section className="t">
+          <Empty mood="thinking" text="No subjects yet. Add your first one: each gets its own space for papers, notes and revision." cta="Add a subject" onClick={() => setAdding(true)} />
         </section>
       ) : (
         <div className="ss-grid">
@@ -133,10 +132,10 @@ export default function StudyHome() {
             const g = avg === null ? null : gradeOf(avg, s.level ?? level);
             const covered = s.topics.filter((t) => t.status === "covered").length;
             return (
-              <Link key={s.id} href={`/study/${s.id}`} className="t spot ss-card" style={{ borderTop: `3px solid ${s.color}` }}>
+              <Link key={s.id} href={`/study/${s.id}`} className="t spot ss-card" transitionTypes={["gp-fwd"]} style={{ viewTransitionName: `subj-${s.id}` }}>
                 <div className="fx sp">
                   <div className="st" style={{ gap: 0 }}>
-                    <h2 style={{ fontSize: 18 }}>{s.name}</h2>
+                    <h2 style={{ fontSize: 18, display: "flex", alignItems: "center", gap: 8 }}><Dot color={s.color} />{s.name}</h2>
                     <span className="sm dm">{[levelName(s.level ?? level), s.syllabus_code].filter(Boolean).join(" · ") || "Tap to open"}</span>
                   </div>
                   {g && <span className="tag" style={{ background: s.color, color: "var(--ink)", fontSize: 14 }}>{g.grade}{g.exact ? "" : " ~"}</span>}
@@ -149,6 +148,13 @@ export default function StudyHome() {
                   <div className="ss-stat"><b>{nd}</b><span className="sm dm">papers kept</span></div>
                   <div className="ss-stat"><b>{s.topics.length ? `${covered}/${s.topics.length}` : nn}</b><span className="sm dm">{s.topics.length ? "topics solid" : "notes"}</span></div>
                 </div>
+                {s.topics.length > 0 && (
+                  <div className="sj-mastery" aria-label={`${Math.round((100 * covered) / s.topics.length)}% of topics solid`}>
+                    <span className="sm dm">Topics</span>
+                    <Bar percent={(100 * covered) / s.topics.length} color={s.color} />
+                    <b className="num sm">{Math.round((100 * covered) / s.topics.length)}%</b>
+                  </div>
+                )}
                 {due > 0 && <span className="tag" style={{ color: "var(--orange)", alignSelf: "flex-start" }}>{due} note{due > 1 ? "s" : ""} due today</span>}
               </Link>
             );

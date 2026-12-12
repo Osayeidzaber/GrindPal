@@ -26,7 +26,8 @@ export function GoogleButton({ onError }: { onError: (msg: string) => void }) {
 
   const setup = useCallback(async () => {
     const google = (window as unknown as { google?: Gsi }).google;
-    if (!google || !box.current || !CLIENT_ID) return;
+    // Google sign-in needs a secure context (https or localhost); over plain LAN http (phone testing) skip it.
+    if (!google || !box.current || !CLIENT_ID || !window.isSecureContext) return;
     const nonce = crypto.randomUUID() + crypto.randomUUID();
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(nonce));
     const hashed = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");

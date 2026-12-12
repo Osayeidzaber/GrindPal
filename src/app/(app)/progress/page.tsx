@@ -5,7 +5,7 @@ import { useState } from "react";
 import { api, fmtMin, useApi } from "@/lib/client";
 import { CountUp } from "@/components/gp/motion";
 import { Popover, usePopover } from "@/components/cult/popover";
-import { Dot, ErrorNote, Rows } from "@/components/gp/ui";
+import { Dot, ErrorNote, Rows, Skeleton } from "@/components/gp/ui";
 import { Select } from "@/components/gp/select";
 import { WhatIf } from "@/components/gp/what-if";
 import { WeekReview } from "@/components/gp/review";
@@ -33,7 +33,7 @@ type Progress = {
 
 export default function ProgressPage() {
   return (
-    <div className="st" style={{ gap: 14 }}>
+    <div className="st" style={{ gap: 16 }}>
       <div className="head">
         <div className="st" style={{ gap: 4 }}>
           <h1 className="ta"><span>Progress</span></h1>
@@ -42,11 +42,14 @@ export default function ProgressPage() {
         <WeekReview />
       </div>
       <Habits />
-      <StudySpace />
-      <section className="t a">
-        <h2>Marks and predicted grades</h2>
-        <Grades />
-      </section>
+      {/* Paper marks and your own marks read as one card: both feed the predicted grade. */}
+      <div className="st merge">
+        <StudySpace />
+        <section className="t">
+          <h2>Marks and predicted grades</h2>
+          <Grades />
+        </section>
+      </div>
     </div>
   );
 }
@@ -113,8 +116,8 @@ function Grades() {
         <>
         <div className="gp-grid">
           {subjects.filter((s) => s.currentPercent !== null).map((s) => (
-            <article key={s.subject.id} className="gp-tile gp-stack" style={{ gridColumn: "span 6", gap: 14 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <article key={s.subject.id} className="gp-tile gp-stack" style={{ gridColumn: "span 6", gap: 16 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <Dot color={s.subject.color} />
                 <h2 className="gp-title" style={{ flex: 1 }}>{s.subject.name}</h2>
                 {s.trend !== "not_enough_data" && <span className="gp-sub" style={{ color: s.trend === "up" ? "var(--mint)" : "var(--orange)" }}>{s.trend === "up" ? "↑ up" : "↓ down"}</span>}
@@ -144,7 +147,7 @@ function Grades() {
                   <span className="gp-note">{s.method}</span>
                   <details className="gp-details">
                     <summary className="gp-dim">Marks ({s.assessments.length})</summary>
-                    <div className="gp-list" style={{ marginTop: 10, overflow: "visible" }}>
+                    <div className="gp-list" style={{ marginTop: 12, overflow: "visible" }}>
                       {s.assessments.map((a) => (
                         <div key={a.id}>
                           <span style={{ flex: 1, minWidth: 0 }}>{a.name}<span className="gp-sub" style={{ display: "block" }}>{Math.round(a.percent)}%{a.taken_on ? ` · ${a.taken_on}` : ""}</span></span>
@@ -193,29 +196,36 @@ function Spark({ points, color, label }: { points: number[]; color: string; labe
 
 function Habits() {
   const { data, error, loading } = useApi<Progress>("/api/progress?days=14");
-  if (loading) return <Rows n={2} h={200} />;
+  if (loading)
+    return (
+      <div className="st" style={{ gap: 16 }} aria-busy="true" aria-label="Loading">
+        <div className="g pg-stats">{[0, 1, 2, 3].map((i) => <div key={i} className="c3"><Skeleton h={112} /></div>)}</div>
+        <div className="g"><div className="c8"><Skeleton h={260} /></div><div className="c4"><Skeleton h={260} /></div></div>
+      </div>
+    );
   if (error || !data) return <ErrorNote>{error}</ErrorNote>;
   const max = Math.max(30, ...data.daily.map((d) => d.studyMinutes));
   const subjMax = Math.max(1, ...data.bySubject.map((s) => s.studyMinutes));
   const days14 = data.daily.reduce((t, d) => t + d.studyMinutes, 0);
   const best = data.daily.reduce((b, d) => (d.studyMinutes > b.studyMinutes ? d : b), data.daily[0]);
-  const stat = (v: ReactNode, l: string, sub: string, c?: string) => (
-    <div className="c3 t" style={{ gap: 2 }}><span className="sm dm">{l}</span><span className="big roll" style={{ fontSize: 30, color: c }}>{v}</span><span className="sm dm">{sub}</span></div>
+  // Headline totals sit in solid pastel tiles with Ink text (the one place pastels are allowed); a quiet total stays on Desk.
+  const stat = (v: ReactNode, l: string, sub: string, tile?: string) => (
+    <div className={`c3 t pg-stat${tile ? " solid" : ""}`} style={{ gap: 4, background: tile }}><span className="sm dm">{l}</span><span className="big roll" style={{ fontSize: 34 }}>{v}</span><span className="sm dm">{sub}</span></div>
   );
   return (
     <>
-      <div className="g a">
-        {stat(<CountUp value={days14} format={fmtMin} />, "studied, 14 days", `${fmtMin(data.totals.studyMinutesThisWeek)} in the last 7`)}
-        {stat(<CountUp value={data.totals.tasksDoneThisWeek} />, "homework done", "this week")}
-        {stat(<CountUp value={data.totals.overdueTasks} />, "overdue", `${data.totals.openTasks} still open`, data.totals.overdueTasks ? "var(--pink)" : undefined)}
+      <div className="g a pg-stats">
+        {stat(<CountUp value={days14} format={fmtMin} />, "studied, 14 days", `${fmtMin(data.totals.studyMinutesThisWeek)} in the last 7`, "var(--lav)")}
+        {stat(<CountUp value={data.totals.tasksDoneThisWeek} />, "homework done", "this week", "var(--orange)")}
+        {stat(<CountUp value={data.totals.overdueTasks} />, "overdue", `${data.totals.openTasks} still open`)}
         {stat(<CountUp value={data.totals.streakDays} />, "day streak", data.totals.streakDays ? "keep it going" : "start one tonight")}
       </div>
       <div className="g a">
         <section className="c8 t">
           <div className="fx sp"><h2>Minutes studied per day</h2>{best && best.studyMinutes > 0 && <span className="sm dm">best: {new Date(`${best.date}T12:00:00`).toLocaleDateString("en", { weekday: "short", day: "numeric" })}, {fmtMin(best.studyMinutes)}</span>}</div>
-          <div role="img" aria-label="Study minutes for the last 14 days" style={{ display: "grid", gridTemplateColumns: `repeat(${data.daily.length}, 1fr)`, gap: 6, alignItems: "end", height: 180 }}>
+          <div role="img" aria-label="Study minutes for the last 14 days" style={{ display: "grid", gridTemplateColumns: `repeat(${data.daily.length}, 1fr)`, gap: 8, alignItems: "end", height: 180 }}>
             {data.daily.map((d, k) => (
-              <div key={d.date} title={`${d.date}: ${d.studyMinutes} min`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, height: "100%", justifyContent: "flex-end" }}>
+              <div key={d.date} title={`${d.date}: ${d.studyMinutes} min`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, height: "100%", justifyContent: "flex-end" }}>
                 <div className="pg-bar" style={{ height: `${(100 * d.studyMinutes) / max}%`, minHeight: d.studyMinutes ? 4 : 2, background: d.studyMinutes ? "var(--mint)" : "var(--raised)", animationDelay: `${k * 15}ms` }} />
                 <span className="dm" style={{ fontSize: 11 }}>{new Date(`${d.date}T12:00:00`).toLocaleDateString("en", { weekday: "narrow" })}</span>
               </div>
@@ -233,7 +243,7 @@ function Habits() {
             </div>
           ))}
           {!data.bySubject.length && <span className="sm dm">No study time yet.</span>}
-          <div className="st" style={{ marginTop: "auto", gap: 6 }}>
+          <div className="st" style={{ marginTop: "auto", gap: 8 }}>
             <span className="lb">Quiz scores</span>
             {data.quizScores.length < 2 ? <span className="sm dm">Take a couple of practice tests to see your trend.</span> : <Spark points={data.quizScores.map((q) => q.percent)} color="var(--mint)" label="Quiz scores" />}
           </div>
@@ -300,7 +310,7 @@ function StudySpace() {
     <section className="t a">
       <div className="fx sp"><h2>Paper marks from your Study space</h2><Link href="/study" className="copy">Open Study space</Link></div>
       {error && <ErrorNote>{error}</ErrorNote>}
-      {loading && !data ? <span className="sm dm">Loading…</span> : !rows.length ? (
+      {loading && !data ? <Rows n={3} h={44} /> : !rows.length ? (
         <p className="sm dm">No paper attempts yet. Log one in your <Link href="/study" style={{ color: "var(--mint)" }}>Study space</Link> and the marks show up here.</p>
       ) : (
         <div className="st" style={{ gap: 8 }}>

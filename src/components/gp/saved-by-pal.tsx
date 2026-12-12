@@ -15,7 +15,7 @@ export function SavedByPal({ subjectId, feature, title = "Saved by Pal", limit =
     <section className="t sbp">
       <div className="fx sp"><h2>{title}</h2><span className="tag">{list.length}</span></div>
       {!list.length ? (
-        <p className="sm dm">{q.loading ? "Loading…" : "When Pal explains something, marks your teaching or makes a plan for this, it's kept here. Opening it again doesn't use your AI allowance."}</p>
+        <p className="sm dm">{q.loading ? <span className="gp-skel" style={{ display: "block", height: 16, width: "70%", borderRadius: 8 }} aria-label="Loading" /> : "When Pal explains something, marks your teaching or makes a plan for this, it's kept here. Opening it again doesn't use your AI allowance."}</p>
       ) : (
         <ul className="sbp-list">
           {list.map((s) => (
@@ -47,11 +47,11 @@ function Body({ s }: { s: Saved }) {
   if (typeof r === "string") return <p className="sbp-text">{r}</p>;
   if (s.feature === "teach") {
     const t = r as { score: number; verdict: string; missing: string[]; followUp: string };
-    return <div className="st" style={{ gap: 6 }}><b>{t.score}% · {t.verdict}</b>{t.missing?.length ? <span className="sm">Missing: {t.missing.join("; ")}</span> : null}<span className="sm dm">{t.followUp}</span></div>;
+    return <div className="st" style={{ gap: 8 }}><b>{t.score}% · {t.verdict}</b>{t.missing?.length ? <span className="sm">Missing: {t.missing.join("; ")}</span> : null}<span className="sm dm">{t.followUp}</span></div>;
   }
   if (s.feature === "exam-plan") {
     const p = r as { firstStep: string; days: { day: number; topics: string[]; minutes: number; how: string }[] };
-    return <div className="st" style={{ gap: 6 }}><b>{p.firstStep}</b><ol className="sm" style={{ margin: 0, paddingLeft: 18 }}>{p.days?.slice(0, 7).map((d) => <li key={d.day}>Day {d.day}: {d.topics.join(", ")} · {d.minutes}m</li>)}</ol></div>;
+    return <div className="st" style={{ gap: 8 }}><b>{p.firstStep}</b><ol className="sm" style={{ margin: 0, paddingLeft: 20 }}>{p.days?.slice(0, 7).map((d) => <li key={d.day}>Day {d.day}: {d.topics.join(", ")} · {d.minutes}m</li>)}</ol></div>;
   }
   return <p className="sbp-text">{JSON.stringify(r)}</p>;
 }

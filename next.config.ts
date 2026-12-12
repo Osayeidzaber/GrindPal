@@ -37,6 +37,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Phone testing over the local network (dev only): this Mac's LAN address.
+  allowedDevOrigins: ["192.168.0.106"],
   poweredByHeader: false,
   // The dev badge sits on top of the phone tab bar.
   devIndicators: false,

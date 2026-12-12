@@ -1,14 +1,16 @@
 "use client";
 import { haptic } from "@/components/gp/haptic";
 import { toast } from "sonner";
-import FuseButton from "@/components/rb/FuseButton";
+import { BrandLogo } from "@/components/gp/brand";
 import { Pal } from "@/components/gp/pal";
 import { useEffect, useRef, useState } from "react";
 import { api, fmtMin, useApi } from "@/lib/client";
 import { CountUp } from "@/components/gp/motion";
-import { ErrorNote, Segmented } from "@/components/gp/ui";
+import { ErrorNote, Segmented, Skeleton } from "@/components/gp/ui";
 import { Select } from "@/components/gp/select";
 import { matchNote } from "@/lib/note-match";
+import { QuickCheck } from "@/components/gp/quick-check";
+import type { Chapter } from "@/components/gp/chapters";
 
 type Focus = { open: { id: string; subject_id: string | null; task_id: string | null; started_at: string; planned_minutes: number | null } | null; todayMinutes: number; weekMinutes: number; sessions: { id: string; subject_id: string | null; minutes: number; started_at: string; note: string | null }[] };
 type Subjects = { subjects: { id: string; name: string; color: string; topics: { id: string; title: string; status: string }[] }[] };
@@ -43,10 +45,24 @@ export default function FocusPage() {
   const tasks = useApi<Tasks>("/api/tasks?status=open");
   const [mode, setMode] = useState<keyof typeof LEN>("focus");
   const [subject, setSubject] = useState("");
+  const [task, setTask] = useState("");
+  const [topic, setTopic] = useState(""); // a chapter of the subject (from its syllabus)
+  const chapters = useApi<{ chapters: Chapter[] }>(subject ? `/api/chapters?subject=${subject}` : null);
+  const chapterList = (chapters.data?.chapters ?? []).filter((c) => !c.parent_id);
+  const chapterName = chapterList.find((c) => c.id === topic)?.title ?? "";
+  // Links like /focus?subject=…&topic=… (from a subject's chapter list or Today's "Start here") preselect both.
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const t = setTimeout(() => {
+      if (p.get("subject")) setSubject(p.get("subject")!);
+      if (p.get("topic")) setTopic(p.get("topic")!);
+      if (p.get("task")) setTask(p.get("task")!);
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
   const [custom, setCustom] = useState(45);
   const [note, setNote] = useState("");
   const [hits, setHits] = useState<Hit[]>([]);
-  const [task, setTask] = useState("");
   const [now, setNow] = useState(0); // set by the ticking effect; Date.now() can't run during prerender
   const [breakAt, setBreakAt] = useState(0); // breaks run only in the browser: they aren't study time
   const [result, setResult] = useState<{ id: string; minutes: number; taskId: string | null; subjectId: string | null; noted?: boolean } | null>(null);
@@ -151,6 +167,14 @@ export default function FocusPage() {
   };
   const tip = study.data?.nextUp[0];
 
+  // Distraction-free while a session runs: the page becomes one full-height timer (nav, footer and side panels step away).
+  const sessionOn = !!open;
+  useEffect(() => {
+    if (!sessionOn) return;
+    const html = document.documentElement;
+    html.setAttribute("data-focusing", "");
+    return () => html.removeAttribute("data-focusing");
+  }, [sessionOn]);
   useEffect(() => {
     if (!running) return;
     const t = setInterval(() => {
@@ -185,7 +209,7 @@ export default function FocusPage() {
     }
     setBusy(true);
     try {
-      await api("/api/focus", { body: { subjectId: subject || null, taskId: task || null, minutes: planned } });
+      await api("/api/focus", { body: { subjectId: subject || null, taskId: task || null, topicId: (subject && topic) || null, minutes: planned } });
       setNow(Date.now());
       focus.reload();
     } catch (e) {
@@ -250,7 +274,7 @@ export default function FocusPage() {
 
   const R = 132, C = 2 * Math.PI * R;
   return (
-    <div className="st" style={{ gap: 14 }}>
+    <div className="st" style={{ gap: 16 }}>
     <div className="head">
       <div className="st" style={{ gap: 4 }}>
         <h1 className="ta"><span>Focus</span></h1>
@@ -259,9 +283,9 @@ export default function FocusPage() {
     </div>
     <div className="fc-grid">
       <section className="t hero fc-stage" aria-label="Timer">
+        {sessionOn && <BrandLogo href="/dashboard" className="fc-zen-logo" size={32} />}
         <Segmented label="Timer length" value={open ? (open.planned_minutes && open.planned_minutes !== LEN.focus ? "custom" : "focus") : mode} onChange={(m) => !running && (setMode(m), setResult(null))} options={[{ value: "focus", label: "Focus 25" }, { value: "custom", label: "Custom" }, { value: "short", label: "Break 5" }, { value: "long", label: "Long 15" }]} />
         <div className="fc-ring" data-run={running ? "" : undefined}>
-          <span className="fc-glow" aria-hidden />
           <svg viewBox="0 0 300 300" aria-hidden>
             {Array.from({ length: 60 }, (_, k) => {
               const a = (k / 60) * 2 * Math.PI, r1 = k % 5 ? 146 : 143, q = (n: number) => Math.round(n * 100) / 100;
@@ -289,16 +313,16 @@ export default function FocusPage() {
               <button type="button" className="gp-btn gp-primary" disabled={busy} onClick={stop}>{busy ? "Saving…" : "Save session"}</button>
             ) : (
               <>
-                <button type="button" className="gp-btn" disabled={busy} onClick={pause}>Pause</button>
+                <button type="button" className="gp-btn" disabled={busy} onClick={pause}><PlayIcon play={false} />Pause</button>
                 <span style={{ display: "grid" }}>
-                  <FuseButton label={busy ? "Saving…" : "Finish early"} undoLabel="Undo" doneLabel="Saved" commitOn="fuseEnd" undoWindow={3000} pauseOnHover={false} color="#15101b" background="#a6e3d3" fuseColor="#15101b" size="lg" radius={999} disabled={busy} onFuseEnd={() => void stop()} />
+                  <FinishEarly busy={busy} onCommit={() => void stop()} />
                 </span>
               </>
             )
           ) : paused ? (
             <>
               <button type="button" className="gp-btn" disabled={busy} onClick={endPaused}>End</button>
-              <button type="button" className="gp-btn gp-primary" disabled={busy} onClick={resume}>Resume</button>
+              <button type="button" className="gp-btn gp-primary" disabled={busy} onClick={resume}><PlayIcon play />Resume</button>
             </>
           ) : breakAt ? (
             <button type="button" className="gp-btn" onClick={() => setBreakAt(0)}>End break</button>
@@ -312,10 +336,11 @@ export default function FocusPage() {
         <p className="fc-foot">Every minute you study counts, even if you stop early or close the app. Breaks don’t count.</p>
       </section>
 
-      <div className="fc-side">
+      <div className="fc-side st merge">
         {result ? (
           <section className="t" aria-label="Session saved">
-            <h2>+{fmtMin(result.minutes)} for {name(result.subjectId)}</h2>
+            <h2>+{fmtMin(result.minutes)} for {name(result.subjectId)}{chapterName && result.subjectId === subject ? ` · ${chapterName}` : ""}</h2>
+            {chapterName && result.subjectId === subject && <QuickCheck subjectId={subject} chapter={chapterName} />}
             {result.noted === undefined && (
               <>
                 <label className="gp-label">
@@ -332,7 +357,7 @@ export default function FocusPage() {
               <div className="gp-stack" style={{ gap: 8 }}>
                 <span className="gp-sub">Sounds like you finished these. Count them?</span>
                 {hits.map((h, i) => (
-                  <label key={h.id} style={{ display: "flex", gap: 10, alignItems: "center", cursor: "pointer", minHeight: 44 }}>
+                  <label key={h.id} style={{ display: "flex", gap: 12, alignItems: "center", cursor: "pointer", minHeight: 44 }}>
                     <input type="checkbox" checked={h.on} onChange={() => setHits(hits.map((x, j) => (j === i ? { ...x, on: !x.on } : x)))} style={{ width: 20, height: 20, accentColor: "var(--mint)" }} />
                     <span style={{ flex: 1, minWidth: 0 }}>{h.title}</span>
                     <span className="gp-sub">{h.kind === "task" ? "Mark done" : "Topic covered"}</span>
@@ -359,12 +384,15 @@ export default function FocusPage() {
               }}
               options={[{ value: "", label: "No task, just study" }, ...(tasks.data?.tasks ?? []).map((t) => ({ value: t.id, label: t.title }))]}
             />
-            <Select label="Subject" value={subject} onChange={setSubject} options={[{ value: "", label: "No subject" }, ...(subs.data?.subjects ?? []).map((s) => ({ value: s.id, label: s.name }))]} />
+            <Select label="Subject" value={subject} onChange={(v) => (setSubject(v), setTopic(""))} options={[{ value: "", label: "No subject" }, ...(subs.data?.subjects ?? []).map((s) => ({ value: s.id, label: s.name }))]} />
+            {subject && chapterList.length > 0 && (
+              <Select label="Chapter" value={topic} onChange={setTopic} options={[{ value: "", label: "Whole subject" }, ...chapterList.map((c) => ({ value: c.id, label: `${c.title}${c.percent_read ? ` · ${c.percent_read}% read` : ""}` }))]} />
+            )}
             <QuickAdd subjectId={subject} onTask={(id) => (tasks.reload(), setTask(id))} />
             {(tip || plan) && <div className="hr" style={{ height: 1, background: "var(--line)", margin: "4px 0" }} />}
             {tip && (
               <div className="row" style={{ alignItems: "center" }}>
-                <span className="st" style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <span className="st" style={{ flex: 1, minWidth: 0, gap: 4 }}>
                   <span className="sm dm">Pal suggests</span>
                   <b>{tip.subject.name} · {tip.suggestedMinutes} min</b>
                   {tip.reasons.length > 0 && <span className="sm dm">{tip.reasons.join(" · ")}</span>}
@@ -395,14 +423,14 @@ export default function FocusPage() {
 
         <section className="t" aria-label="Your focus time">
           <div className="fc-stats">
-            <div><b>{focus.data ? <CountUp value={focus.data.todayMinutes} format={fmtMin} /> : "–"}</b><span className="sm dm">today</span></div>
-            <div><b>{focus.data ? <CountUp value={focus.data.weekMinutes} format={fmtMin} /> : "–"}</b><span className="sm dm">this week</span></div>
+            <div><b>{focus.data ? <CountUp value={focus.data.todayMinutes} format={fmtMin} />   : <Skeleton h={28} w={64} />}</b><span className="sm dm">today</span></div>
+            <div><b>{focus.data ? <CountUp value={focus.data.weekMinutes} format={fmtMin} /> : <Skeleton h={28} w={64} />}</b><span className="sm dm">this week</span></div>
           </div>
-          <h2 style={{ marginTop: 6 }}>Recent sessions</h2>
+          <h2 style={{ marginTop: 8 }}>Recent sessions</h2>
           {focus.data && focus.data.sessions.length === 0 ? (
             <p className="sm dm" style={{ margin: 0 }}>Your sessions will show here.</p>
           ) : (
-            <div className="st" style={{ gap: 6 }}>
+            <div className="st" style={{ gap: 8 }}>
               {(focus.data?.sessions ?? []).slice(0, 6).map((s) => (
                 <div key={s.id} className="row">
                   <span className="st" style={{ flex: 1, minWidth: 0, gap: 0 }}>
@@ -458,14 +486,48 @@ function QuickAdd({ subjectId, onTask }: { subjectId: string; onTask: (id: strin
       </div>
     );
   return (
-    <form className="row" style={{ flexWrap: "wrap", padding: 10 }} onSubmit={(e) => (e.preventDefault(), submit())}>
+    <form className="row" style={{ flexWrap: "wrap", padding: 12 }} onSubmit={(e) => (e.preventDefault(), submit())}>
       <input className="gp-input" autoFocus aria-label={kind === "task" ? "New task" : "New goal"} maxLength={120} style={{ flex: "1 1 180px", minHeight: 44 }} value={text} onChange={(e) => setText(e.target.value)} placeholder={kind === "task" ? "e.g. Physics worksheet Q1–6" : "e.g. 2 hours of Maths this week"} />
       {kind === "goal" && (
-        <label className="sm dm fx" style={{ gap: 6 }}>Minutes<input type="number" className="gp-input" min={10} max={6000} step={10} value={target} onChange={(e) => setTarget(Number(e.target.value))} style={{ width: 90, minHeight: 44 }} /></label>
+        <label className="sm dm fx" style={{ gap: 8 }}>Minutes<input type="number" className="gp-input" min={10} max={6000} step={10} value={target} onChange={(e) => setTarget(Number(e.target.value))} style={{ width: 90, minHeight: 44 }} /></label>
       )}
       <button className="gp-btn gp-primary" style={{ minHeight: 44 }} disabled={busy || !text.trim()}>{busy ? "Adding…" : "Add"}</button>
       <button type="button" className="gp-btn" style={{ minHeight: 44 }} onClick={() => setKind(null)}>Cancel</button>
       <ErrorNote>{err}</ErrorNote>
     </form>
+  );
+}
+
+/** Pause ⇄ play: the icon morphs (bars fold into the triangle) instead of swapping. */
+function PlayIcon({ play }: { play: boolean }) {
+  return (
+    <svg className="fc-pp" data-play={play || undefined} viewBox="0 0 24 24" width="18" height="18" aria-hidden>
+      <path className="fc-pp-a" d={play ? "M7 5 L13 8.5 L13 15.5 L7 19 Z" : "M7 5 L10 5 L10 19 L7 19 Z"} fill="currentColor" />
+      <path className="fc-pp-b" d={play ? "M13 8.5 L19 12 L19 12 L13 15.5 Z" : "M14 5 L17 5 L17 19 L14 19 Z"} fill="currentColor" />
+    </svg>
+  );
+}
+
+/**
+ * "Finish early" with a real countdown: tap once, the button reads "Undo · 3", "Undo · 2", "Undo · 1"
+ * and saves when it reaches zero. Tap again before then to cancel. No ring animation.
+ */
+function FinishEarly({ busy, onCommit }: { busy: boolean; onCommit: () => void }) {
+  const [left, setLeft] = useState<number | null>(null);
+  const done = useRef(onCommit);
+  useEffect(() => { done.current = onCommit; });
+  useEffect(() => {
+    if (left === null) return;
+    if (left === 0) { const t = setTimeout(() => (setLeft(null), done.current()), 0); return () => clearTimeout(t); }
+    const t = setTimeout(() => setLeft(left - 1), 1000);
+    return () => clearTimeout(t);
+  }, [left]);
+  if (busy) return <button type="button" className="gp-btn gp-primary" disabled>Saving…</button>;
+  return left === null ? (
+    <button type="button" className="gp-btn gp-primary" onClick={() => setLeft(3)}>Finish early</button>
+  ) : (
+    <button type="button" className="gp-btn fc-undo" onClick={() => setLeft(null)} aria-live="polite">
+      Undo <span className="fc-undo-n" key={left}>{left}</span>
+    </button>
   );
 }

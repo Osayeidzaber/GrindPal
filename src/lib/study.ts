@@ -43,6 +43,5 @@ export function gradeOf(pct: number, level?: string | null, thresholds?: Record<
   return { grade: hit?.[0] ?? (isNational(level) ? "F" : "U"), exact: isNational(level) };
 }
 
-export const REVIEW_DAYS = [0, 1, 3, 7, 14, 30];
 export const today = () => new Date().toISOString().slice(0, 10);
 export const isDue = (n: { review_box: number; next_review: string | null }) => n.review_box > 0 && !!n.next_review && n.next_review <= today();

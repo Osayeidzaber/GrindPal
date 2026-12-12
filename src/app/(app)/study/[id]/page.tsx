@@ -1,12 +1,17 @@
 "use client";
+import { Chapters } from "@/components/gp/chapters";
+import { SelectBar } from "@/components/gp/select-bar";
+import { Crumbs } from "@/components/gp/crumbs";
 import "../study.css";
 import { SavedByPal } from "@/components/gp/saved-by-pal";
 import Link from "next/link";
 import { use, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, useApi } from "@/lib/client";
-import { ErrorNote, Rows } from "@/components/gp/ui";
+import { Dot, ErrorNote, Rows } from "@/components/gp/ui";
+import { Empty } from "@/components/gp/empty";
 import { Pal } from "@/components/gp/pal";
+import { Select } from "@/components/gp/select";
 import { useConfirm } from "@/components/gp/confirm";
 import { DOC_KINDS, SESSIONS, gradeOf, isDue, isNational, levelName, today, type DocKind } from "@/lib/study";
 
@@ -74,16 +79,16 @@ export default function SubjectSpace({ params }: { params: Promise<{ id: string 
           : "Everything's logged. Add another paper to keep the streak going.";
 
   const TABS: [Tab, string, number | null][] = [
-    ["overview", "Overview", null], ["papers", "Papers", docs.length], ["notes", "Notes", notes.length], ["topics", "Topics", subject.topics.length || null], ["revise", "Revise", dueNotes.length + redo.length || null],
+    ["overview", "Overview", null], ["papers", "Papers", docs.length], ["notes", "Notes", notes.length], ["topics", "Chapters", subject.topics.length || null], ["revise", "Revise", dueNotes.length + redo.length || null],
   ];
 
   return (
-    <div className="st" style={{ gap: 14 }}>
-      <Link href="/study" className="sm dm" style={{ textDecoration: "none" }}>← Study space</Link>
-      <section className="t ss-hero" style={{ borderTop: `3px solid ${subject.color}` }}>
+    <div className="st" style={{ gap: 16 }}>
+      <Crumbs items={[{ href: "/dashboard", label: "Today" }, { href: "/study", label: "Study space" }, { label: subject.name }]} />
+      <section className="t ss-hero" style={{ viewTransitionName: `subj-${subject.id}` }}>
         <Pal state={dueNotes.length ? "focus" : lost.length ? "thinking" : "welcome"} size={72} />
         <div className="st" style={{ gap: 4 }}>
-          <h1 className="ta"><span>{subject.name}</span></h1>
+          <h1 className="ta" style={{ display: "flex", alignItems: "center", gap: 12 }}><Dot color={subject.color} /><span>{subject.name}</span></h1>
           <span className="sm dm">{[levelName(level), subject.syllabus_code].filter(Boolean).join(" · ")}</span>
           <p style={{ maxWidth: 560 }}>{palLine}</p>
         </div>
@@ -132,6 +137,7 @@ export default function SubjectSpace({ params }: { params: Promise<{ id: string 
 
       {tab === "papers" && <Papers subject={subject} level={level} docs={docs} attempts={attempts} onLog={setLogFor} onChanged={refresh} onError={setErr} />}
       {tab === "notes" && <Notes subject={subject} docs={docs} notes={notes} open={openNote} setOpen={setOpenNote} onChanged={() => notesQ.reload()} onError={setErr} />}
+      {tab === "topics" && <Chapters subjectId={subject.id} subjectName={subject.name} />}
       {tab === "topics" && <Topics subject={subject} docs={docs} notes={notes} lost={lost} onOpenNote={(nid) => (setOpenNote(nid), setTab("notes"))} onChanged={() => subs.reload()} onError={setErr} />}
       {tab === "revise" && <Revise due={dueNotes} notes={notes} redo={redo} unsat={unsat} lost={lost} onLog={setLogFor} onChanged={() => notesQ.reload()} onError={setErr} />}
     </div>
@@ -141,7 +147,7 @@ export default function SubjectSpace({ params }: { params: Promise<{ id: string 
 function History({ attempts, docs, level, color }: { attempts: Attempt[]; docs: Doc[]; level: string | null; color: string }) {
   const last = attempts.slice(-12);
   return (
-    <div className="st" style={{ gap: 10 }}>
+    <div className="st" style={{ gap: 12 }}>
       <div className="ss-spark" style={{ height: 90 }} role="img" aria-label={`Scores: ${last.map(pct).join(", ")} percent`}>
         {last.map((a, i) => <i key={a.id} title={`${a.paper}: ${pct(a)}%`} style={{ height: `${Math.max(6, pct(a))}%`, background: color, animationDelay: `${i * 40}ms`, maxWidth: 28 }} />)}
       </div>
@@ -186,7 +192,7 @@ function Papers({ subject, level, docs, attempts, onLog, onChanged, onError }: {
         <button type="button" className="btn pri" aria-expanded={adding} onClick={() => setAdding(!adding)}>Add paper</button>
       </div>
       {adding && <AddDoc subject={subject} level={level} onDone={() => (setAdding(false), onChanged())} onError={onError} />}
-      {shown.length === 0 && !adding && <section className="t ss-empty"><Pal state="thinking" size={64} /><p className="dm">Nothing here yet.</p></section>}
+      {shown.length === 0 && !adding && <section className="t"><Empty mood="thinking" small text="Nothing here yet. Add a past paper or a link to start this list." /></section>}
       <div className="st" style={{ gap: 8 }}>
         {shown.map((d) => {
           const mine = attempts.filter((a) => a.doc_id === d.id && a.score !== null);
@@ -255,12 +261,12 @@ function AddDoc({ subject, level, onDone, onError }: { subject: Subj; level: str
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   return (
     <form className="t ss-form" onSubmit={submit}>
-      <label>Type
-        <select className="in" value={f.kind} onChange={set("kind")}>{DOC_KINDS.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}</select>
-      </label>
-      <label>{nat ? "Exam" : "Session"}
-        <select className="in" value={f.session} onChange={set("session")}>{sessions.map((s) => <option key={s.value} value={s.label}>{s.label}</option>)}</select>
-      </label>
+      <div className="ss-field">Type
+        <Select label="Type" value={f.kind} onChange={(v) => setF({ ...f, kind: v as typeof f.kind })} options={DOC_KINDS.map((k) => ({ value: k.id, label: k.name }))} />
+      </div>
+      <div className="ss-field">{nat ? "Exam" : "Session"}
+        <Select label={nat ? "Exam" : "Session"} value={f.session} onChange={(v) => setF({ ...f, session: v })} options={sessions.map((s) => ({ value: s.label, label: s.label }))} />
+      </div>
       <label>Year<input className="in" type="number" min={1990} max={2100} value={f.year} onChange={set("year")} /></label>
       <label>{nat ? "Board / school" : "Paper code"}<input className="in" maxLength={20} placeholder={nat ? "e.g. Dhaka" : "e.g. 9702/22"} value={f.code} onChange={set("code")} /></label>
       <label>Total marks<input className="in" type="number" min={1} max={1000} placeholder="e.g. 80" value={f.max_score} onChange={set("max_score")} /></label>
@@ -317,7 +323,7 @@ function LogAttempt({ doc, subject, level, curriculum, onClose, onSaved, onError
         <label>Date<input className="in" type="date" max={today()} value={f.done_on} onChange={(e) => setF({ ...f, done_on: e.target.value })} /></label>
       </div>
       {live !== null && (
-        <div className="fx" style={{ gap: 10 }}>
+        <div className="fx" style={{ gap: 12 }}>
           <span className="big" style={{ fontSize: 34, color: live >= 70 ? "var(--mint)" : live >= 50 ? "var(--orange)" : "var(--pink)" }}>{live}%</span>
           <span className="tag" style={{ background: subject.color, color: "var(--ink)", fontSize: 14 }}>{gradeOf(live, level).grade}</span>
           <span className="sm dm">{isNational(level) ? "National grade scale" : "Rough guide. The board's thresholds change each session."}</span>
@@ -330,7 +336,7 @@ function LogAttempt({ doc, subject, level, curriculum, onClose, onSaved, onError
           <button type="button" className="copy" onClick={() => setMistakes(mistakes.filter((_, j) => j !== i))}>Remove</button>
         </div>
       ))}
-      <div className="fx" style={{ gap: 6 }}>
+      <div className="fx" style={{ gap: 8 }}>
         <input className="in" list="ss-topics" aria-label="Topic" placeholder="Topic" maxLength={80} style={{ flex: "2 1 160px" }} value={m.topic} onChange={(e) => setM({ ...m, topic: e.target.value })} />
         <datalist id="ss-topics">{topicOptions.map((t) => <option key={t} value={t} />)}</datalist>
         <input className="in" aria-label="Marks lost" type="number" min={0} max={100} style={{ width: 80 }} value={m.marks} onChange={(e) => setM({ ...m, marks: e.target.value })} />
@@ -344,6 +350,7 @@ function LogAttempt({ doc, subject, level, curriculum, onClose, onSaved, onError
 
 function Notes({ subject, docs, notes, open, setOpen, onChanged, onError }: { subject: Subj; docs: Doc[]; notes: Note[]; open: string | null; setOpen: (id: string | null) => void; onChanged: () => void; onError: (e: string) => void }) {
   const [confirm, confirmUi] = useConfirm();
+  const noteField = useRef<HTMLTextAreaElement>(null);
   const current = notes.find((n) => n.id === open) ?? null;
   const [draft, setDraft] = useState<{ id: string; title: string; content: string; topic: string; paper_id: string } | null>(null);
   const d = draft && draft.id === current?.id ? draft : current ? { id: current.id, title: current.title, content: current.content, topic: current.topic ?? "", paper_id: current.paper_id ?? "" } : null;
@@ -401,7 +408,7 @@ function Notes({ subject, docs, notes, open, setOpen, onChanged, onError }: { su
   return (
     <div className="ss-notes">
       {confirmUi}
-      <aside className="t" style={{ gap: 6 }}>
+      <aside className="t" style={{ gap: 8 }}>
         <div className="fx sp"><b className="sm">Pages</b><button type="button" className="copy" onClick={() => create(null)}>+ New</button></div>
         <nav className="ss-tree" aria-label="Notes">{notes.length ? tree(null, 0) : <p className="sm dm">No notes yet. Make a page per topic, then add sub-pages for definitions, worked examples and mistakes to remember.</p>}</nav>
       </aside>
@@ -412,14 +419,12 @@ function Notes({ subject, docs, notes, open, setOpen, onChanged, onError }: { su
             <div className="ss-form">
               <label>Topic<input className="in" list="ss-note-topics" maxLength={80} placeholder="e.g. Moments" value={d.topic} onChange={(e) => setDraft({ ...d, topic: e.target.value })} /></label>
               <datalist id="ss-note-topics">{subject.topics.map((t) => <option key={t.id} value={t.title} />)}</datalist>
-              <label>Linked paper
-                <select className="in" value={d.paper_id} onChange={(e) => setDraft({ ...d, paper_id: e.target.value })}>
-                  <option value="">None</option>
-                  {docs.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
-                </select>
-              </label>
+              <div className="ss-field">Linked paper
+                <Select label="Linked paper" value={d.paper_id} onChange={(v) => setDraft({ ...d, paper_id: v })} options={[{ value: "", label: "None" }, ...docs.map((p) => ({ value: p.id, label: p.title }))]} />
+              </div>
             </div>
-            <textarea className="in" aria-label="Note" maxLength={20000} placeholder={"Write it how you'd explain it to a friend.\n\nTip: end with 2–3 questions. Revise mode shows the title first so you can test yourself."} value={d.content} onChange={(e) => setDraft({ ...d, content: e.target.value })} />
+            <SelectBar field={noteField} value={d.content} onChange={(content) => setDraft({ ...d, content })} subjectId={subject.id} noteId={d.id} />
+            <textarea ref={noteField} className="in" aria-label="Note" maxLength={20000} placeholder={"Write it how you'd explain it to a friend.\n\nTip: end with 2–3 questions. Revise mode shows the title first so you can test yourself."} value={d.content} onChange={(e) => setDraft({ ...d, content: e.target.value })} />
             <div className="fx sp">
               <div className="fx">
                 <button type="button" className="btn pri" disabled={!dirty} onClick={save}>{dirty ? "Save" : "Saved"}</button>
@@ -467,12 +472,12 @@ function Topics({ subject, docs, notes, lost, onOpenNote, onChanged, onError }: 
   const max = lost[0]?.[1] ?? 1;
   const eq = (a: string | null, b: string) => (a ?? "").toLowerCase() === b.toLowerCase();
   return (
-    <div className="st" style={{ gap: 10 }}>
+    <div className="st" style={{ gap: 12 }}>
       <form className="fx" onSubmit={save}>
         <input className="in" style={{ flex: 1 }} maxLength={600} placeholder="Add syllabus topics, comma separated" value={add} onChange={(e) => setAdd(e.target.value)} />
         <button className="btn pri" disabled={!add.trim()}>Add topics</button>
       </form>
-      {!names.length && <section className="t ss-empty"><Pal state="thinking" size={64} /><p className="dm">Add your syllabus topics. Papers, notes and lost marks all link back here.</p></section>}
+      {!names.length && <section className="t"><Empty mood="thinking" small text="Add your syllabus topics. Papers, notes and lost marks all link back here." /></section>}
       <div className="ss-grid">
         {names.map((name) => {
           const t = subject.topics.find((x) => eq(x.title, name));
@@ -481,7 +486,7 @@ function Topics({ subject, docs, notes, lost, onOpenNote, onChanged, onError }: 
           const l = lost.find(([x]) => eq(x, name))?.[1] ?? 0;
           return (
             <div key={name} className="ss-topic">
-              <div className="st" style={{ gap: 6, minWidth: 0 }}>
+              <div className="st" style={{ gap: 8, minWidth: 0 }}>
                 <b>{name}</b>
                 <span className="sm dm">{tn.length} notes · {tp.length} papers{l ? ` · −${l} marks` : ""}</span>
                 {l > 0 && <div className="ss-heat"><i style={{ width: `${(100 * l) / max}%` }} /></div>}
@@ -540,7 +545,7 @@ function Revise({ due, notes, redo, unsat, lost, onLog, onChanged, onError }: { 
         {!redo.length && !unsat.length && <p className="dm sm">You&apos;ve sat every paper you stored. Add more.</p>}
         {lost.length > 0 && (
           <>
-            <h2 style={{ marginTop: 6 }}>Drill these topics</h2>
+            <h2 style={{ marginTop: 8 }}>Drill these topics</h2>
             <div className="fx">{lost.slice(0, 5).map(([t, m]) => <Link key={t} className="tag" href="/learn#test" style={{ color: "var(--orange)", textDecoration: "none" }}>{t} −{m}</Link>)}</div>
             <p className="sm dm">Tap one to make a quiz on it in Study.</p>
           </>

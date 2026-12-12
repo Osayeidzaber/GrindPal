@@ -1,12 +1,12 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
+import { MicButton } from "./mic";
 import { toast } from "sonner";
 import { api, useApi } from "@/lib/client";
 import { Pal, type PalState } from "./pal";
 import { Select } from "./select";
-import { ErrorNote, Ring } from "./ui";
-import LatticeLoader from "@/components/rb/LatticeLoader";
+import { ErrorNote, Ring, Pending } from "./ui";
 import SpringCheck from "@/components/rb/SpringCheck";
 import StatusMark from "@/components/rb/StatusMark";
 
@@ -123,12 +123,13 @@ export function TeachPal() {
         <label className="gp-label">
           Your explanation
           <textarea className="gp-input tp-text" value={text} maxLength={3000} onChange={(e) => setText(e.target.value)}
-            placeholder="Start with what it is, then how it works, then an example. No notes. That's the point." />
+            placeholder="Start with what it is, then how it works, then an example. No notes. That's the point. Or tap Say it out loud." />
         </label>
+        <MicButton label="Say it out loud" onText={(t) => setText((x) => `${x.trimEnd()} ${t}`.trim())} />
         <div className="tp-foot">
           <span className="gp-note">{words} words{words > 0 && words < 40 ? " · aim for 40+" : ""}</span>
           {busy ? (
-            <LatticeLoader label="Pal is reading…" pattern="spiral" fontSize={13.5} />
+            <Pending label="Pal is reading…" />
           ) : (
             <button type="button" className="gp-btn gp-primary" disabled={topic.trim().length < 2 || text.trim().length < 40} onClick={() => submit("rules")}>
               {fb ? "Mark it again" : "Teach Pal"}
@@ -157,7 +158,7 @@ export function TeachPal() {
             {fb.checklist.length > 0 && (
               <ul className="tp-check" aria-label="A good explanation">
                 {fb.checklist.map((c) => (
-                  <li key={c.label} data-ok={c.ok || undefined} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <li key={c.label} data-ok={c.ok || undefined} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                     <StatusMark status={c.ok ? "done" : "pending"} size={16} />
                     {c.label}
                   </li>
@@ -196,7 +197,7 @@ export function TeachPal() {
                         doneOpacity={1}
                         ariaLabel={`Keep flashcard: ${c.front}`}
                         onChange={(checked) => setKeep((k) => { const n = new Set(k); if (checked) n.add(i); else n.delete(i); return n; })}
-                        label={<span style={{ display: "flex", flexDirection: "column", gap: 3 }}><b>{c.front}</b><small className="gp-dim">{c.back}</small></span>}
+                        label={<span style={{ display: "flex", flexDirection: "column", gap: 4 }}><b>{c.front}</b><small className="gp-dim">{c.back}</small></span>}
                       />
                     </li>
                   ))}

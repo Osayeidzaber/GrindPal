@@ -36,7 +36,7 @@ export function Popover({ label, children, align = "right", sheet }: { label: Re
     );
   return (
     <Ctx.Provider value={{ open, setOpen, uid }}>
-      <MotionConfig transition={reduce ? { duration: 0 } : { type: "spring", bounce: 0.1, duration: 0.4 }}>
+      <MotionConfig transition={reduce ? { duration: 0 } : { type: "spring", bounce: 0, duration: 0.4 }}>
         <div ref={box} className="pv">
           <button ref={trigger} type="button" className="gp-btn pv-trigger" aria-expanded={open} aria-controls={uid} onClick={() => setOpen(!open)}>
             {label}

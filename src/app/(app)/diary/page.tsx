@@ -4,9 +4,13 @@ import { Pal } from "@/components/gp/pal";
 import { useState } from "react";
 import { api } from "@/lib/client";
 import { ErrorNote } from "@/components/gp/ui";
-import LatticeLoader from "@/components/rb/LatticeLoader";
+import { Skeleton } from "@/components/gp/ui";
 import SpringCheck from "@/components/rb/SpringCheck";
 import { WhyThis } from "@/components/gp/why-this";
+import { PhotoBatch } from "@/components/gp/photo-batch";
+
+/** Pages per AI call (matches MAX_PAGES in /api/diary). */
+const PAGES = 6;
 
 type DraftTask = { title: string; subject_id: string | null; subject: string | null; type: string; due_date: string | null; planned_for: string | null; est_minutes: number; status: string; source: string; reason: string };
 type DraftExam = { title: string; subject_id: string | null; subject: string | null; exam_date: string; reason: string };
@@ -14,31 +18,44 @@ type Result = { diaryEntryId: string; tasks: DraftTask[]; exams: DraftExam[]; re
 
 export default function Diary() {
   const [text, setText] = useState("");
-  const [photo, setPhoto] = useState<File | null>(null);
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [step, setStep] = useState("");
   const [busy, setBusy] = useState<"" | "read" | "save">("");
   const [err, setErr] = useState<string | null>(null);
   const [res, setRes] = useState<Result | null>(null);
   const [keep, setKeep] = useState<boolean[]>([]);
   const [saved, setSaved] = useState(0);
 
-  const read = async () => {
+  /** Pages go to the AI in batches of PAGES (one call each); results are merged into one list to check. */
+  const read = async (files: File[] = photos) => {
     setErr(null);
     setBusy("read");
     try {
-      let uploadId: string | undefined;
-      if (photo) {
+      const ids: string[] = [];
+      for (const [i, f] of files.entries()) {
+        setStep(`Uploading page ${i + 1} of ${files.length}`);
         const form = new FormData();
-        form.set("file", photo);
+        form.set("file", f);
         form.set("kind", "diary");
-        uploadId = (await api<{ upload: { id: string } }>("/api/uploads", { body: form })).upload.id;
+        ids.push((await api<{ upload: { id: string } }>("/api/uploads", { body: form })).upload.id);
       }
-      const r = await api<Result>("/api/diary", { body: { content: text, uploadId } });
-      setRes(r);
-      setKeep([...r.tasks, ...r.exams].map(() => true));
+      const batches = ids.length ? Array.from({ length: Math.ceil(ids.length / PAGES) }, (_, b) => ids.slice(b * PAGES, b * PAGES + PAGES)) : [[]];
+      const parts: Result[] = [];
+      for (const [b, uploadIds] of batches.entries()) {
+        setStep(batches.length > 1 ? `Reading pages ${b * PAGES + 1}–${b * PAGES + uploadIds.length} of ${ids.length}` : ids.length > 1 ? `Reading ${ids.length} pages` : "Reading your diary");
+        const r: Result = await api<Result>("/api/diary", { body: { content: b === 0 ? text : "", ...(uploadIds.length ? { uploadIds } : {}) } });
+        parts.push(r);
+      }
+      const merged = parts.reduce((m, r) => ({ ...m, tasks: [...m.tasks, ...r.tasks], exams: [...m.exams, ...r.exams], report: { summary: `${m.report.summary} ${r.report.summary}`.trim(), notUnderstood: [...m.report.notUnderstood, ...r.report.notUnderstood] } }));
+      if (merged) {
+        setRes(merged);
+        setKeep([...merged.tasks, ...merged.exams].map(() => true));
+      }
     } catch (e) {
       setErr((e as Error).message);
     } finally {
       setBusy("");
+      setStep("");
     }
   };
 
@@ -84,29 +101,25 @@ export default function Diary() {
 
   const input = (
     <section className="c5 st" style={{ gap: 12 }}>
-      <label className="t spot diary-snap" style={{ cursor: "pointer", position: "relative" }}>
-        <div className="diary-page" aria-hidden>
-          <div className="diary-margin" />
-          <div className="diary-scan" />
-          <div className="diary-cap">Diary</div>
-          <div>{photo ? photo.name : "Snap the page you wrote today"}</div>
-          <div style={{ opacity: 0.6 }}>Homework, tests, due dates…</div>
-        </div>
-        <div className="fx sp" style={{ padding: "4px 4px 0" }}>
-          <span className="sm dm">Deleted right after reading</span>
-          <span className="btn" style={{ minHeight: 36 }}>{photo ? "Retake" : "Take a photo"}</span>
-        </div>
-        <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" disabled={!!res} style={{ position: "absolute", opacity: 0, width: 1, height: 1 }} onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
-      </label>
+      <div className="t">
+        <PhotoBatch label="Snap your diary or add chat screenshots" doneLabel="Read pages" max={18} busy={busy === "read" || !!res} onChange={setPhotos} onDone={(f) => void read(f)} />
+        <span className="sm dm">Diary pages and class-chat screenshots both work. Photos are deleted right after reading. Up to {PAGES} pages per read; more are read in turns.</span>
+      </div>
       <div className="t">
         <label className="lb" htmlFor="typed">Or type what was set</label>
-        <textarea id="typed" className="in" style={{ minHeight: 110, padding: "10px 14px", resize: "vertical" }} value={text} disabled={!!res} onChange={(e) => setText(e.target.value)} placeholder={"Physics: worksheet Q1-10\nEnglish: read ch. 4 by Wednesday\nPhysics test on Thursday"} maxLength={5000} />
+        <textarea id="typed" className="in" style={{ minHeight: 110, padding: "12px 16px", resize: "vertical" }} value={text} disabled={!!res} onChange={(e) => setText(e.target.value)} placeholder={"Physics: worksheet Q1-10\nEnglish: read ch. 4 by Wednesday\nPhysics test on Thursday"} maxLength={5000} />
       </div>
     </section>
   );
 
+  const stage = res ? 1 : 0;
   return (
-    <div className="st" style={{ gap: 14 }}>
+    <div className="st" style={{ gap: 16 }}>
+      <ol className="gp-steps" aria-label="Diary to plan" style={{ maxWidth: 520 }}>
+        {["Photo or text", "Check what Pal read", "Add to tonight"].map((l, i) => (
+          <li key={l} data-state={i < stage ? "done" : i === stage ? "now" : "next"} aria-current={i === stage ? "step" : undefined}><b>{i < stage ? "✓" : i + 1}</b><span className="sr-only">{l}</span><span aria-hidden className="gp-steps-l">{l}</span></li>
+        ))}
+      </ol>
       <div className="head">
         <div className="st" style={{ gap: 4 }}>
           <h1 className="ta"><span>Today&apos;s</span> <span>diary</span></h1>
@@ -116,11 +129,13 @@ export default function Diary() {
       <ErrorNote>{err}</ErrorNote>
       <div className="g a">
         {input}
-        <section className="c7 t" style={{ padding: 18 }}>
+        <section className="c7 t" style={{ padding: 20 }}>
           {!res ? (
             busy === "read" ? (
-              <div role="status" aria-live="polite" style={{ display: "grid", placeItems: "center", minHeight: 260 }}>
-                <LatticeLoader label="Reading your diary…" pattern="ripple" color="var(--mint)" glow showTimer />
+              <div role="status" aria-live="polite" aria-busy="true" className="st" style={{ gap: 12 }}>
+                <div className="fx sp"><h2 style={{ fontSize: 20 }}>{step || "Pal is reading your diary"}…</h2><Skeleton h={24} w={72} /></div>
+                <Skeleton h={20} w="70%" />
+                {[0, 1, 2, 3].map((i) => <Skeleton key={i} h={64} />)}
               </div>
             ) : (
               <>
@@ -131,8 +146,8 @@ export default function Diary() {
                   ))}
                 </div>
                 <div className="fx" style={{ marginTop: "auto" }}>
-                  <button type="button" className="btn pri spec" style={{ minHeight: 50, padding: "0 24px" }} disabled={busy !== "" || (!photo && !text.trim())} onClick={read}>Read my diary</button>
-                  <span className="sm dm">{photo || text.trim() ? "Ready" : "Add a photo or some text first"}</span>
+                  <button type="button" className="btn pri spec" style={{ minHeight: 50, padding: "0 24px" }} disabled={busy !== "" || (!photos.length && !text.trim())} title={!photos.length && !text.trim() ? "Add a photo or type what was set first" : undefined} onClick={() => void read()}>Read my diary</button>
+                  <span className="sm dm">{photos.length || text.trim() ? "Ready" : "Add a photo or some text first"}</span>
                 </div>
               </>
             )
@@ -141,9 +156,10 @@ export default function Diary() {
               <div className="fx sp"><h2 style={{ fontSize: 20 }}>Check what we found</h2><span className="tag">{rows.length} found</span></div>
               <p className="sm dm">{res.report.summary}</p>
               {res.report.notUnderstood.length > 0 && (
-                <div className="row" style={{ outline: "1px solid oklch(0.82 0.12 65 / .55)", flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
-                  <b style={{ color: "var(--orange)" }}>We couldn&apos;t read these</b>
-                  {res.report.notUnderstood.map((l) => <span key={l} className="sm dm">&ldquo;{l}&rdquo;</span>)}
+                <div className="gp-flag" role="note">
+                  <b>Pal couldn&apos;t read {res.report.notUnderstood.length === 1 ? "this line" : `these ${res.report.notUnderstood.length} lines`}</b>
+                  <span className="sm">Type them in yourself if they matter. Nothing here is added.</span>
+                  <ul>{res.report.notUnderstood.map((l) => <li key={l}>&ldquo;{l}&rdquo;</li>)}</ul>
                 </div>
               )}
               {rows.length === 0 ? (
@@ -151,7 +167,7 @@ export default function Diary() {
               ) : (
                 <div className="st alist">
                   {rows.map((r, i) => (
-                    <div key={i} className="row" style={{ opacity: keep[i] ? 1 : 0.5, transition: "opacity .2s", flexWrap: "wrap" }}>
+                    <div key={i} className="row gp-stagger" style={{ opacity: keep[i] ? 1 : 0.5, transition: "opacity .2s", flexWrap: "wrap", "--i": i } as React.CSSProperties}>
                       <SpringCheck
                         className="w-full"
                         checked={keep[i] ?? false}
@@ -170,7 +186,7 @@ export default function Diary() {
                       <WhyThis
                         method={res.ai ? "ai" : "rules"}
                         steps={[
-                          res.ai ? `AI read this line from your ${photo ? "photo" : "text"} and wrote the title.` : "Your typed line matched the pattern \"Subject: work by day\", so our rules read it.",
+                          res.ai ? `AI read this line from your ${photos.length ? "photo" : "text"} and wrote the title.` : "Your typed line matched the pattern \"Subject: work by day\", so our rules read it.",
                           r.subject ? `Matched to ${r.subject} from your subject list.` : "No subject matched, so it has none. Pick one later if needed.",
                           r.exam ? "Marked as a test because the line mentions a test or exam." : "",
                           r.reason,
@@ -183,7 +199,7 @@ export default function Diary() {
               )}
               <span className="sm dm">{res.disclaimer}</span>
               <div className="fx" style={{ marginTop: 4 }}>
-                <button type="button" className="btn pri spec" style={{ minHeight: 50, padding: "0 24px" }} disabled={busy !== "" || !count} onClick={save}>{busy === "save" ? "Adding…" : `Add ${count} to my plan`}</button>
+                <button type="button" className="btn pri spec" style={{ minHeight: 50, padding: "0 24px" }} disabled={busy !== "" || !count} title={!count ? "Tick at least one item to add" : undefined} onClick={save}>{busy === "save" ? "Adding…" : `Add ${count} to my plan`}</button>
                 <button type="button" className="btn" onClick={() => setRes(null)}>Start over</button>
               </div>
             </>

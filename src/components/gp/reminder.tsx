@@ -32,7 +32,7 @@ export function ReminderToggle() {
     setOn(next);
   };
   return (
-    <div className="gp-stack" style={{ gap: 6 }}>
+    <div className="gp-stack" style={{ gap: 8 }}>
       <BellToggle pressed={on} onChange={change} offLabel="Remind me" onLabel="Reminder on" color="#d8d6e0" background="#2a2930" onColor="#15101b" onBackground="#a6e3d3" size="md" />
       {note && <span className="gp-note">{note}</span>}
     </div>

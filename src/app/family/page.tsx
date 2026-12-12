@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { api, fmtMin, useApi } from "@/lib/client";
-import { ErrorNote, Rows } from "@/components/gp/ui";
+import { ErrorNote, Skeleton } from "@/components/gp/ui";
+import { Empty } from "@/components/gp/empty";
 import CodeSlots from "@/components/rb/CodeSlots";
 
 type Student = {
@@ -37,16 +38,22 @@ export default function Family() {
     }
   };
 
-  if (loading) return <Rows n={3} h={96} />;
+  if (loading)
+    return (
+      <div className="st" style={{ gap: 16 }} aria-busy="true" aria-label="Loading">
+        <Skeleton h={64} w={320} />
+        <div className="g">{[0, 1, 2].map((i) => <div key={i} className="c4"><Skeleton h={220} /></div>)}</div>
+      </div>
+    );
   if (!data) return <ErrorNote>{error}</ErrorNote>;
   const teacher = data.me.role === "teacher";
 
   const upcoming = data.students.filter((s) => s.next_exam_title);
   const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
-  const COLORS = ["var(--lav)", "var(--mint)", "var(--orange)", "var(--pink)"];
+  const COLORS = ["var(--lav)", "var(--orange)", "var(--pink)"]; // mint is for actions only
 
   return (
-    <div className="st" style={{ gap: 14 }}>
+    <div className="st" style={{ gap: 16 }}>
       <div className="head">
         <div className="st" style={{ gap: 4 }}>
           <h1 className="ta"><span>Hi </span><span>{data.me.nickname}</span></h1>
@@ -60,9 +67,9 @@ export default function Family() {
             <div className="fx">
               <i className="av"><i style={{ background: COLORS[i % COLORS.length], width: 42, height: 42, fontSize: 14 }}>{initials(s.nickname)}</i></i>
               <div className="st" style={{ gap: 0, flex: 1 }}><b>{s.nickname}</b><span className="sm dm">{s.grade ? `Grade ${s.grade}` : "Student"}</span></div>
-              <span className="tag" style={{ color: Number(s.overdue) ? "var(--orange)" : "var(--mint)" }}>{Number(s.overdue) ? `${s.overdue} overdue` : Number(s.week_minutes) ? "On track" : "Quiet week"}</span>
+              <span className="tag" style={{ color: Number(s.overdue) ? "var(--orange)" : "var(--text)" }}>{Number(s.overdue) ? `${s.overdue} overdue` : Number(s.week_minutes) ? "On track" : "Quiet week"}</span>
             </div>
-            <div className="g" style={{ gap: 6 }}>
+            <div className="g" style={{ gap: 8 }}>
               <div className="c4 row" style={{ flexDirection: "column", alignItems: "flex-start", gap: 0, minHeight: 0, padding: 8 }}><b className="big roll" style={{ fontSize: 20 }}>{fmtMin(Number(s.week_minutes))}</b><span className="sm dm">focus, 7 days</span></div>
               <div className="c4 row" style={{ flexDirection: "column", alignItems: "flex-start", gap: 0, minHeight: 0, padding: 8 }}><b className="big roll" style={{ fontSize: 20 }}>{s.week_done}</b><span className="sm dm">homework done</span></div>
               <div className="c4 row" style={{ flexDirection: "column", alignItems: "flex-start", gap: 0, minHeight: 0, padding: 8 }}><b className="big roll" style={{ fontSize: 20, color: Number(s.overdue) ? "var(--orange)" : undefined }}>{s.overdue}</b><span className="sm dm">overdue</span></div>
@@ -78,14 +85,13 @@ export default function Family() {
           <button className="btn pri" disabled={busy || code.replace(/\s/g, "").length < 8}>{busy ? "Linking…" : "Link"}</button>
           {ok && <p role="status" className="sm" style={{ color: "var(--mint)" }}>{ok}</p>}
           <ErrorNote>{err}</ErrorNote>
-          <div className="row" style={{ minHeight: 0, padding: 10 }}><span className="sm dm">Either of you can unlink at any time.</span></div>
+          <div className="row" style={{ minHeight: 0, padding: 12 }}><span className="sm dm">Either of you can unlink at any time.</span></div>
         </form>
       </div>
 
       {data.students.length === 0 ? (
-        <section className="t" style={{ alignItems: "center", textAlign: "center", padding: 28 }}>
-          <b style={{ fontSize: 18 }}>No one linked yet</b>
-          <p className="dm">Ask your {teacher ? "student" : "child"} to open Settings, tap &ldquo;Make a code&rdquo; and give it to you.</p>
+        <section className="t">
+          <Empty mood="sleepy" text={<>No one linked yet. Ask your {teacher ? "student" : "child"} to open Settings, tap &ldquo;Make a code&rdquo; and give it to you.</>} />
         </section>
       ) : (
         <section className="t a">

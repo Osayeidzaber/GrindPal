@@ -1,30 +1,5 @@
 @import "tailwindcss";
 
-/* GrindPal brand palette: bg-primary, text-ink, border-border, bg-success-soft, ... */
-@theme {
-  --color-primary: #5003c0;
-  --color-secondary: #8e1ea2;
-  --color-accent: #d552a3;
-  --color-mint: #98e8de;
-
-  --color-background: #faf8ff;
-  --color-surface: #ffffff;
-  --color-subtle: #f1edfa;
-  --color-border: #e2dcf0;
-  --color-muted: #6b6385;
-  --color-body: #2e2547;
-  --color-ink: #1a1033;
-
-  --color-success: #0f8a6e;
-  --color-success-soft: #98e8de;
-  --color-warning: #b45309;
-  --color-warning-soft: #fef3c7;
-  --color-error: #dc2626;
-  --color-error-soft: #fee2e2;
-  --color-info: #5003c0;
-  --color-info-soft: #ede5fc;
-}
-
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
@@ -54,10 +29,8 @@ body {
 @keyframes gp-wipe-out { from { transform: translateY(0); } to { transform: translateY(-110%); } }
 @keyframes gp-wipe-mark { from { opacity: 0; transform: translateY(16px) scale(.96); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes gp-wipe-mark-out { from { opacity: 1; } to { opacity: 0; transform: translateY(-20px); } }
-
-/* ── Motion layer (MotionKit): same design, more feedback ── */
 /* Press: shrink a touch, spring back. Transitions (not keyframes), so a change of mind reverses instantly. */
-.gp :is(button, .btn, .gp-btn, a.t, .row[role="button"]):not(:disabled) { transition: transform .4s cubic-bezier(.34, 1.3, .64, 1), translate .5s cubic-bezier(.22, 1, .36, 1), background-color .2s, border-color .2s, color .2s; }
+.gp :is(button, .btn, .gp-btn, a.t, .row[role="button"]):not(:disabled) { transition: transform .32s cubic-bezier(.32, .72, 0, 1), translate .4s cubic-bezier(.22, 1, .36, 1), background-color .2s, border-color .2s, color .2s; }
 .gp :is(button, .btn, .gp-btn, a.t):not(:disabled):active { transform: scale(.96); transition-duration: .08s; }
 /* Connected light: tiles near the cursor share one light, on their border as well as their surface. */
 .gp :is(.t, .gp-tile, .gp-list, .lp2-tile)::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none; opacity: 0; transition: opacity .4s cubic-bezier(.32, .72, 0, 1);
@@ -69,8 +42,8 @@ body {
 .gp-burst { position: fixed; z-index: 900; width: 0; height: 0; pointer-events: none; }
 .gp-burst i { position: absolute; left: -2px; top: -2px; width: 4px; height: 10px; border-radius: 2px; background: oklch(0.88 0.08 180); transform: rotate(var(--a)) translateY(-8px); animation: gp-burst .6s cubic-bezier(.32, .72, 0, 1) forwards; }
 @keyframes gp-burst { to { transform: rotate(var(--a)) translateY(-26px) scaleY(.3); opacity: 0; } }
-.gp input[type="checkbox"]:checked { animation: gp-tick .4s cubic-bezier(.34, 1.56, .64, 1); }
-@keyframes gp-tick { 40% { transform: scale(1.25); } }
+.gp input[type="checkbox"]:checked { animation: gp-tick .32s cubic-bezier(.32, .72, 0, 1); }
+@keyframes gp-tick { 40% { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .gp :is(button, .btn, .gp-btn):active { transform: none; } .gp-burst { display: none; } }
 
 /* Hover lift: tasks and other rows you can act on rise slightly under the pointer, so it's clear what you're on. */

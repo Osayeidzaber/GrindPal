@@ -110,3 +110,15 @@ export const Swap = ({ k, children }: { k: string; children: ReactNode }) => (
     <div>{children}</div>
   </ViewTransition>
 );
+
+/** AI or slow work in progress: a label and skeleton lines shaped like the answer that's coming (no spinners). */
+export function Pending({ label, lines = 3, h = 48 }: { label: string; lines?: number; h?: number }) {
+  return (
+    <div role="status" aria-live="polite" aria-busy="true" className="gp-stack" style={{ gap: 8 }}>
+      <span className="sm dm">{label}</span>
+      {Array.from({ length: lines }, (_, i) => (
+        <Skeleton key={i} h={h} w={i === lines - 1 ? "72%" : "100%"} />
+      ))}
+    </div>
+  );
+}

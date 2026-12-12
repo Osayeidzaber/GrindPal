@@ -1,11 +1,12 @@
 "use client";
+import { Empty } from "./empty";
 import { useConfirm } from "@/components/gp/confirm";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { SelectBar } from "./select-bar";
 import { toast } from "sonner";
 import { api, useApi } from "@/lib/client";
-import { ErrorNote, Rows } from "./ui";
+import { ErrorNote, Rows, Pending } from "./ui";
 import { Select } from "./select";
-import LatticeLoader from "@/components/rb/LatticeLoader";
 
 type Note = { id: string; title: string; content: string; summary: Summary | null; subject_id: string | null; topic: string | null; updated_at: string };
 type Subjects = { subjects: { id: string; name: string; color: string; topics: { title: string }[] }[] };
@@ -19,6 +20,7 @@ export function Notes() {
   const [openId, setOpenId] = useState<string | null>(null);
   const subs = useApi<Subjects>("/api/subjects");
   const [form, setForm] = useState({ title: "", content: "" });
+  const field = useRef<HTMLTextAreaElement>(null);
   const [about, setAbout] = useState({ subject_id: "", topic: "" });
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -94,7 +96,7 @@ export function Notes() {
         {loading ? (
           <Rows n={3} />
         ) : !data?.notes.length ? (
-          <p className="gp-dim">No notes yet. Write one, or save a recall note from Tonight.</p>
+          <Empty mood="thinking" small text="No notes yet. Write one, or save a recall note from Tonight." />
         ) : (
           <div className="gp-list">
             {data.notes.map((n) => (
@@ -114,9 +116,10 @@ export function Notes() {
           </label>
           <label className="gp-label">
             Notes
-            <textarea className="gp-input" rows={10} maxLength={20000} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} style={{ minHeight: 200, paddingBlock: 12, resize: "vertical" }} />
+            <SelectBar field={field} value={form.content} onChange={(content) => setForm({ ...form, content })} subjectId={about.subject_id || null} />
+            <textarea ref={field} className="gp-input" rows={10} maxLength={20000} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} style={{ minHeight: 200, paddingBlock: 12, resize: "vertical" }} />
           </label>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
             <button className="gp-btn gp-primary" disabled={!dirty || busy !== null}>{busy === "save" ? "Saving…" : "Save note"}</button>
             {note && (
               <>
@@ -128,7 +131,7 @@ export function Notes() {
           </div>
           {note && dirty && <span className="gp-sub">Save first, then Pal can summarise or make cards from it.</span>}
           {note && !dirty && (
-            <div className="row" style={{ flexWrap: "wrap", alignItems: "flex-end", gap: 10, padding: 12 }}>
+            <div className="row" style={{ flexWrap: "wrap", alignItems: "flex-end", gap: 12, padding: 12 }}>
               <span className="lb" style={{ width: "100%" }}>Flashcards are about…</span>
               <div style={{ flex: "1 1 160px" }}>
                 <Select label="Subject" placeholder="Subject" value={about.subject_id} onChange={(subject_id) => setAbout({ ...about, subject_id })} options={(subs.data?.subjects ?? []).map((x) => ({ value: x.id, label: x.name }))} />
@@ -140,7 +143,7 @@ export function Notes() {
           )}
         </form>
         <ErrorNote>{err}</ErrorNote>
-        {(busy === "sum" || busy === "cards") && <LatticeLoader label={busy === "sum" ? "Summarising…" : "Making cards…"} pattern="ripple" color="var(--mint)" />}
+        {(busy === "sum" || busy === "cards") && <Pending label={busy === "sum" ? "Summarising…" : "Making cards…"} />}
 
         {summary && (
           <div className="gp-stack" aria-label="Summary">

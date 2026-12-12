@@ -25,14 +25,14 @@ export function TimetableEditor({ initial, saving, onSave, onRescan, title }: { 
     onSave(rows.map((r) => ({ subject: r.subject.trim(), day: Number(r.day), start: r.start, end: r.end || null, room: r.room.trim() || null })));
 
   return (
-    <section className="t" style={{ gap: 12, padding: 22 }} aria-label={title}>
+    <section className="t" style={{ gap: 12, padding: 24 }} aria-label={title}>
       <div className="fx sp">
         <h2 style={{ fontSize: 22 }}>{title}</h2>
         <span className="tag">{rows.length} classes · {subjects.length} subjects</span>
       </div>
       <p className="gp-dim">Check every class. Fix a subject, day or time, remove a wrong row, or add one that&apos;s missing. Nothing is saved until you press Save.</p>
       <datalist id="tt-subjects">{subjects.map((s) => <option key={s} value={s} />)}</datalist>
-      <div className="st" style={{ gap: 6 }}>
+      <div className="st" style={{ gap: 8 }}>
         {rows.map((r) => (
           <div key={r.key} className="row" style={{ flexWrap: "wrap", gap: 8, padding: 8 }}>
             <input className="in" list="tt-subjects" aria-label="Subject" placeholder="Subject" maxLength={60} style={{ flex: "2 1 140px", minHeight: 40 }} value={r.subject} onChange={(e) => set(r.key, { subject: e.target.value })} />
@@ -46,7 +46,7 @@ export function TimetableEditor({ initial, saving, onSave, onRescan, title }: { 
       </div>
       <button type="button" className="btn" style={{ alignSelf: "flex-start" }} onClick={() => (setRows([...rows, { key: next, subject: "", day: "1", start: "", end: "", room: "" }]), setNext(next + 1))}>Add a class</button>
       {bad.length > 0 && <span className="sm" style={{ color: "var(--orange)" }}>{bad.length} row{bad.length > 1 ? "s need" : " needs"} a subject and a start time.</span>}
-      <div className="fx" style={{ gap: 10 }}>
+      <div className="fx" style={{ gap: 12 }}>
         {onRescan && <button type="button" className="gp-btn" onClick={onRescan}>Scan a new photo</button>}
         <button type="button" className="gp-btn gp-primary" disabled={saving || bad.length > 0 || !rows.length} onClick={save}>{saving ? "Saving…" : "Save timetable"}</button>
       </div>

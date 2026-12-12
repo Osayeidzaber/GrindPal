@@ -1,0 +1,473 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Night Desk foundation (redesign, Dec 2026). Loaded last, so it sets the system-wide rules
+   on top of app.css / kit.css / landing*.css: elevation, type rhythm, focus, accent colour,
+   OKLCH gradients, settling motion, and the new shared pieces (hold, crumbs, empty, ⌘K).
+   ───────────────────────────────────────────────────────────────────────────── */
+:root {
+  /* Settle, never bounce: every press and spring in the app uses these. */
+  --ease: cubic-bezier(.32, .72, 0, 1);
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  /* Three-layer depth for things that float: ambient, contact, 1px top-edge highlight. */
+  --hl: inset 0 1px 0 oklch(1 0 0 / .06);
+  --float: 0 24px 48px -12px oklch(0 0 0 / .5), 0 2px 4px oklch(0 0 0 / .3), var(--hl);
+  --float-sm: 0 12px 28px -8px oklch(0 0 0 / .45), 0 1px 2px oklch(0 0 0 / .3), var(--hl);
+}
+html { accent-color: oklch(0.88 0.08 180); hanging-punctuation: first allow-end; }
+
+.gp {
+  /* 4-point spacing scale */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s10: 40px; --s12: 48px;
+  --r: 20px; --r-in: 12px; --r-field: 14px;
+  --shadow: var(--float-sm);
+  accent-color: var(--mint);
+  line-height: 1.5;
+}
+
+/* ── Type rhythm ── one clear top level per screen; body stays 500, bold is rare. */
+.gp :is(h1, .gp-h1) { line-height: 1.06; letter-spacing: -0.03em; }
+.gp :is(h2, h3) { line-height: 1.15; letter-spacing: -0.015em; }
+.gp :is(p, li, dd) { line-height: 1.55; }
+.gp :is(.gp-dim, .dm) { color: var(--dim); }
+.gp :is(.gp-sheet-title, .gp-cmd-grp, .db-label, .lbl) { letter-spacing: .04em; }
+.gp :is(p, .lede) { text-align: start; }
+/* Links read as links: a calm underline that sits below descenders. */
+.gp :is(p, li, .gp-note, .sm) a:not(.btn, .gp-btn, .tag) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in oklch, currentColor 45%, transparent); }
+.gp :is(p, li, .gp-note, .sm) a:not(.btn, .gp-btn, .tag):hover { text-decoration-color: currentColor; }
+/* Numbers line up: tables and right-hand value columns are right-aligned and tabular. */
+.gp :is(td, th).num, .gp .num { text-align: end; font-variant-numeric: tabular-nums; }
+.gp table { border-collapse: collapse; }
+/* One-line labels truncate with an ellipsis (the full text goes in title=), never a hard clip. */
+.gp .clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+/* ── Fields ── 16px text so iOS never zooms; label above; focus = mint border, no glow. */
+.gp :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select, .gp-input, .inp) { font-size: max(16px, 1em); }
+.gp :is(input, textarea, select):focus-visible { outline-offset: 0; }
+.gp :is(.gp-input, .inp, input.in, textarea.in) { border-radius: var(--r-field); }
+.gp input[type="range"] { accent-color: var(--mint); }
+/* Fields that are being typed in stay above the on-screen keyboard. */
+.gp :is(input, textarea) { scroll-margin-block: 96px 160px; }
+.gp .gp-field-err { margin-top: var(--s1); font-size: 13px; color: oklch(0.86 0.08 25); }
+
+/* ── Press: settle, never overshoot (replaces the old 1.3 / 1.56 overshoot curves). ── */
+.gp :is(button, .btn, .gp-btn, a.t, .row[role="button"]):not(:disabled) { transition: transform .32s var(--ease), translate .4s var(--ease), background-color .2s, border-color .2s, color .2s, opacity .2s; }
+.gp :is(button, .btn, .gp-btn, a.t):not(:disabled):active { transform: scale(.97); transition-duration: .1s; }
+.gp input[type="checkbox"]:checked { animation: gp-settle .32s var(--ease); }
+@keyframes gp-settle { 40% { transform: scale(1.08); } }
+.gp .chk.on { animation: gp-settle .32s var(--ease); }
+/* Disabled buttons explain themselves (title / data-why): cursor says "not yet", not "broken". */
+.gp :is(.btn, .gp-btn):disabled { cursor: not-allowed; }
+.gp :is(.btn, .gp-btn)[data-why]:disabled { pointer-events: auto; }
+
+/* ── Floating things: three-layer depth, never one big fake shadow ── */
+.gp-buddy, .gp-sheet, .gp-select-pop, .gp-shortcuts, .cf-dialog, .gp-cmd-box, .gp-sonner { box-shadow: var(--float) !important; }
+.gp .db-hero { box-shadow: var(--float-sm); }
+/* Pal cutouts get a shape-following shadow; images fill their frames. */
+.gp img:where(.gp-nothing-pal, .pal-img, [src*="/pal/"]) { filter: drop-shadow(0 8px 16px oklch(0 0 0 / .35)); box-shadow: none; }
+.gp img:where(:not([src*="/pal/"], .gp-logo-img)) { object-fit: cover; }
+
+/* ── OKLCH gradients: midpoints never go grey ── */
+.gp-wipe-sheet { background: radial-gradient(in oklch 120% 120% at 30% 20%, oklch(0.5 0.2 318), oklch(0.26 0.12 298) 60%, oklch(0.18 0.06 290)); }
+.gp-skel { background: linear-gradient(in oklch 90deg, var(--raised) 0%, oklch(0.26 0.01 285) 50%, var(--raised) 100%); background-size: 200% 100%; }
+/* Skeleton → content crossfade, never a flash. */
+.gp-reveal { animation: gp-fade .28s var(--ease) both; }
+@keyframes gp-fade { from { opacity: 0; } }
+.gp [aria-busy="true"] { animation: gp-fade .2s .12s var(--ease) both; }
+
+/* ── Avatar stacks: ringed in the page colour so they separate cleanly ── */
+.gp :is(.gp-avstack, .av-stack, .av-row) > * { box-shadow: 0 0 0 3px var(--surface); }
+.gp :is(.gp-avstack, .av-stack) > * + * { margin-inline-start: -8px; }
+
+/* ── Breadcrumbs (deep pages) ── */
+.gp-crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); margin: 0; padding: 0; list-style: none; font-size: 13px; font-weight: 600; color: var(--dim); }
+.gp-crumbs li { display: inline-flex; align-items: center; gap: var(--s2); min-width: 0; max-width: 28ch; }
+.gp-crumbs li + li::before { content: "/"; color: oklch(1 0 0 / .22); }
+.gp-crumbs a { color: var(--dim) !important; text-decoration: none; padding: var(--s1) 0; }
+.gp-crumbs a:hover { color: var(--text) !important; }
+.gp-crumbs [aria-current] { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Empty states: Pal mood, one sentence, one way forward; rises into the gap the last item left ── */
+.gp-nothing { display: flex; flex-direction: column; align-items: center; gap: var(--s3); padding: var(--s6) var(--s4); text-align: center; animation: gp-nothing-in .42s var(--ease) both; }
+.gp-nothing p { max-width: 36ch; color: var(--dim); text-align: center; }
+.gp-nothing[data-small] { flex-direction: row; text-align: start; padding: var(--s3) 0; }
+.gp-nothing[data-small] p { text-align: start; }
+.gp-nothing-pal { width: auto; height: 96px; object-fit: contain !important; }
+.gp-nothing[data-small] .gp-nothing-pal { height: 64px; }
+@keyframes gp-nothing-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+
+/* ── Hold to confirm ── */
+.gp-hold { position: relative; overflow: hidden; isolation: isolate; flex-direction: column; gap: 0; min-height: 52px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.gp-hold-fill { position: absolute; inset: 0; z-index: -1; background: oklch(0.72 0.17 25 / .32); transform: scaleX(0); transform-origin: left; transition: transform .3s var(--ease); }
+.gp-hold[data-holding] .gp-hold-fill { transform: scaleX(1); transition: transform var(--hold, 1.2s) linear; }
+.gp-hold-hint { font-size: 11px; font-weight: 500; opacity: .7; }
+.gp-hold-label { line-height: 1.2; }
+
+/* ── Command palette (⌘K) ── */
+.gp-cmd { padding: 0; border: 0; background: transparent; max-width: none; max-height: none; width: 100%; height: 100%; min-height: 0; margin: 0; color: var(--text); }
+.gp-cmd[open] { display: grid; place-items: start center; padding: 12vh var(--s4) var(--s4); }
+.gp-cmd::backdrop { background: oklch(0 0 0 / .5); }
+.gp-cmd-box { width: min(560px, 100%); display: flex; flex-direction: column; border-radius: var(--r); background: var(--surface); border: 1px solid oklch(1 0 0 / .1); overflow: hidden; animation: gp-cmd-in .22s var(--ease) both; }
+@keyframes gp-cmd-in { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
+.gp-cmd-q { height: 56px; padding: 0 var(--s5); border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--text); font: 500 17px var(--font-geist-sans), sans-serif; outline: none; }
+.gp-cmd-list { max-height: min(56vh, 440px); overflow-y: auto; padding: var(--s2); overscroll-behavior: contain; }
+.gp-cmd-grp { display: block; padding: var(--s3) var(--s3) var(--s1); font-size: 12px; font-weight: 600; color: var(--dim); text-transform: uppercase; }
+.gp-cmd-item { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 44px; padding: 0 var(--s3); border-radius: var(--r-in); cursor: pointer; font-weight: 500; }
+.gp-cmd-item[aria-selected="true"] { background: var(--raised); }
+.gp-cmd-keys { display: inline-flex; gap: var(--s1); }
+.gp-cmd kbd { min-width: 24px; height: 24px; padding: 0 8px; display: inline-grid; place-items: center; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); font: 600 12px var(--font-geist-sans), sans-serif; color: var(--dim); }
+.gp-cmd-none { padding: var(--s4) var(--s3); color: var(--dim); }
+.gp-cmd-foot { display: flex; gap: var(--s4); padding: var(--s3) var(--s5); border-top: 1px solid var(--line); font-size: 12px; color: var(--dim); }
+.gp-cmd-foot span { display: inline-flex; align-items: center; gap: var(--s1); }
+@media (max-width: 720px) { .gp-cmd-foot { display: none; } .gp-cmd[open] { padding-top: var(--s4); } }
+
+/* ── Progress connector (setup, scan steps, exam plan): each done step fills the line to the next ── */
+.gp-steps { display: flex; align-items: center; gap: 0; margin: 0; padding: 0; list-style: none; }
+.gp-steps li { display: flex; align-items: center; flex: 1; gap: 0; font-size: 12px; font-weight: 600; color: var(--dim); }
+.gp-steps li:last-child { flex: none; }
+.gp-steps b { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--raised); color: var(--dim); font-size: 13px; transition: background-color .3s var(--ease), color .3s var(--ease); }
+.gp-steps li::after { content: ""; flex: 1; height: 4px; margin: 0 var(--s2); border-radius: 999px; background: linear-gradient(in oklch 90deg, var(--mint), var(--mint)) 0 0 / var(--fill, 0%) 100% no-repeat, var(--raised); transition: background-size .5s var(--ease); }
+.gp-steps li:last-child::after { display: none; }
+.gp-steps li[data-state="done"] { --fill: 100%; }
+.gp-steps li[data-state="done"] b, .gp-steps li[data-state="now"] b { background: var(--mint); color: var(--ink); }
+.gp-steps li[data-state="now"] { color: var(--text); }
+
+/* ── Elastic ends on long lists ── */
+.gp :is(.gp-cmd-list, .gp-list, .alist, .gp-scroll) { overscroll-behavior-y: contain; }
+
+/* ── Reduced motion (OS or in-app toggle): no travel, no fills, no settles ── */
+@media (prefers-reduced-motion: reduce) {
+  .gp-nothing, .gp-cmd-box, .gp-reveal, .gp [aria-busy="true"] { animation: none !important; }
+  .gp-hold-fill, .gp-steps li::after { transition: none !important; }
+}
+html.gp-reduce :is(.gp-nothing, .gp-cmd-box, .gp-reveal) { animation: none !important; }
+
+/* ── High contrast: pure black/white steps, 2px borders on the new pieces too ── */
+html.gp-contrast .gp-cmd-box, html.gp-contrast .gp-cmd-q, html.gp-contrast .gp-cmd kbd { border-width: 2px; border-color: oklch(0.75 0 0); }
+html.gp-contrast .gp-cmd-item[aria-selected="true"] { outline: 2px solid oklch(1 0 0); }
+html.gp-contrast .gp-steps b { outline: 2px solid oklch(0.75 0 0); }
+html.gp-contrast .gp-nothing p, html.gp-contrast .gp-crumbs ol { color: oklch(0.95 0 0); }
+html.gp-contrast .gp-hold { border-width: 2px; }
+
+/* ⌘K trigger in the top bar: quiet, hidden on phones (they have the Menu search) */
+.gp-cmd-btn { display: inline-flex; align-items: center; gap: var(--s2); height: 44px; padding: 0 var(--s3); border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--dim); cursor: pointer; }
+.gp-cmd-btn kbd { font: 600 12px var(--font-geist-sans), sans-serif; padding: 2px var(--s2); border-radius: 8px; background: var(--raised); color: var(--dim); }
+@media (hover: hover) { .gp-cmd-btn:hover { color: var(--text); border-color: var(--dim); } }
+.gp-top-end { display: flex; align-items: center; gap: var(--s2); }
+@media (max-width: 1180px) { .gp-cmd-btn kbd { display: none; } }
+@media (max-width: 720px) { .gp-cmd-btn { display: none; } }
+
+/* Pull to refresh (Today, phones) */
+.gp-ptr { position: fixed; top: 0; left: 50%; z-index: 160; margin-left: -20px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--surface); box-shadow: var(--float-sm); pointer-events: none; }
+.gp-ptr-ring { width: 20px; height: 20px; border-radius: 50%; background: conic-gradient(in oklch, var(--mint) var(--p, 0%), var(--raised) 0); -webkit-mask: radial-gradient(circle, transparent 6px, #000 7px); mask: radial-gradient(circle, transparent 6px, #000 7px); }
+.gp-ptr-ring[data-busy] { --p: 70%; animation: gp-spin .8s linear infinite; }
+@keyframes gp-spin { to { transform: rotate(1turn); } }
+@media (min-width: 721px) { .gp-ptr { display: none; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Step labels under the connector (diary, setup) */
+.gp-steps li { position: relative; }
+.gp-steps-l { position: absolute; top: 32px; left: 0; white-space: nowrap; font-size: 12px; }
+.gp-steps:has(.gp-steps-l) { padding-bottom: 20px; }
+@media (max-width: 720px) { .gp-steps-l { display: none; } .gp-steps li[data-state="now"] .gp-steps-l { display: block; } .gp-steps:has(.gp-steps-l) { padding-bottom: 20px; } }
+/* AI read-back: items arrive one after another, as Pal reveals what it read */
+.gp .gp-stagger { animation: gp-up .4s var(--ease) calc(var(--i, 0) * 70ms) both; }
+@media (prefers-reduced-motion: reduce) { .gp .gp-stagger { animation: none; } }
+/* What the AI couldn't read: flagged up front, never hidden */
+.gp .gp-flag { display: flex; flex-direction: column; gap: var(--s1); padding: var(--s3) var(--s4); border-radius: var(--r-in); background: oklch(0.3 0.06 65 / .45); border: 1px solid oklch(0.82 0.12 65 / .5); color: oklch(0.94 0.04 65); }
+.gp .gp-flag ul { margin: var(--s1) 0 0; padding-left: var(--s5); }
+html.gp-contrast .gp .gp-flag { background: oklch(0 0 0); border: 2px solid oklch(1 0 0); color: oklch(1 0 0); }
+
+/* ── Focus ── no glow; ring fills smoothly; pause/play morphs; a running session takes the whole screen */
+.gp .fc-ring[data-run] .fc-arc { filter: none; }
+.fc-pp path { transition: d .3s var(--ease); }
+html[data-focusing] .gp-top .gp-dock, html[data-focusing] .gp-top .gp-top-end, html[data-focusing] .gp-foot, html[data-focusing] .gp .fc-side, html[data-focusing] .gp-main > div > .head { display: none !important; }
+html[data-focusing] .gp .fc-grid { grid-template-columns: 1fr; }
+html[data-focusing] .gp .fc-stage { min-height: calc(100dvh - 120px); justify-content: center; align-items: center; border-color: transparent; background: transparent; }
+html[data-focusing] .gp .fc-ring { width: min(420px, 82vw, 60dvh); }
+@media (max-width: 720px) { html[data-focusing] .gp-dock { display: none !important; } html[data-focusing] .gp-main { padding-bottom: calc(24px + env(safe-area-inset-bottom)); } }
+@media (prefers-reduced-motion: reduce) { .fc-pp path { transition: none; } }
+
+/* Settings: advanced groups stay folded until needed; password rule ticks live; Save sits under the thumb on phones */
+.gp .set-more { display: flex; flex-direction: column; gap: var(--s4); }
+.gp .set-more > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); min-height: 64px; padding: var(--s3) var(--s5); border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); cursor: pointer; list-style: none; }
+.gp .set-more > summary::-webkit-details-marker { display: none; }
+.gp .set-more > summary > span { display: flex; flex-direction: column; gap: var(--s1); }
+.gp .set-more > summary::after { content: ""; flex: none; width: 10px; height: 10px; border-right: 2px solid var(--dim); border-bottom: 2px solid var(--dim); transform: rotate(45deg); transition: transform .3s var(--ease); }
+.gp .set-more[open] > summary::after { transform: rotate(-135deg); }
+.gp .set-more[open] > summary { margin-bottom: 0; }
+.gp .gp-rule { font-size: 13px; color: var(--dim); transition: color .2s; }
+.gp .gp-rule[data-ok] { color: var(--mint); }
+@media (max-width: 720px) {
+  .gp .set-save { position: sticky; bottom: calc(96px + env(safe-area-inset-bottom)); align-self: stretch !important; z-index: 2; box-shadow: var(--float-sm); }
+}
+html.gp-contrast .gp .set-more > summary { border-width: 2px; }
+
+/* ── Auth: floating labels, live password rules ── */
+.gp .au-float { position: relative; display: flex; flex-direction: column; gap: var(--s1); }
+.gp .au-float .gp-input { min-height: 56px; padding: 20px var(--s4) 4px; }
+.gp .au-float-l { position: absolute; left: 17px; top: 18px; font-size: 16px; font-weight: 500; color: var(--dim); pointer-events: none; transform-origin: left top; transition: transform .2s var(--ease), color .2s; }
+.gp .au-float .gp-input:focus + .au-float-l, .gp .au-float .gp-input:not(:placeholder-shown) + .au-float-l { transform: translateY(-10px) scale(.76); }
+.gp .au-float .gp-input:focus + .au-float-l { color: var(--mint); }
+.gp .au-float .gp-input[aria-invalid="true"] { border-color: var(--danger); }
+.gp .au-rules { display: flex; flex-direction: column; gap: var(--s1); margin: calc(var(--s2) * -1) 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--dim); }
+.gp .au-rules li { display: flex; gap: var(--s2); align-items: baseline; transition: color .2s; }
+.gp .au-rules li > span:first-child { width: 12px; text-align: center; }
+.gp .au-rules li[data-ok] { color: var(--mint); }
+@media (prefers-reduced-motion: reduce) { .gp .au-float-l { transition: none; } }
+html.gp-contrast .gp .au-float-l { color: oklch(0.95 0 0); }
+
+/* ── 404 / error ── */
+.gp.oops { min-height: 100dvh; display: flex; flex-direction: column; gap: var(--s8); padding: var(--s6) max(var(--s6), calc((100% - 960px) / 2)) var(--s12); }
+.gp.oops .oops-card { flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s10); }
+.gp.oops .oops-pal { width: 200px; height: 200px; object-fit: contain !important; animation: oops-in .6s var(--ease) both; }
+.gp.oops .oops-copy { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s4); max-width: 46ch; }
+.gp.oops .oops-code { font-size: 13px; font-weight: 600; color: var(--dim); font-variant-numeric: tabular-nums; }
+.gp.oops h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.04; letter-spacing: -.035em; }
+.gp.oops p { color: var(--dim); font-size: 17px; }
+.gp.oops .oops-actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s2); }
+.gp.oops .oops-actions .btn { min-height: 52px; padding: 0 var(--s6); font-size: 15px; }
+@keyframes oops-in { from { opacity: 0; transform: translateY(12px); } }
+@media (max-width: 720px) { .gp.oops .oops-card { grid-template-columns: 1fr; gap: var(--s6); align-content: center; } .gp.oops .oops-pal { width: 140px; height: 140px; } .gp.oops .oops-actions .btn { flex: 1 1 100%; } }
+@media (prefers-reduced-motion: reduce) { .gp.oops .oops-pal { animation: none; } }
+
+/* Swipe actions (phones): the action shows through in proportion to the swipe */
+.gp-swipe { position: relative; border-radius: var(--r-in); overflow: hidden; }
+.gp-swipe-act { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 var(--s5); font-weight: 600; font-size: 14px; pointer-events: none; }
+.gp-swipe-act.l { justify-content: flex-end; background: oklch(0.4 0.12 25); color: oklch(0.96 0.02 25); }
+.gp-swipe-act.r { justify-content: flex-start; background: oklch(0.88 0.08 180 / .9); color: var(--ink); }
+.gp-swipe[data-dir="l"] .gp-swipe-act.r, .gp-swipe[data-dir="r"] .gp-swipe-act.l, .gp-swipe:not([data-dir]) .gp-swipe-act { visibility: hidden; }
+.gp-swipe-body { position: relative; touch-action: pan-y; }
+.gp-swipe-body[data-settling] { transition: transform .3s var(--ease); }
+@media (prefers-reduced-motion: reduce) { .gp-swipe-body[data-settling] { transition: none; } }
+
+/* Selection toolbar on notes */
+.gp .gp-selbar { position: sticky; top: calc(8px + env(safe-area-inset-top)); z-index: 20; align-self: flex-start; display: inline-flex; gap: var(--s1); padding: var(--s1); border-radius: 999px; background: var(--raised); border: 1px solid oklch(1 0 0 / .1); box-shadow: var(--float-sm); animation: gp-cmd-in .18s var(--ease) both; }
+.gp .gp-selbar button { min-height: 40px; padding: 0 var(--s3); border: 0; border-radius: 999px; background: transparent; color: var(--text); font: 600 13px var(--font-geist-sans), sans-serif; cursor: pointer; }
+.gp .gp-selbar button:hover { background: oklch(1 0 0 / .08); }
+@media (prefers-reduced-motion: reduce) { .gp .gp-selbar { animation: none; } }
+
+/* Long lists: off-screen groups skip layout and paint until scrolled near (cheap virtualisation, no JS). */
+.gp .work-group, .gp .ss-tree > *, .gp .sbp-list > li { content-visibility: auto; contain-intrinsic-size: auto 240px; }
+.gp .sbp-list > li, .gp .ss-tree > * { contain-intrinsic-size: auto 48px; }
+.gp .gp-crumbs a { text-decoration: none !important; }
+
+/* Stat rows (Progress): pastel totals with Ink text, two by two on phones so the chart is in view */
+@media (max-width: 900px) { .gp .g.pg-stats { grid-template-columns: 1fr 1fr; } .gp .g.pg-stats > * { grid-column: auto !important; } }
+.gp .pg-stat.solid .dm { color: oklch(0.3 0.03 300); }
+
+/* Tonight: one big obvious start; the rest steps back */
+.gp .tn-go { min-height: 60px; padding: 0 32px; font-size: 17px; }
+@media (max-width: 720px) { .gp .tn-go { width: 100%; } }
+.gp .tn-prog { gap: 4px; }
+
+/* My work: add-form details unfold once you type; swipe hint only where swiping works */
+.gp .work-add-opts { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; overflow: hidden; max-height: 0; opacity: 0; margin-top: calc(var(--s2) * -1); transition: max-height .35s var(--ease), opacity .25s, margin-top .35s var(--ease); }
+.gp .work-add-opts[data-open] { max-height: 240px; opacity: 1; margin-top: 0; }
+.gp .work-swipe-hint { display: none; }
+@media (max-width: 720px) and (pointer: coarse) { .gp .work-swipe-hint { display: block; } }
+@media (prefers-reduced-motion: reduce) { .gp .work-add-opts { transition: none; } }
+.gp .work-add-opts:not([data-open]) { flex: 0 0 0; width: 0; margin: 0; }
+.gp .work-add .work-add-title { flex: 1 1 280px; }
+
+/* Study (learn): one headline number, modes explained once, test options folded */
+.gp .lr-due { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); text-align: start; border: 0; color: var(--ink); cursor: pointer; font: inherit; }
+.gp .lr-due .sm { color: oklch(0.3 0.03 300); }
+.gp :is(.lr-modes, .lr-opts) > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 44px; cursor: pointer; list-style: none; font-weight: 600; }
+.gp :is(.lr-modes, .lr-opts) > summary::-webkit-details-marker { display: none; }
+.gp :is(.lr-modes, .lr-opts) > summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid var(--dim); border-bottom: 2px solid var(--dim); transform: rotate(45deg); transition: transform .3s var(--ease); flex: none; }
+.gp :is(.lr-modes, .lr-opts)[open] > summary::after { transform: rotate(-135deg); }
+.gp :is(.lr-modes, .lr-opts):not([open]) { gap: 0; padding-block: var(--s1); }
+.gp .lr-opts { padding: var(--s3) var(--s4); border-radius: var(--r-in); background: var(--raised); }
+.gp .lr-opts[open] > summary { margin-bottom: var(--s3); }
+.gp .lr-modes dl { display: flex; flex-direction: column; gap: var(--s3); margin: var(--s2) 0 0; }
+.gp .lr-modes dt { font-weight: 600; }
+.gp .lr-modes dd { margin: 0; }
+html.gp-contrast .gp .lr-opts { outline: 2px solid oklch(0.75 0 0); }
+
+/* Subjects: the name opens the study space (card expands into it); mastery is a bar with the number aligned right */
+.gp .sj-name { color: var(--text) !important; text-decoration: none; }
+.gp .sj-name:hover { text-decoration: underline; text-underline-offset: .2em; }
+.gp .sj-mastery { display: grid; grid-template-columns: auto 1fr 48px; align-items: center; gap: var(--s3); }
+.gp .pp-how-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--s4); margin: var(--s3) 0 0; padding-left: var(--s5); }
+.gp .pp-how-list li { display: flex; flex-direction: column; gap: var(--s1); }
+
+/* About: the three promises as one tile of question-and-answer rows (not three pastel cards) */
+.gp .ab-qa { display: flex; flex-direction: column; gap: var(--s2); margin: 0; }
+.gp .ab-qa .row { flex-direction: column; align-items: flex-start; gap: var(--s1); }
+.gp .ab-qa dt { font-weight: 650; font-size: 17px; }
+.gp .ab-qa dd { margin: 0; max-width: 64ch; }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Layout pass (Dec 2026): one grid everywhere, and tiles that sit side by side line up.
+   Before this, kit.css set every grid to align-items:start, so neighbours kept their own
+   heights (Learn 519 vs 190px, Focus 584 vs 893px). Now a row is one height and a stacked
+   side column stretches its last tile to meet the bottom of its neighbour.
+   ───────────────────────────────────────────────────────────────────────────── */
+.gp-main { max-width: 1288px; gap: var(--s6); }
+.gp :is(.g, .gp-grid) { gap: var(--s4); align-items: stretch; }
+.gp :is(.g, .gp-grid) > *, .gp .g.start > *, .gp .g > .t, .gp .gp-grid > .gp-tile { align-self: stretch; }
+.gp .g.start { align-items: stretch; }
+.gp :is(.fc-grid, .work-layout) { align-items: stretch; }
+/* A column of tiles beside a taller neighbour: the column fills the row, its last tile takes the slack. */
+.gp :is(.g, .gp-grid, .fc-grid, .work-layout) > :is(.st, aside, .fc-side, div:not(.t, .gp-tile, .row)) { display: flex; flex-direction: column; }
+.gp :is(.g, .gp-grid, .fc-grid, .work-layout) > :is(.st, aside, .fc-side) > :is(.t, .gp-tile, section):last-child { flex: 1 1 auto; }
+/* Inside a stretched tile, content stays at the top and a trailing action sits at the bottom edge. */
+.gp :is(.g, .gp-grid) > :is(.t, .gp-tile) { justify-content: flex-start; }
+.gp :is(.g, .gp-grid) > :is(.t, .gp-tile) > :is(.btn, .gp-btn, a.btn):last-child { margin-top: auto; }
+/* Card grids fill the row instead of leaving an empty track on the right. */
+.gp .ss-grid.ss-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--s4); align-items: stretch; }
+/* Between tablet and desktop, quarter tiles become halves so nothing is squeezed. */
+@media (min-width: 901px) and (max-width: 1180px) {
+  .gp :is(.g, .gp-grid):not(:has(> :not(.c3))) > .c3 { grid-column: span 6; }
+  .gp :is(.g, .gp-grid):has(> .c4) > :is(.c5, .c3) { grid-column: span 4; }
+}
+/* Page head: title block left, actions right, both sitting on the same baseline. */
+.gp .head { align-items: flex-end; row-gap: var(--s3); }
+.gp .head > :last-child:not(:first-child) { display: flex; flex-wrap: wrap; gap: var(--s2); }
+/* Segmented controls never spill out of their tile: they scroll sideways inside it on narrow widths. */
+.gp .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.gp .seg::-webkit-scrollbar { display: none; }
+.gp .seg > button { flex: none; }
+
+/* Ideas taken from the Dec 2026 canvas mock (not the whole mock). */
+/* Settings: a sticky section index so long settings read like a document. */
+.gp .st-index { position: sticky; top: 72px; z-index: 4; align-self: flex-start; background: var(--surface); }
+.gp .st-index > a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; color: var(--dim); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.gp .st-index > a:hover { color: var(--text); background: var(--raised); }
+.gp [id^="s-"], .gp #exams { scroll-margin-top: 128px; }
+/* Ruled rows: lists inside a tile sit on hairlines instead of separate grey boxes. */
+.gp :is(.db-hero, .tn-side, .alist) .row { background: none; border-radius: 0; padding-inline: 0; border-top: 1px solid var(--line); }
+.gp :is(.db-hero, .tn-side, .alist) .st > .row:first-child, .gp :is(.db-hero, .tn-side, .alist) > .row:first-child { border-top: 0; }
+/* Tonight: the one task on screen gets a bigger stage. */
+@media (min-width: 900px) {
+  .gp .tn-main .gp-big { font-size: clamp(40px, 4.4vw, 56px) !important; letter-spacing: -.035em; line-height: 1.02 !important; }
+  .gp .tn-main > .t { padding: 32px; }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Calm pass (Dec 2026, from the canvas mock): fewer things shouting at once.
+   Tiles go flat (no float shadow), sections get more air, secondary text and tags
+   step back, so the one mint button on each screen is the obvious next move.
+   ───────────────────────────────────────────────────────────────────────────── */
+.gp .t:not(.solid) { box-shadow: none; border-color: oklch(1 0 0 / .06); }
+.gp .t { padding: 20px; gap: 12px; }
+.gp .gp-main { gap: 32px; }
+.gp :is(.g, .gp-grid) { gap: 20px; }
+.gp .t h2 { font-size: 17px; letter-spacing: -.01em; }
+.gp .t .tag { background: transparent; border: 1px solid var(--line); color: var(--dim); }
+.gp .head { padding-bottom: 4px; }
+.gp .head .dm { max-width: 60ch; }
+/* Buttons that aren't the main action read as quiet outlines. */
+.gp .t .btn:not(.pri) { background: transparent; }
+@media (max-width: 720px) { .gp .gp-main { gap: 24px; } .gp :is(.g, .gp-grid) { gap: 16px; } }
+/* Today: the top bars share one card, split by hairlines, instead of four separate boxes. */
+.gp .db-top { display: flex; flex-direction: column; border: 1px solid oklch(1 0 0 / .06); border-radius: 20px; background: var(--surface); overflow: hidden; }
+.gp .db-top:empty { display: none; }
+.gp .db-top > * { margin: 0 !important; border-radius: 0 !important; border: 0 !important; box-shadow: none !important; }
+.gp .db-top > * + * { border-top: 1px solid var(--line) !important; }
+.gp .db-top > :not(.solid, .exam-mode, [style*="background"]) { background: transparent !important; }
+.gp .db-top > :not(.t):not(.solid) { padding: 12px 20px; }
+/* .merge: neighbouring tiles become sections of ONE card, split by hairlines. Nothing inside changes. */
+.gp .merge { gap: 0 !important; border: 1px solid oklch(1 0 0 / .06); border-radius: 20px; background: var(--surface); overflow: hidden; }
+.gp .merge > :is(.t, section, div, form) { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: transparent; }
+.gp .merge > .solid { background: revert-layer; }
+.gp .st.merge > * + *, .gp aside.merge > * + * { border-top: 1px solid var(--line) !important; }
+.gp :is(.g, .gp-grid).merge > * + * { border-left: 1px solid var(--line) !important; }
+@media (max-width: 900px) { .gp :is(.g, .gp-grid).merge > * + * { border-left: 0 !important; border-top: 1px solid var(--line) !important; } }
+.gp .st-index { background: oklch(0.185 0.007 285); box-shadow: 0 8px 24px oklch(0.14 0.006 285 / .9); }
+/* Loose text inside a merged card (a note, not a tile) gets the same inset as the tiles. */
+.gp .merge > :is(p, span) { padding: 12px 20px; margin: 0; }
+.gp .merge > :is(p, span) { padding: 12px 20px !important; }
+/* Planner phone week strip: seven equal columns that always fit the card. */
+.gp .pl-phone-days { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; }
+.gp .pl-phone-days > * { min-width: 0; padding-inline: 0; }
+
+/* Density pass (Dec 2026): the calm look came from fewer boxes, not more air. Tighten back to the 4pt scale. */
+.gp .gp-main { gap: 20px; padding-bottom: 40px; }
+.gp :is(.g, .gp-grid) { gap: 16px; }
+.gp .t { padding: 16px; gap: 10px; }
+.gp .gp-foot { margin-top: 32px; padding-top: 32px; }
+@media (max-width: 720px) { .gp .gp-main { gap: 16px; } .gp :is(.g, .gp-grid) { gap: 12px; } .gp .t { padding: 16px; } }
+/* Choice chips (exam form): pick, don't type. */
+.gp .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.gp .chip:hover { border-color: var(--dim); }
+.gp .chip.on { background: var(--text); color: var(--ink); border-color: transparent; }
+.gp .ex-add { gap: 20px; }
+/* Empty states: everything centred on one axis, text included (Homework's text sat left of Pal). */
+.gp .gp-nothing { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; margin-inline: auto; }
+.gp .gp-nothing p { margin: 0; max-width: 40ch; text-align: center; text-wrap: balance; }
+.gp .t:has(> .gp-nothing:only-child) { justify-content: center; }
+/* Focus full screen: ONE fixed screen with the logo on top and the timer centred. No scrolling up or down. */
+html[data-focusing] { overflow: hidden; }
+html[data-focusing] .gp .fc-stage { position: fixed; inset: 0; z-index: 80; min-height: 0; height: 100dvh; margin: 0; border-radius: 0; padding: max(72px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); gap: clamp(12px, 3dvh, 24px); background: oklch(0.14 0.006 285) !important; justify-content: center; overflow: hidden; }
+html[data-focusing] .gp .fc-stage > .gp-seg, html[data-focusing] .gp .fc-stage > .fc-foot { display: none; }
+html[data-focusing] .gp .fc-ring { width: min(420px, 82vw, 56dvh); }
+.gp .fc-zen-logo { position: absolute; top: max(20px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); }
+/* Undo countdown: a number that ticks, not a ring. */
+.gp .fc-undo { gap: 10px; border-color: var(--mint); color: var(--mint); }
+.gp .fc-undo-n { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 999px; background: var(--mint); color: var(--ink); font-variant-numeric: tabular-nums; animation: fc-tick .35s var(--ease); }
+@keyframes fc-tick { from { transform: scale(1.35); opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .gp .fc-undo-n { animation: none; } }
+html.gp-reduce .gp .fc-undo-n { animation: none; }
+html[data-focusing] .gp .fc-stage > .gp-segx { display: none; }
+/* Pal walker: a small Pal along the bottom edge with an occasional tip. */
+.pw { position: fixed; left: var(--pw-x, 8vw); bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 70; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; transition: left 1.6s var(--ease); pointer-events: none; }
+.pw > * { pointer-events: auto; }
+.pw-pal { border: 0; background: none; padding: 0; cursor: pointer; opacity: .85; transition: opacity .2s, transform .2s var(--ease); animation: pw-bob 3.2s ease-in-out infinite; }
+.pw-pal:hover, .pw[data-talk] .pw-pal { opacity: 1; }
+@keyframes pw-bob { 50% { transform: translateY(-4px); } }
+.pw-say { max-width: min(300px, calc(100vw - 32px)); padding: 12px 14px; border-radius: 16px 16px 16px 4px; background: oklch(0.97 0.003 285); color: oklch(0.15 0.02 300); box-shadow: var(--float); animation: pw-in .3s var(--ease); }
+.pw-say p { margin: 0 0 8px; font-size: 14px; line-height: 1.4; font-weight: 550; }
+.pw-acts { display: flex; gap: 4px; flex-wrap: wrap; }
+.pw-acts button { border: 0; background: oklch(0 0 0 / .07); color: inherit; font: inherit; font-size: 12px; font-weight: 600; min-height: 28px; padding: 0 10px; border-radius: 999px; cursor: pointer; }
+.pw-acts button:hover { background: oklch(0 0 0 / .14); }
+@keyframes pw-in { from { opacity: 0; transform: translateY(6px) scale(.97); } }
+@media (max-width: 720px) { .pw { bottom: calc(96px + env(safe-area-inset-bottom)); } }
+html[data-focusing] .pw { display: none; }
+@media (prefers-reduced-motion: reduce) { .pw, .pw-pal, .pw-say { transition: none; animation: none; } }
+html.gp-reduce .pw, html.gp-reduce .pw-pal, html.gp-reduce .pw-say { transition: none; animation: none; }
+/* Photo batch: snap, see the strip, take another or Done. */
+.gp .pb { display: flex; flex-direction: column; gap: 12px; }
+.gp .pb-start { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 180px; border: 1.5px dashed oklch(1 0 0 / .18); border-radius: 16px; background: transparent; color: var(--text); font: inherit; cursor: pointer; text-align: center; padding: 20px; }
+.gp .pb-start:hover { border-color: var(--mint); }
+.gp .pb-strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.gp .pb-strip li { position: relative; aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; background: var(--raised); }
+.gp .pb-strip img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gp .pb-n { position: absolute; left: 6px; bottom: 6px; min-width: 22px; height: 22px; display: grid; place-items: center; border-radius: 999px; background: oklch(0 0 0 / .6); color: #fff; font-size: 12px; font-weight: 700; }
+.gp .pb-x { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 999px; border: 0; background: oklch(0 0 0 / .6); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
+.gp .pb-more { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1.5px dashed oklch(1 0 0 / .18); border-radius: 12px; background: transparent; color: var(--dim); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.gp .pb-more span { font-size: 24px; color: var(--text); }
+.gp .pb-acts { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+/* Mic (speech to text) */
+.gp .mic { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gp .mic .btn { gap: 6px; }
+.gp .mic-on { animation: mic-pulse 1.4s ease-in-out infinite; }
+@keyframes mic-pulse { 50% { opacity: .7; } }
+@media (prefers-reduced-motion: reduce) { .gp .mic-on { animation: none; } }
+html.gp-reduce .gp .mic-on { animation: none; }
+.gp .gp-buddy-compose .mic .btn { min-height: 40px; padding: 0 10px; }
+/* Chapters */
+.gp .ch { gap: 12px; }
+.gp .ch-list, .gp .ch-draft { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.gp .ch-list li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid oklch(1 0 0 / .07); flex-wrap: wrap; }
+.gp .ch-bar { height: 4px; border-radius: 4px; background: oklch(1 0 0 / .08); overflow: hidden; margin-top: 4px; max-width: 320px; }
+.gp .ch-bar i { display: block; height: 100%; background: var(--mint); transition: width .3s var(--ease); }
+.gp .ch-read { display: flex; align-items: center; gap: 8px; }
+.gp .ch-read input { width: 110px; accent-color: var(--mint); }
+.gp .ch-read .sm { width: 36px; text-align: right; font-variant-numeric: tabular-nums; }
+.gp .ch-draft li { padding: 8px 0; border-top: 1px solid oklch(1 0 0 / .07); }
+.gp .ch-draft label { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; cursor: pointer; }
+/* Wrong answers */
+.gp .wa { gap: 12px; }
+.gp .wa-list { list-style: none; margin: 0; padding: 0; }
+.gp .wa-list li { border-top: 1px solid oklch(1 0 0 / .07); }
+.gp .wa-q { all: unset; box-sizing: border-box; display: flex; width: 100%; padding: 12px 0; cursor: pointer; }
+.gp .wa-q:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; border-radius: 8px; }
+.gp .wa-a { padding: 0 0 12px; }
+/* Setup checklist (Today) */
+.gp .sc { gap: 12px; }
+.gp .sc-bar { height: 4px; border-radius: 4px; background: oklch(1 0 0 / .08); overflow: hidden; }
+.gp .sc-bar i { display: block; height: 100%; background: var(--mint); }
+.gp .sc-list { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.gp .sc-list li { display: flex; align-items: center; gap: 4px; }
+.gp .sc-list li[data-skipped] { opacity: .6; }
+.gp .sc-skip { background: none; border: 0; cursor: pointer; padding: 4px 6px; font: inherit; }

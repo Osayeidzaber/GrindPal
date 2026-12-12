@@ -83,10 +83,12 @@ Last updated: 11 Dec 2026.
 **Open**
 - [ ] **Demo account test data:** the Study space session left test data on the demo student's Physics (an "E2E" paper, note and attempt, a 0% quiz, two topics). The 0% quiz skews the quiz average and Pal's tone. Remove it or re-run `supabase/seed/demo.sql` before judging.
 - [ ] **Vercel env vars:** `CLAIM_SECRET`, `DEMO_EMAIL`, `DEMO_PASSWORD` (and the rest from `.env.example`), then redeploy.
-- [ ] **Linked parent on the demo:** sign up a parent, redeem the demo's link code, so the Family view has data.
+- [x] **Linked parent on the demo:** `parent.demo@grindpal.test` (password in `.env.local` as `PARENT_DEMO_PASSWORD`) is linked to the demo student on grinder; created 12 Dec 2026 by the last block of `supabase/seed/demo.sql`, because normal sign-up rejects `.test` emails. `/family` and `/family/[id]` clicked through at 375px and desktop.
 - [ ] **AI cache vs personal rules:** cached AI answers don't yet include the student profile in the cache key, so an answer from earlier the same day may ignore a rule that has since switched on.
-- [ ] **Click-through:** parent/teacher flow and Study space paper upload + attempt logging haven't been clicked through end to end in the UI.
+- [ ] **Click-through:** parent flow checked 12 Dec 2026 (teacher not yet); Study space paper upload + attempt logging haven't been clicked through end to end in the UI.
 - [ ] **Commit:** a lot of work is uncommitted; commit when the team says so.
+- [ ] **Index migration not applied:** `20261224000000_indexes_sorted_lists.sql` (notes, quizzes, subjects sort indexes) was added in the Dec 2026 redesign. Dry-run, then push to **grinder** only when the team says so.
+- [ ] **404 mini-game:** the redesign replaced the 404's Pal-catch game with a calm sleepy-Pal page (brief: calm study app, not a game). `pal-catch.tsx` is still in the repo if the team wants it back.
 - [ ] Test with someone who has never seen GrindPal (guide tip): time how long they take to reach a plan.
 
 ---
@@ -103,3 +105,11 @@ Last updated: 11 Dec 2026.
 | **Exam mode** | the rule that switches on 7 days before a test |
 | **Why this?** | the button that explains how a suggestion was made |
 | **Night Desk** | the dark design system |
+
+## Decisions (12 Dec 2026)
+- Build for all six guide problems and all student types (owner's call), not one persona.
+- Navigation reorganised to Today + the five rubric parts.
+- Photos (diary, syllabus, chat screenshots) stay; owner chose to ignore the guide's no-photos rule.
+- Speech to text: Groq Whisper first, Gemini fallback, browser Web Speech API last.
+- "Shaped for you" moved from Today to Settings. Exams have their own page `/exams`.
+- Migrations `20261224…indexes`, `20261225…connected_chapters`, `20261226…wrong_answers` applied to grinder.

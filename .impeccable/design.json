@@ -1,50 +1,239 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-11T00:00:00Z",
+  "generatedAt": "2026-12-12T00:00:00Z",
   "title": "Design System: GrindPal",
   "extensions": {
     "colorMeta": {
-      "lamp-mint": { "role": "primary", "displayName": "Lamp Mint", "canonical": "oklch(0.88 0.08 180)", "tonalRamp": ["oklch(0.25 0.04 180)", "oklch(0.35 0.06 180)", "oklch(0.45 0.07 180)", "oklch(0.55 0.08 180)", "oklch(0.65 0.08 180)", "oklch(0.75 0.08 180)", "oklch(0.88 0.08 180)", "oklch(0.95 0.04 180)"] },
-      "night": { "role": "neutral", "displayName": "Night", "canonical": "oklch(0.14 0.006 285)" },
-      "desk": { "role": "neutral", "displayName": "Desk", "canonical": "oklch(0.185 0.007 285)" },
-      "drawer": { "role": "neutral", "displayName": "Drawer", "canonical": "oklch(0.225 0.008 285)" },
-      "chalk": { "role": "neutral", "displayName": "Chalk", "canonical": "oklch(0.97 0.003 285)" },
-      "pencil": { "role": "neutral", "displayName": "Pencil", "canonical": "oklch(0.72 0.012 285)" },
-      "lavender-tile": { "role": "secondary", "displayName": "Lavender Tile", "canonical": "oklch(0.82 0.09 295)" },
-      "pink-tile": { "role": "secondary", "displayName": "Pink Tile", "canonical": "oklch(0.72 0.17 350)" },
-      "orange-tile": { "role": "secondary", "displayName": "Orange Tile", "canonical": "oklch(0.82 0.12 65)" }
+      "lamp-mint": {
+        "role": "primary",
+        "displayName": "Lamp Mint",
+        "canonical": "oklch(0.88 0.08 180)",
+        "tonalRamp": [
+          "oklch(0.25 0.04 180)",
+          "oklch(0.35 0.06 180)",
+          "oklch(0.45 0.07 180)",
+          "oklch(0.55 0.08 180)",
+          "oklch(0.65 0.08 180)",
+          "oklch(0.75 0.08 180)",
+          "oklch(0.88 0.08 180)",
+          "oklch(0.95 0.04 180)"
+        ]
+      },
+      "night": {
+        "role": "neutral",
+        "displayName": "Night",
+        "canonical": "oklch(0.14 0.006 285)"
+      },
+      "desk": {
+        "role": "neutral",
+        "displayName": "Desk",
+        "canonical": "oklch(0.185 0.007 285)"
+      },
+      "drawer": {
+        "role": "neutral",
+        "displayName": "Drawer",
+        "canonical": "oklch(0.225 0.008 285)"
+      },
+      "chalk": {
+        "role": "neutral",
+        "displayName": "Chalk",
+        "canonical": "oklch(0.97 0.003 285)"
+      },
+      "pencil": {
+        "role": "neutral",
+        "displayName": "Pencil",
+        "canonical": "oklch(0.72 0.012 285)"
+      },
+      "lavender-tile": {
+        "role": "secondary",
+        "displayName": "Lavender Tile",
+        "canonical": "oklch(0.82 0.09 295)"
+      },
+      "pink-tile": {
+        "role": "secondary",
+        "displayName": "Pink Tile",
+        "canonical": "oklch(0.72 0.17 350)"
+      },
+      "orange-tile": {
+        "role": "secondary",
+        "displayName": "Orange Tile",
+        "canonical": "oklch(0.82 0.12 65)"
+      }
     },
     "shadows": [
-      { "name": "float", "value": "0 1px 1px oklch(0 0 0 / .25), 0 4px 10px oklch(0 0 0 / .18), 0 16px 32px oklch(0 0 0 / .14)", "purpose": "Hero tile, popovers, tab bar: things that float." }
+      {
+        "name": "float",
+        "value": "0 24px 48px -12px oklch(0 0 0 / .5), 0 2px 4px oklch(0 0 0 / .3), inset 0 1px 0 oklch(1 0 0 / .06)",
+        "purpose": "Hero tile, sheets, popovers, command palette: things that sit above the desk. Three layers: wide ambient, tight contact, inner top highlight."
+      },
+      {
+        "name": "float-sm",
+        "value": "0 12px 28px -8px oklch(0 0 0 / .45), 0 1px 2px oklch(0 0 0 / .3), inset 0 1px 0 oklch(1 0 0 / .06)",
+        "purpose": "Cards and tiles that lift a little (also the default --shadow)."
+      }
     ],
     "motion": [
-      { "name": "ease", "value": "cubic-bezier(.32, .72, 0, 1)", "purpose": "Fast start, soft settle, no bounce." },
-      { "name": "dur-fast", "value": "160ms", "purpose": "Fades, small state changes." },
-      { "name": "dur", "value": "280ms", "purpose": "Default transitions." },
-      { "name": "dur-slow", "value": "480ms", "purpose": "Entrances." }
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.32, .72, 0, 1)",
+        "purpose": "Fast start, soft settle, no bounce."
+      },
+      {
+        "name": "dur-fast",
+        "value": "160ms",
+        "purpose": "Fades, small state changes."
+      },
+      {
+        "name": "dur",
+        "value": "280ms",
+        "purpose": "Default transitions."
+      },
+      {
+        "name": "dur-slow",
+        "value": "480ms",
+        "purpose": "Entrances."
+      },
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(.22, 1, .36, 1)",
+        "purpose": "Entrances and skeleton-to-content crossfades. No overshoot anywhere."
+      },
+      {
+        "name": "settle",
+        "value": "gp-settle .32s var(--ease)",
+        "purpose": "Press and check feedback: a short scale settle, removed under reduced motion."
+      }
     ],
     "breakpoints": [
-      { "name": "phone", "value": "720px" },
-      { "name": "grid-stack", "value": "900px" },
-      { "name": "nav-compact", "value": "1180px" }
-    ]
+      {
+        "name": "phone",
+        "value": "720px"
+      },
+      {
+        "name": "grid-stack",
+        "value": "900px"
+      },
+      {
+        "name": "nav-compact",
+        "value": "1180px"
+      }
+    ],
+    "spacing-scale": {
+      "unit": "4px",
+      "steps": {
+        "s1": "4px",
+        "s2": "8px",
+        "s3": "12px",
+        "s4": "16px",
+        "s5": "20px",
+        "s6": "24px",
+        "s8": "32px",
+        "s10": "40px",
+        "s12": "48px"
+      }
+    }
   },
   "components": [
-    { "name": "Primary Button", "kind": "button", "refersTo": "button-primary", "description": "The one action on a view.", "html": "<button class=\"ds-btn ds-btn-primary\">Start tonight</button>", "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:999px;font:600 15px Geist,system-ui,sans-serif;cursor:pointer;transition:transform .12s,background .2s,border-color .2s}.ds-btn:active{transform:scale(.97)}.ds-btn:focus-visible{outline:2px solid oklch(0.88 0.08 180);outline-offset:2px}.ds-btn-primary{background:oklch(0.88 0.08 180);border:1px solid oklch(0.88 0.08 180);color:oklch(0.15 0.02 300)}.ds-btn-primary:hover{background:#fff;border-color:#fff}" },
-    { "name": "Ghost Button", "kind": "button", "refersTo": "button-ghost", "description": "Every other action.", "html": "<button class=\"ds-ghost\">Skip tour</button>", "css": ".ds-ghost{min-height:46px;padding:0 20px;border-radius:999px;border:1px solid oklch(1 0 0 / .08);background:transparent;color:oklch(0.97 0.003 285);font:600 15px Geist,system-ui,sans-serif;cursor:pointer;transition:border-color .2s,transform .12s}.ds-ghost:hover{border-color:oklch(0.72 0.012 285)}.ds-ghost:active{transform:scale(.97)}.ds-ghost:focus-visible{outline:2px solid oklch(0.88 0.08 180);outline-offset:2px}" },
-    { "name": "Input", "kind": "input", "refersTo": "input", "description": "Field cut into the tile.", "html": "<input class=\"ds-input\" placeholder=\"Maths ex 4B\">", "css": ".ds-input{min-height:46px;padding:0 14px;border-radius:14px;border:1px solid oklch(1 0 0 / .08);background:oklch(0.14 0.006 285);color:oklch(0.97 0.003 285);font:500 15px Geist,system-ui,sans-serif}.ds-input:focus{border-color:oklch(0.88 0.08 180);outline:none}" },
-    { "name": "Pill Nav", "kind": "nav", "description": "Desktop top nav with sliding white indicator.", "html": "<nav class=\"ds-nav\"><a class=\"on\">Today</a><a>Diary</a><a>Planner</a></nav>", "css": ".ds-nav{display:inline-flex;padding:5px;border-radius:999px;background:oklch(0.185 0.007 285);border:1px solid oklch(1 0 0 / .08)}.ds-nav a{height:44px;padding:0 16px;border-radius:999px;display:flex;align-items:center;color:oklch(0.72 0.012 285);font:600 14px Geist,system-ui,sans-serif;cursor:pointer}.ds-nav a:hover{color:oklch(0.97 0.003 285)}.ds-nav a.on{background:#fff;color:oklch(0.15 0.02 300)}" },
-    { "name": "Tag", "kind": "chip", "refersTo": "tag", "description": "Small label with subject dot.", "html": "<span class=\"ds-tag\"><i></i>Physics</span>", "css": ".ds-tag{display:inline-flex;align-items:center;gap:6px;font:600 12px Geist,system-ui,sans-serif;padding:4px 10px;border-radius:999px;background:oklch(0.225 0.008 285);color:oklch(0.97 0.003 285)}.ds-tag i{width:10px;height:10px;border-radius:50%;background:oklch(0.82 0.09 295)}" },
-    { "name": "Tile", "kind": "card", "refersTo": "tile", "description": "Bento tile with a row inside.", "html": "<div class=\"ds-tile\"><b>3 things tonight</b><div class=\"ds-row\">Physics worksheet</div></div>", "css": ".ds-tile{display:flex;flex-direction:column;gap:10px;background:oklch(0.185 0.007 285);border:1px solid oklch(1 0 0 / .08);border-radius:20px;padding:20px;color:oklch(0.97 0.003 285);font:500 15px Geist,system-ui,sans-serif}.ds-tile b{font-size:18px;font-weight:650}.ds-row{min-height:56px;display:flex;align-items:center;padding:10px 14px;border-radius:12px;background:oklch(0.225 0.008 285)}" }
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one action on a view.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Start tonight</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:999px;font:600 15px Geist,system-ui,sans-serif;cursor:pointer;transition:transform .12s,background .2s,border-color .2s}.ds-btn:active{transform:scale(.97)}.ds-btn:focus-visible{outline:2px solid oklch(0.88 0.08 180);outline-offset:2px}.ds-btn-primary{background:oklch(0.88 0.08 180);border:1px solid oklch(0.88 0.08 180);color:oklch(0.15 0.02 300)}.ds-btn-primary:hover{background:#fff;border-color:#fff}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Every other action.",
+      "html": "<button class=\"ds-ghost\">Skip tour</button>",
+      "css": ".ds-ghost{min-height:46px;padding:0 20px;border-radius:999px;border:1px solid oklch(1 0 0 / .08);background:transparent;color:oklch(0.97 0.003 285);font:600 15px Geist,system-ui,sans-serif;cursor:pointer;transition:border-color .2s,transform .12s}.ds-ghost:hover{border-color:oklch(0.72 0.012 285)}.ds-ghost:active{transform:scale(.97)}.ds-ghost:focus-visible{outline:2px solid oklch(0.88 0.08 180);outline-offset:2px}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Field cut into the tile.",
+      "html": "<input class=\"ds-input\" placeholder=\"Maths ex 4B\">",
+      "css": ".ds-input{min-height:46px;padding:0 14px;border-radius:14px;border:1px solid oklch(1 0 0 / .08);background:oklch(0.14 0.006 285);color:oklch(0.97 0.003 285);font:500 15px Geist,system-ui,sans-serif}.ds-input:focus{border-color:oklch(0.88 0.08 180);outline:none}"
+    },
+    {
+      "name": "Pill Nav",
+      "kind": "nav",
+      "description": "Desktop top nav with sliding white indicator.",
+      "html": "<nav class=\"ds-nav\"><a class=\"on\">Today</a><a>Diary</a><a>Planner</a></nav>",
+      "css": ".ds-nav{display:inline-flex;padding:5px;border-radius:999px;background:oklch(0.185 0.007 285);border:1px solid oklch(1 0 0 / .08)}.ds-nav a{height:44px;padding:0 16px;border-radius:999px;display:flex;align-items:center;color:oklch(0.72 0.012 285);font:600 14px Geist,system-ui,sans-serif;cursor:pointer}.ds-nav a:hover{color:oklch(0.97 0.003 285)}.ds-nav a.on{background:#fff;color:oklch(0.15 0.02 300)}"
+    },
+    {
+      "name": "Tag",
+      "kind": "chip",
+      "refersTo": "tag",
+      "description": "Small label with subject dot.",
+      "html": "<span class=\"ds-tag\"><i></i>Physics</span>",
+      "css": ".ds-tag{display:inline-flex;align-items:center;gap:6px;font:600 12px Geist,system-ui,sans-serif;padding:4px 10px;border-radius:999px;background:oklch(0.225 0.008 285);color:oklch(0.97 0.003 285)}.ds-tag i{width:10px;height:10px;border-radius:50%;background:oklch(0.82 0.09 295)}"
+    },
+    {
+      "name": "Tile",
+      "kind": "card",
+      "refersTo": "tile",
+      "description": "Bento tile with a row inside.",
+      "html": "<div class=\"ds-tile\"><b>3 things tonight</b><div class=\"ds-row\">Physics worksheet</div></div>",
+      "css": ".ds-tile{display:flex;flex-direction:column;gap:10px;background:oklch(0.185 0.007 285);border:1px solid oklch(1 0 0 / .08);border-radius:20px;padding:20px;color:oklch(0.97 0.003 285);font:500 15px Geist,system-ui,sans-serif}.ds-tile b{font-size:18px;font-weight:650}.ds-row{min-height:56px;display:flex;align-items:center;padding:10px 14px;border-radius:12px;background:oklch(0.225 0.008 285)}"
+    },
+    {
+      "name": "Empty State",
+      "kind": "custom",
+      "description": "Empty list: a Pal mood picture, one line of copy and at most one action (Empty component, .gp-nothing).",
+      "html": "<div class=\"ds-nothing\"><img alt=\"\" width=\"72\" height=\"72\" src=\"/pal/png/sleepy-256.png\"><p>Nothing due. Add homework or scan your diary.</p><button class=\"ds-pri\">Scan your diary</button></div>",
+      "css": ".ds-nothing{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:24px;border-radius:20px;background:oklch(0.185 0.007 285);color:oklch(0.97 0.003 285);font:500 15px/1.45 Geist,system-ui}.ds-nothing p{margin:0;color:oklch(0.74 0.012 285)}.ds-pri{height:44px;padding:0 20px;border:0;border-radius:999px;background:oklch(0.88 0.08 180);color:oklch(0.15 0.02 300);font-weight:650}"
+    },
+    {
+      "name": "Disclosure",
+      "kind": "custom",
+      "description": "Secondary explanation or options folded away (details.lr-modes / .lr-opts). Open by default only when the page is empty.",
+      "html": "<details class=\"ds-disc\"><summary>How past papers work</summary><p>Sit a paper timed, log your marks, see your grade from real thresholds.</p></details>",
+      "css": ".ds-disc{padding:4px 16px;border-radius:20px;background:oklch(0.185 0.007 285);border:1px solid oklch(1 0 0 / .08);color:oklch(0.97 0.003 285);font:500 15px/1.45 Geist,system-ui}.ds-disc>summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer;list-style:none}.ds-disc p{color:oklch(0.74 0.012 285);margin:0 0 12px}"
+    },
+    {
+      "name": "Skeleton",
+      "kind": "custom",
+      "description": "Loading placeholder shaped like the content it replaces; no spinners anywhere.",
+      "html": "<div class=\"ds-sk\"><i></i><i></i><i style=\"width:72%\"></i></div>",
+      "css": ".ds-sk{display:flex;flex-direction:column;gap:8px;width:280px}.ds-sk i{height:16px;border-radius:12px;background:oklch(0.225 0.008 285)}"
+    }
   ],
   "narrative": {
     "northStar": "The Night Desk",
-    "keyCharacteristics": ["Near-black neutral surfaces, tonal layering, hairline borders.", "One action colour: mint, dark ink text on it.", "Pill controls, 20px tiles, concentric inner radii.", "Geist everywhere, tabular numbers, Nunito only for the wordmark.", "Motion is quick and settling, and fully switchable off.", "Phone-first: bottom tab bar at ≤720px, top pill nav above."],
+    "keyCharacteristics": [
+      "Near-black neutral surfaces, tonal layering, hairline borders.",
+      "One action colour: mint, dark ink text on it.",
+      "Pill controls, 20px tiles, concentric inner radii.",
+      "Geist everywhere, tabular numbers, Nunito only for the wordmark.",
+      "Motion is quick and settling, and fully switchable off.",
+      "Phone-first: bottom tab bar at ≤720px, top pill nav above."
+    ],
     "rules": [
-      { "name": "The One Lamp Rule", "body": "Mint means \"do this\". If two things on a screen are mint, one of them is wrong.", "section": "colors" },
-      { "name": "The Meaning-Only Rule", "body": "Colour marks meaning (action, subject dot, warning). Decoration stays neutral.", "section": "colors" },
-      { "name": "The Tabular Rule", "body": "Every number is tabular so timers and counts never jitter.", "section": "typography" },
-      { "name": "The Flat Desk Rule", "body": "Tiles sit flat. Only things that float get a shadow.", "section": "elevation" }
+      {
+        "name": "The One Lamp Rule",
+        "body": "Mint means \"do this\". If two things on a screen are mint, one of them is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Meaning-Only Rule",
+        "body": "Colour marks meaning (action, subject dot, warning). Decoration stays neutral.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Every number is tabular so timers and counts never jitter.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Desk Rule",
+        "body": "Tiles sit flat. Only things that float get a shadow.",
+        "section": "elevation"
+      }
     ]
   }
 }

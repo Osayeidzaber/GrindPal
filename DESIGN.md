@@ -54,6 +54,7 @@ rounded:
   field: "14px"
   inner: "12px"
 spacing:
+  scale: "4px steps: 4, 8, 12, 16, 20, 24, 32, 40, 48 (--s1…--s12)"
   tile-pad: "20px"
   grid-gap: "16px"
   section-gap: "28px"
@@ -78,8 +79,9 @@ components:
     backgroundColor: "{colors.night}"
     textColor: "{colors.chalk}"
     rounded: "{rounded.field}"
-    padding: "0 14px"
+    padding: "0 16px"
     height: "46px"
+    fontSize: "16px (never smaller: iOS zoom)"
   tile:
     backgroundColor: "{colors.desk}"
     rounded: "{rounded.tile}"
@@ -87,12 +89,12 @@ components:
   row:
     backgroundColor: "{colors.drawer}"
     rounded: "{rounded.inner}"
-    padding: "10px 14px"
+    padding: "8px 12px"
   tag:
     backgroundColor: "{colors.drawer}"
     textColor: "{colors.chalk}"
     rounded: "{rounded.pill}"
-    padding: "4px 10px"
+    padding: "4px 8px"
   stat-tile-solid:
     backgroundColor: "{colors.lavender-tile}"
     textColor: "{colors.ink}"
@@ -146,6 +148,8 @@ A neutral near-black desk with a single mint lamp, plus three solid pastel tiles
 - **Danger** (`danger`): errors and destructive actions; error notes sit on a dark red fill (`oklch(0.3 0.08 25)`).
 
 ### Named Rules
+`accent-color` is mint on `html`, so native checkboxes, radios and range sliders match.
+
 **The One Lamp Rule.** Mint means "do this". If two things on a screen are mint, one of them is wrong.
 
 **The Meaning-Only Rule.** Colour marks meaning (action, subject dot, warning). Decoration stays neutral.
@@ -177,7 +181,7 @@ High-contrast mode swaps the neutrals for pure black/white steps and thickens bo
 
 A centred column, max 1240px, 24px side padding, sections 28px apart. Content sits in a 12-column grid with 16px gaps; below 900px every tile spans full width. Tiles group related content; inside a tile, grouping is by spacing and Drawer rows, not nested cards.
 
-- **Desktop (>1180px):** logo left, centred pill nav with a sliding white indicator, Ask Pal and Settings right.
+- **Desktop (>1180px):** logo left, centred pill nav with a sliding white indicator, the ⌘K search button and Ask Pal right.
 - **Mid (721–1180px):** one-row nav, wordmark hidden, extra items folded into More.
 - **Phone (≤720px):** top keeps logo and Ask Pal; navigation moves to a floating bottom tab bar (Today, Diary, Study, Focus, More) with a tinted mint pill. Page padding 16px, bottom padding clears the bar plus safe area. Selects become bottom sheets; the Ask Pal panel rises from above the tab bar.
 - Large-text mode zooms the app 1.15×; layouts must survive it.
@@ -187,21 +191,26 @@ A centred column, max 1240px, 24px side padding, sections 28px apart. Content si
 Depth is tonal first: Night → Desk → Drawer, each step a little lighter, separated by 8% hairlines. Shadows are rare and structural, used for things that float above the page.
 
 ### Shadow Vocabulary
-- **Float** (`0 1px 1px oklch(0 0 0 / .25), 0 4px 10px oklch(0 0 0 / .18), 0 16px 32px oklch(0 0 0 / .14)`): the dashboard hero tile, popovers, the tab bar.
-- **Scrim** (`oklch(0 0 0 / .4–.45)`): behind sheets, the More menu and Ask Pal.
+Everything that floats gets **three layers**, never one big fake shadow: a soft ambient shadow, a tight contact shadow and a 1px top-edge highlight.
+- **Float** (`--float`: `0 24px 48px -12px oklch(0 0 0 / .5), 0 2px 4px oklch(0 0 0 / .3), inset 0 1px 0 oklch(1 0 0 / .06)`): sheets, popovers, the phone tab bar, Ask Pal, the ⌘K palette, confirm dialogs, toasts.
+- **Float small** (`--float-sm`): the dashboard hero tile, the pinned Save button on phones, the selection toolbar, pull-to-refresh.
+- **Scrim** (`oklch(0 0 0 / .4–.5)`): behind sheets, the More menu, Ask Pal and ⌘K.
 
 ### Named Rules
 **The Flat Desk Rule.** Tiles sit flat. Only things that float (popovers, sheets, panels, the one hero tile) get a shadow.
 
-The only glow allowed in the app is the faint mint radial in the corner of the dashboard hero and the cursor spotlight on hoverable cards (7% white). No blurry glow blobs.
+The only glow allowed in the app is the faint mint radial in the corner of the dashboard hero and the cursor spotlight on hoverable cards (7% white). No blurry glow blobs: the landing hero's free-floating plum blob and the focus timer's mint glow were removed in the Dec 2026 redesign; Stage Plum now lives on the landing stage frame itself.
+
+### Gradients
+Every gradient interpolates in OKLCH (`linear-gradient(in oklch, …)`, `radial-gradient(in oklch …)`) so midpoints never go grey: the landing stage, the CTA band, the auth panel, the page wipe, skeleton shimmer, progress connectors and the pull-to-refresh ring.
 
 ## Shapes
 
-Soft everywhere, nothing sharp. Controls are full pills (999px). Tiles are 20px. Inner elements follow the concentric rule: inner radius = outer radius − padding (rows ≈ 10–12px, fields 14px). Phone sheets are 28px on the top corners only; the bottom tab bar is a 32px capsule. Checkboxes are 24px. The one deliberately un-soft shape is the paper diary on the landing stage: 6px corners, a red margin rule, tilted −3°.
+Soft everywhere, nothing sharp. Controls are full pills (999px). Spacing is on a 4-point grid: every margin, padding and gap is a multiple of 4 (an automated pass replaced the old 6/10/14/18/22px values). Tiles are 20px. Inner elements follow the concentric rule: inner radius = outer radius − padding (rows ≈ 10–12px, fields 14px). Phone sheets are 28px on the top corners only; the bottom tab bar is a 32px capsule. Checkboxes are 24px. The one deliberately un-soft shape is the paper diary on the landing stage: 6px corners, a red margin rule, tilted −3°.
 
 ## Components
 
-Soft and sure: everything presses in slightly (`scale(.97)`), settles with `cubic-bezier(.32, .72, 0, 1)`, and never bounces.
+Soft and sure: everything presses in slightly (`scale(.97)`), settles with `cubic-bezier(.32, .72, 0, 1)`, and never bounces. The Dec 2026 redesign removed every overshoot curve (`cubic-bezier(.34, 1.56, …)`, `bounce > 0`, low-damping springs). Only `transform`, `opacity` and `clip-path` animate. A running focus session hides the nav, footer and side panels and the ring fills smoothly; pause ⇄ play morphs its icon. Skeletons crossfade into content; AI waits show skeleton lines shaped like the answer (`Pending`), not spinners. Diary read-back items arrive in a stagger, with unreadable lines flagged first.
 
 ### Buttons
 - **Shape:** full pill (999px), min-height 46px (landing large: 56px).
@@ -210,7 +219,7 @@ Soft and sure: everything presses in slightly (`scale(.97)`), settles with `cubi
 - **Ghost:** transparent with hairline border, Chalk text. The default for everything that is not the one action.
 
 ### Chips
-- **Style:** Drawer fill, Chalk text, 600 12px, pill, 4px 10px. Subject identity is a 10px coloured dot beside the text, not a coloured chip.
+- **Style:** Drawer fill, Chalk text, 600 12px, pill, 4px 12px. Subject identity is a 10px coloured dot beside the text, not a coloured chip, and never a coloured top or left stripe on the card (removed from Subjects, Study and the Study space header).
 
 ### Cards / Containers
 - **Corner Style:** 20px.
@@ -228,6 +237,32 @@ Soft and sure: everything presses in slightly (`scale(.97)`), settles with `cubi
 - **Phone:** floating capsule tab bar, mint-tinted indicator, active tab mint with a heavier icon stroke; More opens a two-column grid above the bar.
 - **Segmented controls** reuse the same sliding pill.
 
+### Command palette (⌘K)
+`src/components/gp/command.tsx`. ⌘K / Ctrl K (or the search button in the top bar, hidden on phones) opens a Desk sheet with every page and the common actions. Go-to items show their `G` + letter shortcut (`G T` Today, `G N` Tonight, `G S` Study, `G F` Focus, `G D` Diary…), which also work anywhere outside a text field.
+
+### Breadcrumbs
+`Crumbs` on deep pages (`/study/[id]`, `/exam/[id]`, `/family/[id]`): 13px Pencil, `/` separators, the current page in Chalk and truncated with an ellipsis.
+
+### Empty states
+`Empty` (`src/components/gp/empty.tsx`): a Pal mood PNG with `drop-shadow`, one sentence, at most one ghost CTA. Rises 8px into place (off under reduced motion). Used for exams, notes, flashcards, goals, friends, bosses, My work, Study space papers and topics, and the family list.
+
+### Hold to confirm
+`HoldButton` for destructive actions (delete account). A danger-tinted fill grows under the thumb for 1.2s and drains if released; Enter/Space work too. Under reduced motion it becomes "press again to confirm".
+
+### Progress connector
+`.gp-steps` (setup, diary scan): numbered dots joined by a 4px line that fills in mint as each step completes. The current step's label shows under it.
+
+Page pattern (Tonight, Learn, Papers, Subjects, Schedule, Work, Study, Goals): one mint button per screen, every other header action ghost. Secondary explanations and options fold into a `details.t.lr-modes` / `.lr-opts` disclosure (open by default only when the page is empty). Stat rows use `.pg-stats` (2×2 under 900px) with at most two pastel tiles (Progress shows study time and homework; overdue stays on Desk). Numbers use `.num` and sit right-aligned. Loading shows layout-shaped `Skeleton`s, empty lists show `Empty` with one action. Work rows add `SwipeRow` on phones (left: delete with undo toast, right: done); every swipe action also has a visible button.
+
+### Forms
+Labels sit above fields or float (`.au-float` on every auth form, including forgot and reset password: the label shrinks above the text on focus or once typed). Inputs are 16px+. Errors appear under the field in plain words. On sign-up the password rules tick off live. Disabled buttons carry a `title` that says what's missing. On phones the Settings password Save is pinned above the tab bar.
+
+### Swipe and pull
+Task rows on My work swipe on phones (`SwipeRow`): left reveals Delete (with Undo toast), right reveals Done, in proportion to the swipe. Today has pull-to-refresh on phones. Long lists use `content-visibility: auto` to skip off-screen work.
+
+### Selection toolbar
+Selecting text in a note shows Highlight (`==…==`), Make a flashcard (a "term: meaning" selection, by rules) and Ask Pal (opens the panel with the text ready).
+
 ### Pal
 The mascot carries mood: grind, focus, done, panic, sleepy, thinking (plus hyped, worried and more in the animated SVG). Each mood has its own idle motion (bob, breathe, shake, droop), all of it off under reduced motion. Pal appears on the dashboard, above the focus timer, on success and empty states, and as the landing coach. Hidden on the phone dashboard to save room.
 
@@ -244,6 +279,9 @@ Bars are 10px pills on a Drawer track that grow in (600ms). Rings and big number
 - **Do** make every animation respect both `prefers-reduced-motion` and the in-app `gp-reduce` toggle.
 - **Do** show loading skeletons that match the final layout, and update optimistically.
 - **Do** write specific headlines ("Your school diary in. Tonight's plan out.").
+- **Do** keep every spacing value on the 4-point grid and give floating things the three-layer `--float`.
+- **Do** right-align and tabulate number columns (leaderboard points, ranks) with `.num`.
+- **Do** phrase public-page section heads as a student's question with a one- or two-sentence answer under it.
 
 ### Don't:
 - **Don't** bring back the CRM light dashboard, the game UI or any light theme.
@@ -254,3 +292,6 @@ Bars are 10px pills on a Drawer track that grow in (600ms). Rings and big number
 - **Don't** line up three identical icon cards, number sections "01", or invent stats.
 - **Don't** put everything in a card, or fade sections in on scroll.
 - **Don't** use the pastel tile colours for buttons, links or text.
+
+### Public pages
+The About page's three promises are one Desk tile of question-and-answer rows (`.ab-qa`), not three pastel cards. `/pal` (dev only) shows Pal's moods with the wordmark and sentence-case labels.

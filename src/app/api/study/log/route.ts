@@ -5,6 +5,7 @@ import { isoDate } from "@/lib/validators";
 
 const Body = z.object({
   subjectId: z.uuid(),
+  topicId: z.uuid().nullable().optional(),
   minutes: z.number().int().min(5).max(180),
   note: z.string().trim().max(200).optional(),
   studiedOn: isoDate.optional(),
@@ -16,12 +17,13 @@ export const POST = route(async (request: Request) => {
   await rateLimit(db, `studylog:${user.id}`, 20, 86400);
   const body = await parseBody(request, Body);
   await assertOwned(db, "subjects", user.id, [body.subjectId]);
+  await assertOwned(db, "syllabus_topics", user.id, [body.topicId]);
   const today = isoDateInTz(new Date(), profile.timezone);
   const studiedOn = body.studiedOn && body.studiedOn <= today && body.studiedOn >= addDays(today, -2) ? body.studiedOn : today;
   const log = check(
     await db
       .from("study_logs")
-      .insert({ user_id: user.id, subject_id: body.subjectId, minutes: body.minutes, note: body.note ?? null, studied_on: studiedOn })
+      .insert({ user_id: user.id, subject_id: body.subjectId, topic_id: body.topicId ?? null, minutes: body.minutes, note: body.note ?? null, studied_on: studiedOn })
       .select()
       .single(),
     "save the study time",

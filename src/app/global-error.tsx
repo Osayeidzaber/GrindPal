@@ -1,6 +1,8 @@
 "use client";
 import "./globals.css";
 import "./(app)/app.css";
+import "./(app)/kit.css";
+import "./desk.css";
 import { Oops } from "@/components/gp/oops";
 
 // Replaces the root layout when it fails, so it brings its own <html>/<body>.

@@ -45,18 +45,18 @@ export function Technique() {
   return (
     <div className="st" style={{ gap: 12 }}>
       <div className="g a start">
-      <section className="c7 t" style={{ gap: 10 }}>
+      <section className="c7 t" style={{ gap: 12 }}>
         <h2 style={{ fontSize: 22 }}>Question decoder</h2>
         <p className="sm dm">Paste or type an exam question. GrindPal finds the command word and the marks, and tells you what a full-mark answer needs. No AI: plain rules.</p>
-        <textarea className="in" style={{ minHeight: 96, padding: "10px 14px", resize: "vertical" }} maxLength={1200} value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. Explain why the rate of reaction increases with temperature. [3]" aria-label="Exam question" />
+        <textarea className="in" style={{ minHeight: 96, padding: "12px 16px", resize: "vertical" }} maxLength={1200} value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. Explain why the rate of reaction increases with temperature. [3]" aria-label="Exam question" />
         {q.trim() && (
           <div className="t tq-out" aria-live="polite">
             {main ? (
               <>
                 <div className="g" style={{ gap: 8 }}>
-                  <div className="c4 t" style={{ gap: 2, background: "var(--lav)", color: "var(--ink)", border: 0 }}><span className="sm">Command word</span><b className="big" style={{ fontSize: 26, textTransform: "capitalize" }}>{main.word}</b></div>
-                  <div className="c4 t" style={{ gap: 2, background: "var(--raised)", border: 0 }}><span className="sm dm">Marks</span><b className="big" style={{ fontSize: 26 }}>{d.marks ?? "–"}</b></div>
-                  <div className="c4 t" style={{ gap: 2, background: "var(--raised)", border: 0 }}><span className="sm dm">Spend about</span><b className="big" style={{ fontSize: 26 }}>{d.marks !== null ? `${d.marks} min` : "–"}</b></div>
+                  <div className="c4 t" style={{ gap: 4, background: "var(--lav)", color: "var(--ink)", border: 0 }}><span className="sm">Command word</span><b className="big" style={{ fontSize: 26, textTransform: "capitalize" }}>{main.word}</b></div>
+                  <div className="c4 t" style={{ gap: 4, background: "var(--raised)", border: 0 }}><span className="sm dm">Marks</span><b className="big" style={{ fontSize: 26 }}>{d.marks ?? "–"}</b></div>
+                  <div className="c4 t" style={{ gap: 4, background: "var(--raised)", border: 0 }}><span className="sm dm">Spend about</span><b className="big" style={{ fontSize: 26 }}>{d.marks !== null ? `${d.marks} min` : "–"}</b></div>
                 </div>
                 <span className="tag" style={{ alignSelf: "flex-start" }}>{DEPTH[main.depth]}</span>
                 <p><b>It wants:</b> {main.means}</p>
@@ -78,13 +78,13 @@ export function Technique() {
       </div>
       <section className="t">
         <h2>All {COMMAND_WORDS.length} command words</h2>
-        <div className="st" style={{ gap: 10 }}>
+        <div className="st" style={{ gap: 12 }}>
           {[1, 2, 3].map((dep) => (
-            <div key={dep} className="st" style={{ gap: 6 }}>
+            <div key={dep} className="st" style={{ gap: 8 }}>
               <span className="lb">{DEPTH[dep]}</span>
               <div className="g" style={{ gap: 8 }}>
                 {COMMAND_WORDS.filter((w) => w.depth === dep).map((w) => (
-                  <div key={w.word} className="c4 row st" style={{ alignItems: "flex-start", minHeight: 0, padding: 12, gap: 2 }}>
+                  <div key={w.word} className="c4 row st" style={{ alignItems: "flex-start", minHeight: 0, padding: 12, gap: 4 }}>
                     <b style={{ textTransform: "capitalize" }}>{w.word}</b>
                     <span className="sm">{w.means}</span>
                     <span className="sm dm">{w.how}</span>
@@ -135,7 +135,7 @@ function Trainer() {
       ) : (
         <>
           <p>What does <b className="tq-word" style={{ fontSize: 18 }}>{cur.w.word}</b> ask you to do?</p>
-          <div className="st" style={{ gap: 6 }}>
+          <div className="st" style={{ gap: 8 }}>
             {cur.opts.map((o, k) => (
               <button key={o.word} type="button" className="tq-opt" data-right={picked !== null && o.word === cur.w.word ? "" : undefined} data-wrong={picked === k && o.word !== cur.w.word ? "" : undefined} disabled={picked !== null} onClick={() => choose(k)}>
                 {o.means}

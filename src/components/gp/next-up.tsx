@@ -21,7 +21,7 @@ export function NextUpCard({ list, examId }: { list: NextUp[]; examId?: string |
       <span className="lb">What to study next</span>
       <div className="nu-top">
         <i style={{ background: top.subject.color ?? "var(--mint)" }} aria-hidden />
-        <div className="st" style={{ gap: 2, minWidth: 0 }}>
+        <div className="st" style={{ gap: 4, minWidth: 0 }}>
           <h2>{top.subject.name}</h2>
           {top.action && <b className="nu-act">{top.action.text}</b>}
           <span className="sm dm">{why}</span>
@@ -45,7 +45,8 @@ export function NextUpCard({ list, examId }: { list: NextUp[]; examId?: string |
         </ol>
       )}
       <div className="fx" style={{ marginTop: "auto" }}>
-        <Link className="btn pri" href="/focus">Start {top.suggestedMinutes} min</Link>
+        {/* Start here: Focus opens already set to this subject and the exact chapter or homework. */}
+        <Link className="btn pri" href={`/focus?subject=${top.subject.id}${top.action?.id ? `&${top.action.kind === "task" ? "task" : "topic"}=${top.action.id}` : ""}`}>Start here · {top.suggestedMinutes} min</Link>
         {examId && <Link className="sm" href={`/exam/${examId}`}>See exam plan</Link>}
       </div>
     </section>

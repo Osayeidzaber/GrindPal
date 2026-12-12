@@ -1,11 +1,11 @@
 "use client";
+import { Crumbs } from "@/components/gp/crumbs";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
-import { ErrorNote, Ring, Rows } from "@/components/gp/ui";
-import LatticeLoader from "@/components/rb/LatticeLoader";
+import { ErrorNote, Ring, Rows, Pending } from "@/components/gp/ui";
 import StatusMark from "@/components/rb/StatusMark";
 
 type Ranked = { title: string; status: string; wrong: number; score: number; reason: string };
@@ -59,9 +59,9 @@ export default function ExamPlan() {
   if (!data)
     return (
       <div className="gp-stack" style={{ gap: 16 }}>
-        <div className="gp-tile" role="status" aria-live="polite" style={{ display: "flex", alignItems: "center", gap: 14, padding: 18 }}>
+        <div className="gp-tile" role="status" aria-live="polite" style={{ display: "flex", alignItems: "center", gap: 16, padding: 20 }}>
           <Image src="/pal/thinking.svg" alt="" width={48} height={48} />
-          <LatticeLoader label="Working out where to start…" pattern="orbit" />
+          <Pending label="Working out where to start…" />
         </div>
         <Rows n={3} h={90} />
       </div>
@@ -71,21 +71,22 @@ export default function ExamPlan() {
   const ready = n ? Math.round((100 * data.ranked.filter((r) => rag(r)[0] === "Green").length + 50 * data.ranked.filter((r) => rag(r)[0] === "Amber").length) / n) : 0;
   const near = data.exam.daysLeft <= 3;
   return (
-    <div className="st" style={{ gap: 14 }}>
+    <div className="st" style={{ gap: 16 }}>
+      <Crumbs items={[{ href: "/dashboard", label: "Today" }, { href: "/exams", label: "Exams" }, { label: data.exam.title }]} />
       <div className="g a">
-        <section className="c8 t solid stack-sm" style={{ background: near ? "var(--pink)" : "var(--lav)", flexDirection: "row", alignItems: "center", gap: 20, padding: 22 }}>
+        <section className="c8 t solid stack-sm" style={{ viewTransitionName: `exam-${data.exam.id}`, background: near ? "var(--pink)" : "var(--lav)", flexDirection: "row", alignItems: "center", gap: 20, padding: 24 }}>
           <span className="big" style={{ fontSize: 96 }}>{data.exam.daysLeft}</span>
-          <div className="st" style={{ flex: 1, gap: 2 }}>
+          <div className="st" style={{ flex: 1, gap: 4 }}>
             <span className="sm dm">{data.exam.daysLeft === 1 ? "day" : "days"} until</span>
             <h1 style={{ fontSize: 34 }}>{data.exam.title}</h1>
           </div>
-          <Image className="pal" src={near ? "/pal/panic.svg" : "/pal/thinking.svg"} alt="" width={110} height={110} />
+          <Image className="pal" src={near ? "/pal/panic.svg" : "/pal/thinking.svg"} alt={near ? "Pal, worried" : "Pal, thinking"} width={110} height={110} />
         </section>
         <section className="c4 t">
           <h2>Readiness</h2>
-          <div className="fx" style={{ gap: 14 }}>
+          <div className="fx" style={{ gap: 16 }}>
             <Ring percent={ready} size={96} stroke={10} color={ready >= 70 ? "var(--mint)" : "var(--orange)"} />
-            <div className="st" style={{ gap: 2 }}><span className="big roll" style={{ fontSize: 30 }}>{ready}%</span><span className="sm dm">from quiz mistakes and topic ratings</span></div>
+            <div className="st" style={{ gap: 4 }}><span className="big roll" style={{ fontSize: 30 }}>{ready}%</span><span className="sm dm">from quiz mistakes and topic ratings</span></div>
           </div>
           <Link href="/tonight" className="btn pri" style={{ marginTop: "auto" }}>Go to tonight</Link>
         </section>
@@ -119,7 +120,7 @@ export default function ExamPlan() {
         <section className="c7 t">
           <h2>Day by day</h2>
           {data.plan.days.map((d) => (
-            <div key={d.day} className="row" style={{ alignItems: "flex-start", padding: 14, outline: d.day === 1 ? "1px solid var(--mint)" : undefined }}>
+            <div key={d.day} className="row" style={{ alignItems: "flex-start", padding: 16, outline: d.day === 1 ? "1px solid var(--mint)" : undefined }}>
               <span className="big" style={{ fontSize: 20, width: 64, flex: "none" }}>{d.day === 1 ? "Today" : `Day ${d.day}`}</span>
               <span className="st" style={{ gap: 4, flex: 1 }}>
                 <b>{d.topics.join(" + ")}</b>

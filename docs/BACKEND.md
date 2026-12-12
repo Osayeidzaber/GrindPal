@@ -74,6 +74,17 @@ New Google/Discord users get the nickname "Student" (real names are not copied: 
 ### My Subjects
 `GET/POST /api/subjects` (GET includes topics, % covered, open tasks, timetable slots) · `PATCH/DELETE /api/subjects/:id` (`name, color, icon, position, target_percent`) · `PATCH/DELETE /api/topics/:id` (`status: not_started|in_progress|covered`)
 
+### Chapters (syllabus → progress)
+| Route | Body / query | Returns |
+|---|---|---|
+| `POST /api/syllabus/scan` | multipart: `subjectId` + up to 6 photo `file`s, or 1 PDF `file` (10 MB), or `text` | `{ subjectId, draft:[{title, topics[], unclear}], report:{status, read, notRead[]}, cached, disclaimer }`. AI via withAI; files never stored |
+| `GET /api/chapters?subject=&exam=` | | `{ chapters:[{id, subject_id, parent_id, title, position, status, percent_read, minutesStudied, lastStudiedAt, mastery, examIds}], subjects:[{subjectId, chapters, done, reading, percentRead, minutesStudied, mastery}] }`; with `exam`: that exam's chapters weakest first + `reason` |
+| `POST /api/chapters` | `{ subjectId, chapters:[{title, topics[]}], replace?, source? }` | saved list (same shape as GET) |
+| `PATCH /api/topics/:id` | `{ status?, percent_read?, title?, position? }` | status ↔ % kept in sync by trigger |
+| `GET/PATCH /api/setup/progress` | `{ done? \| skip? \| undo?: step, dismissed? }` | `{ steps:[{key,title,href,done,skipped}], finished, total, next, dismissed }` |
+
+Minutes per chapter come from `focus_sessions.topic_id` / `study_logs.topic_id` (view `topic_minutes`); mastery = rules over practice tests + past-paper mistakes (`src/lib/chapters.ts`). See `docs/CONNECTED.md`.
+
 ### My Work
 | Route | Notes |
 |---|---|
@@ -81,7 +92,7 @@ New Google/Discord users get the nickname "Student" (real names are not copied: 
 | `GET /api/tasks?status=open&subject=&from=&to=` · `POST /api/tasks` `{ tasks[], exams[], diaryEntryId? }` | |
 | `PATCH/DELETE /api/tasks/:id` | tick done, rename, move, reorder |
 | `GET /api/tonight?date=` | tonight's plan with time slots + reasons (rules, no AI) |
-| `GET/POST /api/exams` · `DELETE /api/exams/:id` | countdown in `daysLeft` |
+| `GET/POST /api/exams` · `PATCH/DELETE /api/exams/:id` | countdown in `daysLeft`; `topic_ids` = chapters the exam covers |
 
 ### My Learning
 | Route | Notes |
@@ -102,7 +113,7 @@ New Google/Discord users get the nickname "Student" (real names are not copied: 
 | `GET /api/progress?days=14` | chart data: daily study minutes + tasks done, quiz score trend, per-subject time, streak, totals |
 | `GET /api/grades?nextWeight=1` · `POST /api/grades` · `PATCH/DELETE /api/grades/:id` | **Grade Tracker**: current weighted grade, predicted grade (trend line), score needed on the next assessment to hit `target_percent` |
 | `GET/POST /api/goals` · `PATCH/DELETE /api/goals/:id` | kinds: tasks, study_minutes, quiz_score, custom; progress computed live |
-| `GET/POST /api/focus` · `POST /api/focus/:id/stop` | **Focus mode**: server-timed sessions feed Progress and goals |
+| `GET/POST /api/focus` `{ taskId?, subjectId?, topicId?, minutes? }` · `POST /api/focus/:id/stop` | **Focus mode**: server-timed sessions feed Progress and goals |
 
 ## Game layer (keeps it fun; all rules, no AI)
 
@@ -115,7 +126,7 @@ Level L needs 50×(L−1)×L XP.
 | `GET /api/game` (read-only) · `POST /api/game` (same, but first spends a streak freeze for a missed day and pays new achievements) | level, coins, streak (+freezes), companion mood + line (vibe: formal/fun/brainrot), per-subject study time + mastery, `nextUp` (what to study next, with reasons), 3 daily missions, exam bosses (exams from the diary become bosses; subject XP = damage), achievements, recent XP, weekly recap |
 | `POST /api/game/missions/claim` `{ key }` · `POST /api/game/bosses/claim` `{ examId }` | re-checked on the server, then signed with `CLAIM_SECRET`; `claim_reward` rejects unsigned claims |
 | `GET/POST /api/game/shop` `{ item }` · `POST /api/game/equip` `{ slot, item }` | cosmetics + streak freezes only |
-| `GET /api/study` · `POST /api/study/log` `{ subjectId, minutes, note? }` | study time per subject; log time studied without the timer |
+| `GET /api/study` · `POST /api/study/log` `{ subjectId, topicId?, minutes, note? }` | study time per subject; log time studied without the timer |
 | `GET/POST /api/friends` `{ code }` · `POST /api/friends/:id` `{ accept }` · `DELETE /api/friends/:id` | add by friend code |
 | `GET /api/leaderboard?days=1\|7\|30` | me + friends: points, homework done, study minutes, homework per subject. Friends see totals only. |
 
@@ -128,3 +139,13 @@ Companions: Kai, Mochi, Volt, Sora (original characters). Set with `PATCH /api/m
 - No real names: nickname only. Photos are deleted after reading. The guide also says not to collect real passwords:
   for the demo, use sample accounts and tell testers not to reuse a real password.
 - Study-buddy: simple, safe well-being tips only; no medical advice.
+
+### Added Dec 2026 (connected workflow)
+| Route | Body | Returns |
+|---|---|---|
+| `POST /api/transcribe` | multipart `audio` (≤8 MB), `lang?` | `{ text }`. OpenAI Whisper on Groq, Gemini fallback; withAI allowance + cache; audio not stored. Browser falls back to its own Web Speech API if this fails |
+| `GET /api/quiz/wrong` | | `{ wrong:[{question, options, chosen, answer, explanation, topic, subject}], total }`, questions missed and not since answered right. Uses `my_submitted_quizzes()` (security definer, submitted tests only) |
+| `GET /api/tonight?light=1` | | "I'm overwhelmed": the 2 most urgent items, ≤25 min each, plus `waiting` count |
+| `POST /api/diary` | `uploadIds[]` (≤6 per call) | several diary pages or class-chat screenshots in one AI call |
+
+Changes: `/api/tonight` revision items name the exam's weakest chapter (`topicId`, via `chaptersToRevise`). Next-up (`src/lib/game/state.ts`) picks a real chapter id. Quiz submit files missed topics UNDER the tested chapter (never as new chapters).

@@ -117,7 +117,7 @@ const SquishSwitch: React.FC<SquishSwitchProps> = ({
     const controls = animate(x, target, {
       type: 'spring',
       stiffness: 170 - (50 - clamp(speed, 0, 100)) * 1.1,
-      damping: 21.5,
+      damping: 34.5,
       mass: 0.9,
       restDelta: 0.001,
       restSpeed: 0.01

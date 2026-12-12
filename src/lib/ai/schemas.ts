@@ -91,7 +91,6 @@ export const noteSummary = z.object({
   key_points: z.array(z.string().min(1).max(300)).min(1).max(10),
   key_terms: z.array(z.object({ term: z.string().max(80), meaning: z.string().max(240) })).max(10).default([]),
 });
-export type NoteSummary = z.infer<typeof noteSummary>;
 
 // ── Flashcards from notes ──
 export const flashcardSet = z.object({
@@ -108,4 +107,13 @@ export const teachFeedback = z.object({
   cards: z.array(z.object({ front: z.string().min(1).max(300), back: z.string().min(1).max(600) })).max(5),
   followUp: z.string().min(1).max(200),
 });
-export type TeachFeedback = z.infer<typeof teachFeedback>;
+
+// ── Syllabus → chapters for one subject (PDF or several photos) ──
+export const chapterScan = z.object({
+  image_quality: quality,
+  chapters: z
+    .array(z.object({ title: z.string().min(1).max(200), topics: z.array(z.string().min(1).max(200)).max(40).default([]), unclear: z.boolean().optional() }))
+    .max(80),
+  not_read: notRead,
+});
+export type ChapterScan = z.infer<typeof chapterScan>;

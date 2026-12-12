@@ -3,9 +3,9 @@ import { useConfirm } from "@/components/gp/confirm";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { api, fmtMin, useApi } from "@/lib/client";
-import { ErrorNote, Rows } from "@/components/gp/ui";
+import { ErrorNote, Skeleton } from "@/components/gp/ui";
+import { Empty } from "@/components/gp/empty";
 import { Select } from "@/components/gp/select";
-import { Pal } from "@/components/gp/pal";
 
 const STEPS = [
   ["Get a real paper", "Download a past paper and its mark scheme from your board (see the guide on this page)."],
@@ -111,25 +111,25 @@ export default function PastPapers() {
         </div>
         <div className="fx">
           <button type="button" className="btn" onClick={() => setAdding(adding === "log" ? null : "log")} aria-expanded={adding === "log"}>Log a paper</button>
-          <button type="button" className="btn pri" onClick={() => setAdding(adding === "timed" ? null : "timed")} aria-expanded={adding === "timed"}>Sit a timed paper</button>
+          <button type="button" className={adding ? "btn" : "btn pri"} onClick={() => setAdding(adding === "timed" ? null : "timed")} aria-expanded={adding === "timed"}>Sit a timed paper</button>
         </div>
       </div>
-      <ol className="g a start pp-steps" aria-label="How past papers work">
-        {STEPS.map(([title, text], i) => (
-          <li key={title} className="c3 t" style={{ gap: 4 }}>
-            <span className="tag" style={{ alignSelf: "flex-start" }}>Step {i + 1}</span>
-            <b>{title}</b>
-            <span className="sm dm">{text}</span>
-          </li>
-        ))}
-      </ol>
+      {/* How it works: open for a first paper, folded away once you've logged some. */}
+      <details className="t lr-modes pp-how" open={!papers.loading && list.length === 0 ? true : undefined}>
+        <summary>How past papers work</summary>
+        <ol className="pp-how-list">
+          {STEPS.map(([title, text]) => (
+            <li key={title}><b>{title}</b><span className="sm dm">{text}</span></li>
+          ))}
+        </ol>
+      </details>
       <ErrorNote>{papers.error || err}</ErrorNote>
 
       {adding && <PaperForm timed={adding === "timed"} subjects={subjects} onDone={() => (setAdding(null), papers.reload())} onCancel={() => setAdding(null)} />}
 
-      <div className="g a start">
-        <div className="c3 t"><span className="big" style={{ fontSize: 30 }}>{list.length}</span><span className="sm dm">papers done</span></div>
-        <div className="c3 t"><span className="big" style={{ fontSize: 30 }}>{avg === null ? "–" : `${avg}%`}</span><span className="sm dm">average score</span></div>
+      <div className="g a start pg-stats">
+        <div className="c3 t solid pg-stat" style={{ background: "var(--lav)" }}><span className="big" style={{ fontSize: 34 }}>{list.length}</span><span className="sm dm">papers done</span></div>
+        <div className="c3 t solid pg-stat" style={{ background: "var(--orange)" }}><span className="big" style={{ fontSize: 34 }}>{avg === null ? "–" : `${avg}%`}</span><span className="sm dm">average score</span></div>
         <div className="c3 t"><span className="big" style={{ fontSize: 30 }}>{fmtMin(minutes)}</span><span className="sm dm">under exam conditions</span></div>
         <div className="c3 t"><span className="big" style={{ fontSize: 30, color: overTime ? "var(--orange)" : undefined }}>{overTime}</span><span className="sm dm">went over time</span></div>
       </div>
@@ -137,11 +137,10 @@ export default function PastPapers() {
       <div className="work-layout">
         <section className="st" style={{ gap: 12, minWidth: 0 }}>
           {papers.loading ? (
-            <Rows n={3} h={64} />
+            <div className="t work-list" aria-busy="true" aria-label="Loading papers">{[0, 1, 2].map((i) => <Skeleton key={i} h={64} />)}</div>
           ) : list.length === 0 ? (
             <section className="t work-empty">
-              <Pal state="thinking" size={96} />
-              <b style={{ fontSize: 20 }}>No papers yet</b>
+              <Empty mood="focus" text="No papers yet." />
               <p className="dm" style={{ maxWidth: "46ch" }}>Pick a past paper from your board&apos;s website, press &ldquo;Sit a timed paper&rdquo;, and do it like the real exam. Then mark it with the mark scheme and log what you lost marks on.</p>
             </section>
           ) : (
@@ -153,7 +152,7 @@ export default function PastPapers() {
                 return (
                   <div key={p.id} className="st" style={{ gap: 0 }}>
                     <button type="button" className="row work-row pp-row" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? null : p.id)}>
-                      <span className="pp-grade" data-none={!g || undefined}>{g?.grade ?? (pct === null ? "–" : `${pct}%`)}</span>
+                      <span className="pp-grade num" data-none={!g || undefined}>{g?.grade ?? (pct === null ? "–" : `${pct}%`)}</span>
                       <span className="st work-main">
                         <span>{p.subjects?.name ?? "No subject"} · {p.paper}{p.code ? ` (${p.code})` : ""}</span>
                         <span className="sm dm">{sessionLabel(p.session)} {p.year} · {p.score ?? "?"}/{p.max_score}{p.minutes ? ` · ${p.minutes} min${p.limit_minutes ? ` of ${p.limit_minutes}` : ""}` : ""}{p.mistakes?.length ? ` · ${p.mistakes.length} mistake${p.mistakes.length > 1 ? "s" : ""} logged` : ""}</span>
@@ -169,11 +168,11 @@ export default function PastPapers() {
           )}
         </section>
 
-        <aside className="st" style={{ gap: 12 }}>
+        <aside className="st merge" style={{ gap: 12 }}>
           <section className="t">
             <h2>Where you lose marks</h2>
             {weak.length ? weak.map((w) => (
-              <div key={w.topic} className="st" style={{ gap: 3 }}>
+              <div key={w.topic} className="st" style={{ gap: 4 }}>
                 <div className="fx sp sm" style={{ flexWrap: "nowrap" }}><span style={{ textTransform: "capitalize" }}>{w.topic}</span><span style={{ color: "var(--orange)" }}>−{w.marks} marks</span></div>
                 <div className="bar"><i style={{ width: `${(100 * w.marks) / weak[0].marks}%`, background: "var(--orange)" }} /></div>
               </div>
@@ -327,7 +326,7 @@ function Ladder({ paper }: { paper: Paper }) {
   const pos = (v: number) => `${Math.min(100, (100 * v) / paper.max_score)}%`;
   const next = nextGrade(paper.score, t);
   return (
-    <div className="st" style={{ gap: 6 }} role="img" aria-label={`Score ${paper.score} of ${paper.max_score}. ${lines.map((l) => `${l.g} at ${l.at}`).join(", ")}.`}>
+    <div className="st" style={{ gap: 8 }} role="img" aria-label={`Score ${paper.score} of ${paper.max_score}. ${lines.map((l) => `${l.g} at ${l.at}`).join(", ")}.`}>
       <b className="sm">Your score against the thresholds</b>
       <div style={{ position: "relative", height: 30, borderRadius: 10, background: "var(--raised)" }}>
         <i style={{ position: "absolute", inset: "0 auto 0 0", width: pos(paper.score), borderRadius: 10, background: "var(--lav)" }} />
@@ -363,7 +362,7 @@ function PaperDetail({ paper, onSaved, onDelete, onError }: { paper: Paper; onSa
           <button type="button" className="copy" onClick={() => save(mistakes.filter((_, j) => j !== i))}>Remove</button>
         </div>
       ))}
-      <form className="fx" style={{ gap: 6 }} onSubmit={(e) => (e.preventDefault(), m.topic.trim() && (save([...mistakes, { topic: m.topic.trim(), marks: Number(m.marks) || 1, note: m.note.trim() }]), setM({ topic: "", marks: "1", note: "" })))}>
+      <form className="fx" style={{ gap: 8 }} onSubmit={(e) => (e.preventDefault(), m.topic.trim() && (save([...mistakes, { topic: m.topic.trim(), marks: Number(m.marks) || 1, note: m.note.trim() }]), setM({ topic: "", marks: "1", note: "" })))}>
         <input className="in" aria-label="Topic" placeholder="Topic, e.g. Moments" maxLength={80} style={{ flex: "2 1 160px", minHeight: 40 }} value={m.topic} onChange={(e) => setM({ ...m, topic: e.target.value })} />
         <input className="in" aria-label="Marks lost" type="number" min={0} max={100} style={{ width: 80, minHeight: 40 }} value={m.marks} onChange={(e) => setM({ ...m, marks: e.target.value })} />
         <input className="in" aria-label="Why" placeholder="Why? (optional)" maxLength={300} style={{ flex: "3 1 200px", minHeight: 40 }} value={m.note} onChange={(e) => setM({ ...m, note: e.target.value })} />

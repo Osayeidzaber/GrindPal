@@ -20,9 +20,10 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [touched, setTouched] = useState(false);
   const signup = mode === "signup";
   const pw = f.password;
-  const strength = pw.length < 8 ? (pw ? 1 : 0) : 1 + Number(pw.length >= 12) + Number(/\d/.test(pw) && /[a-z]/i.test(pw)) + Number(/[^a-z0-9]/i.test(pw));
+  const emailBad = (touched || f.email.length > 5) && !!f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email);
   const oauthFailed = params.get("error") === "oauth";
   const linkFailed = params.get("error") === "link";
   // proxy.ts sends signed-out visitors to /login?next=<page>. Only same-site paths are honoured (no open redirect).
@@ -59,7 +60,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     );
 
   return (
-    <form className="gp-stack" style={{ width: "100%", maxWidth: 420, gap: 18 }} onSubmit={(e) => (e.preventDefault(), submit())}>
+    <form className="gp-stack" style={{ width: "100%", maxWidth: 420, gap: 20 }} onSubmit={(e) => (e.preventDefault(), submit())}>
       <h1 className="ta">{(signup ? (adult ? "Follow a student's progress" : "Make your study space") : "Welcome back").split(" ").map((w, i) => <span key={i}>{w} </span>)}</h1>
       {signup && (
         <RubberSegment
@@ -68,7 +69,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           size="md"
           equalSlots
           trackColor="var(--surface)"
-          thumbColor="var(--mint)"
+          thumbColor="oklch(0.97 0.003 285)"
           textColor="var(--dim)"
           activeTextColor="var(--ink)"
           items={[
@@ -97,41 +98,38 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       </>}
       {signup && (
         <div style={{ display: "flex", gap: 12 }}>
-          <label className="gp-label" style={{ flex: 1, minWidth: 0 }}>
-            {adult ? (role === "teacher" ? "Name students know you by" : "Display name") : "Nickname"}
-            <input className="gp-input" required maxLength={40} autoComplete="nickname" value={f.nickname} onChange={(e) => setF({ ...f, nickname: e.target.value })} />
-          </label>
+          <Float label={adult ? (role === "teacher" ? "Name students know you by" : "Display name") : "Nickname"} style={{ flex: 1, minWidth: 0 }}>
+            <input className="gp-input" placeholder=" " required maxLength={40} autoComplete="nickname" value={f.nickname} onChange={(e) => setF({ ...f, nickname: e.target.value })} />
+          </Float>
           {!adult && (
-            <label className="gp-label" style={{ width: 110 }}>
-              Grade
-              <input className="gp-input" type="number" min={1} max={13} value={f.grade} onChange={(e) => setF({ ...f, grade: e.target.value })} />
-            </label>
+            <Float label="Grade" style={{ width: 112 }}>
+              <input className="gp-input" placeholder=" " type="number" inputMode="numeric" min={1} max={13} value={f.grade} onChange={(e) => setF({ ...f, grade: e.target.value })} />
+            </Float>
           )}
         </div>
       )}
-      <label className="gp-label">
-        Email
-        <input className="gp-input" type="email" required autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
-      </label>
-      <label className="gp-label">
-        Password
-        <input className="gp-input" type="password" required minLength={8} maxLength={72} autoComplete={signup ? "new-password" : "current-password"} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
-        {signup && f.password && (
-          <>
-            <span className="au-meter" aria-hidden>{[0, 1, 2, 3].map((k) => <i key={k} style={{ background: k < strength ? (strength >= 3 ? "var(--mint)" : "var(--orange)") : undefined }} />)}</span>
-            <span className="sm dm">{f.password.length < 8 ? `${8 - f.password.length} more characters` : strength >= 3 ? "Good." : "OK. Mix in numbers or symbols to make it stronger."}</span>
-          </>
-        )}
-        {!signup && <Link href="/forgot" style={{ fontSize: 14 }}>Forgot your password?</Link>}
-      </label>
-      <button className="gp-btn gp-primary" disabled={busy} style={{ minHeight: 54, fontSize: 16 }}>
+      <Float label="Email" error={emailBad ? "That doesn't look like an email address yet. Check for an @ and a dot." : undefined}>
+        <input className="gp-input" placeholder=" " type="email" required autoComplete="email" aria-invalid={emailBad || undefined} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} onBlur={() => setTouched(true)} />
+      </Float>
+      <Float label="Password">
+        <input className="gp-input" placeholder=" " type="password" required minLength={8} maxLength={72} autoComplete={signup ? "new-password" : "current-password"} aria-describedby={signup ? "pw-rules" : undefined} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+      </Float>
+      {signup && (
+        <ul id="pw-rules" className="au-rules" aria-live="polite">
+          {[["At least 8 characters", pw.length >= 8], ["A letter and a number", /\d/.test(pw) && /[a-z]/i.test(pw)], ["12+ characters or a symbol, for extra strength", pw.length >= 12 || /[^a-z0-9]/i.test(pw)]].map(([t, ok]) => (
+            <li key={t as string} data-ok={ok || undefined}><span aria-hidden>{ok ? "✓" : "·"}</span>{t as string}<span className="sr-only">{ok ? " (done)" : " (not yet)"}</span></li>
+          ))}
+        </ul>
+      )}
+      {!signup && <Link href="/forgot" style={{ fontSize: 14, alignSelf: "flex-start" }}>Forgot your password?</Link>}
+      <button className="gp-btn gp-primary" disabled={busy} style={{ minHeight: 56, fontSize: 16 }}>
         {busy ? "One moment…" : signup ? "Create account" : "Log in"}
       </button>
       {signup && !adult && (
-        <div className="t au-next" style={{ gap: 8, padding: 14 }} aria-label="What happens next">
+        <div className="t au-next" style={{ gap: 8, padding: 16 }} aria-label="What happens next">
           <b className="sm">What happens next · about 2 minutes</b>
           {[["Pick your curriculum", "So tips match your exam board."], ["Snap your timetable", "Or type your subjects. Skippable."], ["Add tonight's homework", "A diary photo, or just type it."]].map(([t, d], i) => (
-            <div key={t} className="fx" style={{ gap: 10, flexWrap: "nowrap" }}>
+            <div key={t} className="fx" style={{ gap: 12, flexWrap: "nowrap" }}>
               <span className="tag" style={{ flex: "none" }}>{i + 1}</span>
               <span className="st" style={{ gap: 0 }}><span className="sm">{t}</span><span className="sm dm">{d}</span></span>
             </div>
@@ -148,5 +146,17 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         )}
       </p>
     </form>
+  );
+}
+
+/** Floating label: sits inside the field like a placeholder, then shrinks above the text on focus or once typed in.
+ *  The input must carry placeholder=" " (that's how CSS knows it's empty). Errors show under the field in plain words. */
+function Float({ label, error, style, children }: { label: string; error?: string; style?: React.CSSProperties; children: React.ReactNode }) {
+  return (
+    <label className="au-float" style={style}>
+      {children}
+      <span className="au-float-l">{label}</span>
+      {error && <span className="gp-field-err" role="alert">{error}</span>}
+    </label>
   );
 }

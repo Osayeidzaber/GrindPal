@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Nunito } from "next/font/google";
 import "./globals.css";
 import "./(app)/app.css";
 import "./(app)/kit.css";
+import "./desk.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

@@ -147,6 +147,7 @@ Diary ──► tasks/exams ──► Tonight ──► Focus (minutes) ──�
 
 - **Subjects** are the spine: tasks, exams, topics, notes, papers, quizzes, focus sessions and saved AI answers all carry a `subject_id`.
 - **Quiz mistakes** write weak topics into the subject's Study space; those drive the exam plan and next-up.
+- **Chapters** (`syllabus_topics`, from a syllabus scan or typed) carry progress: % read, minutes (focus/study logs with `topic_id`), mastery (tests + paper mistakes, `src/lib/chapters.ts`). Exams list their chapters (`topic_ids`). Full map: `docs/CONNECTED.md`.
 - **Focus minutes** feed Progress, missions, the leaderboard and the parent view.
 
 ---
@@ -198,7 +199,7 @@ All AI goes through `withAI()` in `src/lib/ai/guard.ts`:
 | Area | Tables |
 |---|---|
 | People | `profiles` (role student/parent/teacher, grade, level, curriculum, display prefs, Pal settings), `guardian_links`, `link_codes`, `friendships` |
-| School | `subjects`, `timetable_slots`, `syllabus_topics` |
+| School | `subjects`, `timetable_slots`, `syllabus_topics` (= chapters: `parent_id`, `percent_read`, status Not started/Reading/Done; minutes from view `topic_minutes`), `setup_progress` |
 | Work | `diary_entries`, `tasks` (with subtasks), `exams`, `uploads` |
 | Learning | `notes` (also Study-space notes), `flashcards`, `quizzes`, `quiz_attempts`, `study_papers` (Study space), `past_papers` |
 | Progress | `focus_sessions`, `study_logs`, `assessments` (marks; API `/api/grades`), `goals` + `goal_progress` view |
@@ -230,6 +231,9 @@ Full spec in [DESIGN.md](DESIGN.md). In short:
 - Motion is purposeful and switched off by `prefers-reduced-motion` and the in-app "Reduce motion" (`html.gp-reduce`).
 - **Rejected looks, don't bring back:** CRM-style light dashboard, game UI, light theme, merged top bar, bottom-only nav.
 - **Avoid:** eyebrow pills over headlines, arrows on every button, sparkles, glow blobs, gradient text, coloured left-border cards, three identical icon cards, made-up stats.
+- **Foundation layer:** `src/app/desk.css` loads last and sets elevation (`--float`), the 4-point scale, type rhythm, OKLCH gradients and the shared pieces below.
+- **Shared pieces (Dec 2026 redesign):** `command.tsx` (⌘K palette + `G`-letter shortcuts), `crumbs.tsx`, `empty.tsx` (Pal empty states), `hold.tsx` (hold to confirm, used for Delete account), `pull-refresh.tsx` (Today on phones), `swipe-row.tsx` (My work rows on phones), `select-bar.tsx` (note selection toolbar; `askPal(text)` opens Ask Pal pre-filled via the `gp-ask` event), `Pending` in `ui.tsx` (skeleton lines for AI waits).
+- **Public SEO:** `src/app/robots.ts`, `src/app/sitemap.ts` (`/`, `/about`), landing metadata/Open Graph, `SoftwareApplication` + `FAQPage` JSON-LD and an FAQ section.
 
 ---
 
@@ -238,3 +242,15 @@ Full spec in [DESIGN.md](DESIGN.md). In short:
 - `npm run check` passes (types, lint, 6 rule self-checks).
 - Clicked through on the demo account: landing (scan, hover, scroll section), Today (exam mode, Shaped for you, What to study next), Tonight (Why this?), Learn (Hard default), Study space (Saved by Pal), one live Ask Pal call saved to the account.
 - Not yet clicked through end to end in the UI: parent/teacher flow, Study space paper upload + attempt logging (tested through the API).
+
+## Connected workflow (Dec 2026)
+Plan: [docs/PLAN.md](docs/PLAN.md); real student problems and personas: [docs/SCENARIOS.md](docs/SCENARIOS.md).
+- Navigation = Today + the guide's five parts (My Subjects, My Work, My Learning, My Progress; Ask Pal everywhere). `src/components/gp/shell.tsx`.
+- Chapters: subject Study space → Chapters tab (`src/components/gp/chapters.tsx`): scan syllabus (multi-photo `PhotoBatch`), paste, % read slider, Focus link.
+- Focus: chapter picker, `?subject=&topic=&task=` presets; after a chapter session a 3-question `QuickCheck` feeds that chapter's mastery.
+- Today: "Start here" opens Focus preset; `SetupChecklist` from `/api/setup/progress`.
+- Tonight: weakest-chapter revision, "Lighten tonight" (moves) and "I'm overwhelmed" (`?light=1`).
+- Learn → Practice test: `WrongAnswers` list with per-subject retest.
+- Diary: several pages / class-chat screenshots at once, batches of 6.
+- Voice: `MicButton` (`src/components/gp/mic.tsx`) in Teach Pal ("Say it out loud") and Ask Pal → `/api/transcribe`.
+- Pal walker (`pal-walker.tsx`) with 130+ tips (`src/lib/pal-tips.ts`); toggle in Settings.

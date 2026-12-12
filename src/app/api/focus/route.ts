@@ -10,7 +10,7 @@ export const GET = route(async () => {
     check(
       await db
         .from("focus_sessions")
-        .select("id, task_id, subject_id, started_at, ended_at, minutes, planned_minutes, note")
+        .select("id, task_id, subject_id, topic_id, started_at, ended_at, minutes, planned_minutes, note")
         .eq("user_id", user.id)
         .gte("started_at", `${addDays(today, -7)}T00:00:00Z`)
         .order("started_at", { ascending: false }),
@@ -26,13 +26,13 @@ export const GET = route(async () => {
   });
 });
 
-const Body = z.object({ taskId: z.uuid().nullable().optional(), subjectId: z.uuid().nullable().optional(), minutes: z.number().int().min(1).max(240).optional() });
+const Body = z.object({ taskId: z.uuid().nullable().optional(), subjectId: z.uuid().nullable().optional(), topicId: z.uuid().nullable().optional(), minutes: z.number().int().min(1).max(240).optional() });
 
 /** Start a session. The database records the start time (the browser can't fake it). */
 export const POST = route(async (request: Request) => {
   const { db } = await requireStudent();
   const body = await parseBody(request, Body);
-  const { data, error } = await db.rpc("start_focus", { p_task: body.taskId ?? null, p_subject: body.subjectId ?? null });
+  const { data, error } = await db.rpc("start_focus", { p_task: body.taskId ?? null, p_subject: body.subjectId ?? null, p_topic: body.topicId ?? null });
   if (error) {
     console.error("[focus] start", error);
     throw new HttpError(500, "Could not start the timer.");

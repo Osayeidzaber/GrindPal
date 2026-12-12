@@ -1,8 +1,9 @@
 "use client";
+import { MicButton } from "./mic";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
-import LatticeLoader from "@/components/rb/LatticeLoader";
+import { Pending } from "./ui";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -19,6 +20,16 @@ export function Buddy() {
   useEffect(() => {
     end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [msgs, busy]);
+
+  // Other screens (the notes selection toolbar) can open Pal with a question ready to send.
+  useEffect(() => {
+    const ask = (e: Event) => {
+      setText((e as CustomEvent<string>).detail);
+      setOpen(true);
+    };
+    window.addEventListener("gp-ask", ask);
+    return () => window.removeEventListener("gp-ask", ask);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -70,7 +81,7 @@ export function Buddy() {
         </header>
         <div className="gp-buddy-body" aria-live="polite">
           {msgs.length === 0 && (
-            <div className="gp-stack" style={{ gap: 10, marginTop: "auto" }}>
+            <div className="gp-stack" style={{ gap: 12, marginTop: "auto" }}>
               <span className="gp-sub">Try asking</span>
               <div className="gp-list">
                 {["Explain photosynthesis like I'm 12", "Why is x = 8 wrong for 3x + 5 = 20?", "I'm stressed about exams. Where do I start?"].map((q) => (
@@ -86,13 +97,14 @@ export function Buddy() {
           ))}
           {busy && (
             <div className="gp-msg" role="status" aria-label="Pal is thinking">
-              <LatticeLoader label="Pal is thinking…" pattern="dots" showTimer={false} fontSize={13.5} cellSize={5} />
+              <Pending label="Pal is thinking…" lines={2} h={14} />
             </div>
           )}
           <div ref={end} />
         </div>
         <form className="gp-buddy-compose" onSubmit={(e) => (e.preventDefault(), send())}>
           <textarea ref={input} rows={1} className="gp-input" maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), send())} placeholder="Ask about anything you're studying" aria-label="Message" />
+          <MicButton label="Speak" onText={(t) => setText((x) => `${x.trimEnd()} ${t}`.trim())} />
           <button className="gp-send" aria-label="Send" disabled={busy || !text.trim()}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5 12l7-7 7 7" /></svg>
           </button>

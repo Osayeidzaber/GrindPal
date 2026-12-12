@@ -1,4 +1,5 @@
 "use client";
+import { Empty } from "@/components/gp/empty";
 import Link from "next/link";
 import { usePersona } from "@/components/gp/shaped";
 import { Pal } from "@/components/gp/pal";
@@ -6,12 +7,12 @@ import { useEffect, useRef, useState } from "react";
 import { api, useApi } from "@/lib/client";
 import { Notes } from "@/components/gp/notes";
 import { Technique } from "@/components/gp/technique";
-import { ErrorNote, Ring, Rows, Segmented, Swap } from "@/components/gp/ui";
+import { ErrorNote, Ring, Segmented, Skeleton, Swap, Pending } from "@/components/gp/ui";
 import { Select } from "@/components/gp/select";
 import { TeachPal } from "@/components/gp/teach";
 import { MemoryForecast } from "@/components/gp/memory";
+import { WrongAnswers } from "@/components/gp/wrong-answers";
 import FlipCard from "@/components/rb/FlipCard";
-import LatticeLoader from "@/components/rb/LatticeLoader";
 import StatusMark from "@/components/rb/StatusMark";
 
 type Subjects = { subjects: { id: string; name: string; color: string; topics: { title: string }[] }[] };
@@ -33,7 +34,7 @@ export default function Learn() {
   }, []);
   const due = useApi<Cards>("/api/flashcards?due=1");
   return (
-    <div className="st" style={{ gap: 14 }}>
+    <div className="st" style={{ gap: 16 }}>
       <div className="head">
         <div className="st" style={{ gap: 4 }}>
           <h1 className="ta"><span>Study</span></h1>
@@ -45,14 +46,23 @@ export default function Learn() {
         <section className={tab === "technique" ? "c9" : "c9 t hero"} style={tab === "technique" ? undefined : { padding: 24 }}>
           <Swap k={tab}>{tab === "test" ? <Test /> : tab === "cards" ? <Flashcards /> : tab === "notes" ? <Notes /> : tab === "technique" ? <Technique /> : <TeachPal />}</Swap>
         </section>
-        <aside className="c3 st lr-side" style={{ gap: 12 }}>
-          {([["cards", "Flashcards", "Come back right before you'd forget them."], ["test", "Practice test", "Timed questions on your weak topics."], ["notes", "Notes", "Summarise a note or turn it into cards."], ["teach", "Teach Pal", "Explain a topic; see what you missed."], ["technique", "Exam technique", "Decode a question; learn the command words."]] as const).map(([k, t, d]) => (
-            <button key={k} type="button" className="t spot st-mode" aria-pressed={tab === k} onClick={() => setTab(k)}>
-              <b>{t}</b>
-              <span className="sm dm">{d}</span>
-            </button>
-          ))}
+        <aside className="c3 st lr-side merge" style={{ gap: 12 }}>
+          {/* One headline number for the session, then a quiet explainer: the tabs above are the only mode switch. */}
+          <button type="button" className="t solid lr-due" style={{ background: "var(--lav)" }} onClick={() => setTab("cards")}>
+            <span className="sm">Flashcards due</span>
+            <span className="big roll" style={{ fontSize: 48 }}>{due.data ? due.data.cards.length : "–"}</span>
+            <span className="sm">{due.data?.cards.length ? "Ten minutes clears most of them." : "Nothing due. Make cards from a note."}</span>
+          </button>
+          <details className="t lr-modes">
+            <summary>What each mode does</summary>
+            <dl>
+              {([["Flashcards", "Come back right before you'd forget them."], ["Practice test", "Timed questions on your weak topics."], ["Notes", "Summarise a note or turn it into cards."], ["Teach Pal", "Explain a topic; see what you missed."], ["Exam technique", "Decode a question's command word and marks."]] as const).map(([t, d]) => (
+                <div key={t}><dt>{t}</dt><dd className="sm dm">{d}</dd></div>
+              ))}
+            </dl>
+          </details>
         </aside>
+        {tab === "test" && <div className="c12"><WrongAnswers /></div>}
       </div>
     </div>
   );
@@ -123,7 +133,7 @@ function Test() {
   if (result)
     return (
       <div className="gp-stack" style={{ maxWidth: 640, gap: 20, width: "100%", margin: "0 auto" }}>
-        <div className="gp-stack" style={{ alignItems: "center", textAlign: "center", gap: 6, padding: "12px 0" }}>
+        <div className="gp-stack" style={{ alignItems: "center", textAlign: "center", gap: 8, padding: "12px 0" }}>
           <span className="gp-big" style={{ fontSize: 72, color: result.percent >= 70 ? "var(--mint)" : "var(--orange)" }}>{result.percent}%</span>
           <b>{result.score} of {result.total} correct</b>
           {result.weakTopics.length > 0 && <span className="gp-sub">Revise: {result.weakTopics.join(", ")}</span>}
@@ -134,15 +144,15 @@ function Test() {
         <div className="gp-list">
           {result.review.map((r, i) => (
             <details key={i} style={{ display: "block" }}>
-              <summary style={{ cursor: "pointer", display: "flex", gap: 10, alignItems: "center", minHeight: 36 }}>
+              <summary style={{ cursor: "pointer", display: "flex", gap: 12, alignItems: "center", minHeight: 36 }}>
                 <StatusMark status={r.correct ? "done" : "failed"} size={20} errorColor="var(--pink)" />
                 <span style={{ flex: 1 }}>{r.question}</span>
               </summary>
-              <p style={{ marginTop: 10, fontSize: 14 }}>
+              <p style={{ marginTop: 12, fontSize: 14 }}>
                 Answer: <b>{r.options[r.answer_index]}</b>
                 {!r.correct && r.chosen !== null && <span className="gp-dim"> · you chose {r.options[r.chosen]}</span>}
               </p>
-              <p className="gp-dim" style={{ marginTop: 6, fontSize: 14 }}>{r.explanation}</p>
+              <p className="gp-dim" style={{ marginTop: 8, fontSize: 14 }}>{r.explanation}</p>
             </details>
           ))}
         </div>
@@ -158,7 +168,7 @@ function Test() {
     };
     return (
       <div className="gp-stack" style={{ gap: 20, maxWidth: 720, width: "100%", margin: "0 auto" }}>
-        <div style={{ display: "flex", gap: 6 }} aria-hidden>
+        <div style={{ display: "flex", gap: 8 }} aria-hidden>
           {quiz.questions.map((_, i) => (
             <span key={i} style={{ flex: 1, height: 8, borderRadius: 999, background: i < q ? "var(--mint)" : i === q ? "#fff" : "var(--raised)", transition: "background .3s" }} />
           ))}
@@ -170,7 +180,7 @@ function Test() {
           </Ring>
         </div>
         <h2 style={{ fontSize: "clamp(21px, 5.5vw, 28px)", lineHeight: 1.3 }}>{cur.question}</h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 10 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
           {cur.options.map((o, i) => (
             <button key={i} type="button" className="gp-btn" disabled={busy} style={{ minHeight: 58, justifyContent: "flex-start", borderRadius: "var(--r-in)", fontSize: 16, textAlign: "left", whiteSpace: "normal", gap: 12, background: "var(--surface)" }} onClick={() => pick(i)}>
               <b style={{ color: "var(--mint)" }}>{"ABCD"[i]}</b> {o}
@@ -183,7 +193,7 @@ function Test() {
   }
 
   return (
-    <div className="gp-stack" style={{ gap: 18, width: "100%" }}>
+    <div className="gp-stack" style={{ gap: 20, width: "100%" }}>
       <div className="st" style={{ gap: 4 }}>
         <h2 style={{ margin: 0 }}>Practice test</h2>
         <span className="sm dm">Timed questions on your weakest topics. Pal writes them fresh each time.</span>
@@ -198,6 +208,8 @@ function Test() {
           options={[{ value: "", label: "Any subject" }, ...(subs.data?.subjects ?? []).map((s) => ({ value: s.id, label: s.name }))]}
         />
       </div>
+      <details className="lr-opts" open={!!hardWhy || undefined}>
+        <summary>Options · {cfg.mode === "hard" ? "Hard, 25s" : "Normal, 60s"} · {cfg.count} questions</summary>
       <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "flex-end" }}>
         <div className="gp-label">
           Mode
@@ -209,9 +221,10 @@ function Test() {
           <Segmented label="Questions" value={String(cfg.count)} onChange={(n) => setCfg({ ...cfg, count: Number(n) })} options={["5", "10", "15"].map((n) => ({ value: n, label: n }))} />
         </div>
       </div>
+      </details>
       {busy ? (
-        <div className="gp-tile" role="status" aria-live="polite" style={{ display: "grid", placeItems: "center", minHeight: 92, padding: 18 }}>
-          <LatticeLoader label="Writing your questions…" pattern="orbit" />
+        <div className="gp-tile" role="status" aria-live="polite" style={{ display: "grid", placeItems: "center", minHeight: 92, padding: 20 }}>
+          <Pending label="Writing your questions…" />
         </div>
       ) : (
         <button type="button" className="gp-btn gp-primary" style={{ minHeight: 54, maxWidth: 360 }} onClick={start}>
@@ -233,7 +246,7 @@ function QuizHistory({ names }: { names: Record<string, string> }) {
   return (
     <details className="gp-details">
       <summary className="gp-dim">Past tests ({done.length})</summary>
-      <div className="gp-list" style={{ marginTop: 10 }}>
+      <div className="gp-list" style={{ marginTop: 12 }}>
         {done.map((q) => {
           const best = Math.max(...q.attempts.map((a) => (a.total ? (100 * a.score) / a.total : 0)));
           const last = q.attempts[0];
@@ -279,7 +292,14 @@ function Flashcards() {
     el?.focus({ preventScroll: true });
   };
 
-  if (loading) return <Rows n={1} h={280} />;
+  if (loading)
+    return (
+      <div className="st" style={{ gap: 12 }} aria-busy="true" aria-label="Loading cards">
+        <Skeleton h={20} w={160} />
+        <Skeleton h={220} />
+        <div className="fx" style={{ gap: 8 }}><Skeleton h={54} /><Skeleton h={54} /></div>
+      </div>
+    );
   return (
     <div className="gp-stack" style={{ gap: 16, maxWidth: 720 }}>
       <MemoryForecast onRescue={rescue} />
@@ -288,7 +308,7 @@ function Flashcards() {
         <div className="gp-stack" style={{ alignItems: "center", textAlign: "center", gap: 8, padding: "32px 0" }}>
           <Pal state="sleepy" size={72} />
           <h2>All caught up</h2>
-          <p className="gp-dim">No cards due today. Make new ones from your notes.</p>
+          <Empty mood="done" text="No cards due today. Make new ones from your notes." cta="Go to my notes" href="/learn#notes" />
         </div>
       ) : (
         <>
@@ -323,7 +343,7 @@ function Flashcards() {
             />
           </div>
           {flip ? (
-            <div style={{ display: "flex", gap: 10 }}>
+            <div style={{ display: "flex", gap: 12 }}>
               <button type="button" className="gp-btn" style={{ flex: 1, minHeight: 54 }} onClick={() => answer("forgot")}>Forgot</button>
               <button type="button" className="gp-btn gp-primary" style={{ flex: 1, minHeight: 54 }} onClick={() => answer("knew")}>Knew it</button>
             </div>

@@ -11,12 +11,14 @@ import { Pal } from "./pal";
 import { applyPrefs } from "./prefs";
 import { Buddy } from "./buddy";
 import { Tour } from "./tour";
+import { PalWalker } from "./pal-walker";
 import { Avatar } from "./avatar";
 import { WipeReveal } from "./wipe";
 import { MotionKit } from "./motion-kit";
 import { useSlidingPill } from "./ui";
 import { useHomeworkReminder } from "./reminder";
 import { useReducedMotion } from "./reduce-motion";
+import { CommandButton, CommandPalette } from "./command";
 
 // Nav v2 (user decision 11 Dec 2026): a short pill (4 places + Menu), centred in the top bar on desktop,
 // floating at the bottom on phones; everything else lives in a push-over drawer.
@@ -44,20 +46,23 @@ const Icon = ({ d, size = 18 }: { d: string; size?: number }) => (
     <path d={d} />
   </svg>
 );
+/** Navigation follows the hackathon's five parts: Today, then My Subjects, My Work, My Learning, My Progress. Ask Pal (AI) is on every page. */
 const DOCK = [
   { href: "/dashboard", label: "Today", icon: "home" },
-  { href: "/tonight", label: "Tonight", icon: "moon" },
-  { href: "/learn", label: "Study", icon: "book" },
-  { href: "/focus", label: "Focus", icon: "timer" },
+  { href: "/work", label: "Work", icon: "note" },
+  { href: "/learn", label: "Learning", icon: "book" },
+  { href: "/progress", label: "Progress", icon: "chart" },
 ];
 const GROUPS: { name: string; items: { href: string; label: string; icon: string }[] }[] = [
-  { name: "Today", items: [DOCK[0], DOCK[1], { href: "/work", label: "My work", icon: "note" }, { href: "/diary", label: "Snap diary", icon: "cam" }] },
-  { name: "Plan", items: [{ href: "/schedule", label: "Planner & calendar", icon: "cal" }, { href: "/schedule#exams", label: "Exams", icon: "flag" }, { href: "/study", label: "Study space", icon: "book" }, { href: "/papers", label: "Past papers", icon: "note" }, { href: "/goals", label: "Goals", icon: "target" }] },
-  { name: "Learn", items: [{ href: "/learn", label: "Flashcards & tests", icon: "book" }, { href: "/learn#notes", label: "Notes", icon: "note" }, { href: "/learn#technique", label: "Exam technique", icon: "target" }, { href: "/subjects", label: "Subjects", icon: "grid" }, DOCK[3]] },
-  { name: "You", items: [{ href: "/progress", label: "Progress", icon: "chart" }, { href: "/play", label: "Pal & rewards", icon: "gift" }, { href: "/friends", label: "Friends", icon: "users" }, { href: "/settings", label: "Settings", icon: "cog" }, { href: "/about", label: "How it works & AI", icon: "chat" }] },
+  { name: "Today", items: [DOCK[0], { href: "/tonight", label: "Tonight's plan", icon: "moon" }, { href: "/diary", label: "Snap diary", icon: "cam" }, { href: "/focus", label: "Focus timer", icon: "timer" }] },
+  { name: "My Subjects", items: [{ href: "/subjects", label: "Subjects", icon: "grid" }, { href: "/study", label: "Study space", icon: "book" }, { href: "/papers", label: "Past papers", icon: "note" }] },
+  { name: "My Work", items: [{ href: "/work", label: "Homework & tests", icon: "note" }, { href: "/schedule", label: "Planner & calendar", icon: "cal" }, { href: "/exams", label: "Exams", icon: "flag" }, { href: "/goals", label: "Goals", icon: "target" }] },
+  { name: "My Learning", items: [{ href: "/learn", label: "Flashcards & tests", icon: "book" }, { href: "/learn#notes", label: "Notes", icon: "note" }, { href: "/learn#technique", label: "Exam technique", icon: "target" }] },
+  { name: "My Progress", items: [{ href: "/progress", label: "Progress & grades", icon: "chart" }, { href: "/play", label: "Pal & rewards", icon: "gift" }, { href: "/friends", label: "Friends", icon: "users" }] },
+  { name: "You", items: [{ href: "/settings", label: "Settings", icon: "cog" }, { href: "/about", label: "How it works & AI", icon: "chat" }] },
 ];
-const ORDER = ["/dashboard", "/tonight", "/work", "/papers", "/diary", "/schedule", "/goals", "/learn", "/subjects", "/focus", "/progress", "/play", "/friends", "/settings"];
-const TITLES: Record<string, string> = { "/dashboard": "Today", "/tonight": "Tonight", "/work": "My work", "/papers": "Past papers", "/diary": "Diary", "/schedule": "Planner", "/goals": "Goals", "/learn": "Study", "/subjects": "Subjects", "/focus": "Focus", "/progress": "Progress", "/play": "Rewards", "/friends": "Friends", "/settings": "Settings", "/exam": "Exam" };
+const ORDER = ["/dashboard", "/tonight", "/diary", "/focus", "/subjects", "/study", "/papers", "/work", "/schedule", "/exams", "/goals", "/learn", "/progress", "/play", "/friends", "/settings"];
+const TITLES: Record<string, string> = { "/dashboard": "Today", "/exams": "Exams", "/tonight": "Tonight", "/work": "My work", "/papers": "Past papers", "/diary": "Diary", "/schedule": "Planner", "/goals": "Goals", "/learn": "Learning", "/study": "Study space", "/subjects": "Subjects", "/focus": "Focus", "/progress": "Progress", "/play": "Rewards", "/friends": "Friends", "/settings": "Settings", "/exam": "Exam" };
 
 function Drawer({ open, path, onClose, name, avatar }: { open: boolean; path: string; onClose: () => void; name?: string; avatar?: string | null }) {
   const [q, setQ] = useState("");
@@ -97,7 +102,7 @@ function Drawer({ open, path, onClose, name, avatar }: { open: boolean; path: st
 // Press and hold a tab for shortcuts.
 const SHORTCUTS: Record<string, { href: string; label: string }[]> = {
   "/dashboard": [{ href: "/tonight", label: "Start tonight" }, { href: "/work#add", label: "Add homework" }, { href: "/diary", label: "Snap today's diary" }],
-  "/tonight": [{ href: "/tonight", label: "Start tonight" }, { href: "/work#add", label: "Add homework" }, { href: "/schedule#exams", label: "Next exam" }],
+  "/tonight": [{ href: "/tonight", label: "Start tonight" }, { href: "/work#add", label: "Add homework" }, { href: "/exams", label: "Next exam" }],
   "/learn": [{ href: "/learn#test", label: "Start a quiz" }, { href: "/learn#cards", label: "Flashcards" }, { href: "/learn#notes", label: "Notes" }],
   "/focus": [{ href: "/subjects", label: "Log time without the timer" }, { href: "/goals", label: "Goals" }, { href: "/progress", label: "My study time" }],
 };
@@ -302,6 +307,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <span className="gp-top-title" aria-hidden>{title}</span>
         <Dock path={path} current={current} open={menu} onMenu={() => setMenu(!menu)} />
         <div className="gp-top-end">
+          <CommandButton />
           <Buddy />
         </div>
       </div>
@@ -326,6 +332,8 @@ export function Shell({ children }: { children: ReactNode }) {
       </ViewTransition>
       </div>
       <Tour />
+      <PalWalker />
+      <CommandPalette />
       <WipeReveal />
       <MotionKit />
       <Toaster position="top-center" theme="dark" offset={16} mobileOffset={{ top: 12 }} toastOptions={{ className: "gp-sonner", duration: 2600 }} />

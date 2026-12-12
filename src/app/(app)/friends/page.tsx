@@ -1,4 +1,6 @@
 "use client";
+import { useAutoAnimate } from "@formkit/auto-animate/react";
+import { Empty } from "@/components/gp/empty";
 import { useConfirm } from "@/components/gp/confirm";
 import { AnimatedList } from "@/components/magic/animated-list";
 import { AvatarCircles } from "@/components/magic/avatar-circles";
@@ -58,9 +60,10 @@ export default function FriendsPage() {
   const incoming = friends.data?.friends.filter((f) => f.status === "pending" && f.incoming) ?? [];
   const mine = friends.data?.friends.filter((f) => f.status === "accepted" || (f.status === "pending" && !f.incoming)) ?? [];
   const rows = board.data?.board ?? [];
+  const [boardList] = useAutoAnimate<HTMLDivElement>({ duration: 280, easing: "cubic-bezier(.32,.72,0,1)" }); // rank changes slide, so they're noticed
 
   return (
-    <div className="st" style={{ gap: 14 }}>
+    <div className="st" style={{ gap: 16 }}>
       <div className="head">
         <div className="st" style={{ gap: 4 }}>
           <h1 className="ta"><span>Friends</span></h1>
@@ -75,15 +78,15 @@ export default function FriendsPage() {
           {board.loading ? (
             <Rows n={3} h={60} />
           ) : (
-            <div className="st alist">
+            <div className="st alist" ref={boardList}>
               {rows.map((r) => (
-                <div key={r.rank} className="row" style={{ outline: r.isMe ? "1px solid var(--mint)" : undefined }}>
-                  <b style={{ width: 22, color: r.rank === 1 ? "var(--orange)" : "var(--dim)" }}>{r.rank}</b>
-                  <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                <div key={r.isMe ? "me" : r.nickname} className="row" style={{ outline: r.isMe ? "1px solid var(--mint)" : undefined }}>
+                  <b className="num" style={{ width: 24, color: r.rank === 1 ? "var(--orange)" : "var(--dim)" }}>{r.rank}</b>
+                  <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
                     <b>{r.isMe ? "You" : r.nickname}</b>
                     <span className="gp-sub">{r.homeworkDone} homework · {fmtMin(r.studyMinutes)}</span>
                   </span>
-                  <span style={{ textAlign: "right" }}><b>{r.points}</b><div className="gp-sub">pts</div></span>
+                  <span className="num" style={{ minWidth: 56 }}><b>{r.points}</b><div className="gp-sub">pts</div></span>
                 </div>
               ))}
             </div>
@@ -109,7 +112,7 @@ export default function FriendsPage() {
           <h2>Add friends</h2>
           <div className="st">
             <div className="row">
-              <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
+              <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4 }}>
                 <span className="gp-sub">Your code</span>
                 <b style={{ fontSize: 22, letterSpacing: "0.08em", fontVariantNumeric: "tabular-nums" }}>{friends.data?.myCode ?? "–"}</b>
               </span>
@@ -122,6 +125,9 @@ export default function FriendsPage() {
           </div>
           {msg && <span role="status" className="sm dm">{msg}</span>}
           </section>
+          {friends.data && mine.length === 0 && incoming.length === 0 && (
+            <section className="t"><Empty mood="sleepy" text="No friends yet. Share your friend code above and compare focus minutes, never your work." /></section>
+          )}
           {mine.length > 0 && (
             <>
               <section className="t">
@@ -143,7 +149,7 @@ export default function FriendsPage() {
               <h2>Homework by subject</h2>
               <div className="st">
                 {Object.entries(board.data.subjects).map(([subject, people]) => (
-                  <div key={subject} className="row" style={{ flexDirection: "column", alignItems: "flex-start", gap: 2 }}>
+                  <div key={subject} className="row" style={{ flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
                     <b>{subject}</b>
                     <span className="gp-sub">{people.map((p) => `${p.isMe ? "You" : p.nickname} ${p.homeworkDone}`).join(" · ")}</span>
                   </div>

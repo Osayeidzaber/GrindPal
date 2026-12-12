@@ -1,13 +1,14 @@
 "use client";
+import { Empty } from "@/components/gp/empty";
+import { SwipeRow } from "@/components/gp/swipe-row";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, fmtMin, useApi } from "@/lib/client";
 import { addDaysIso } from "@/lib/tonight";
-import { ErrorNote, Rows, Segmented } from "@/components/gp/ui";
+import { ErrorNote, Segmented, Skeleton } from "@/components/gp/ui";
 import { Select } from "@/components/gp/select";
 import StatusMark from "@/components/rb/StatusMark";
-import { Pal } from "@/components/gp/pal";
 
 /**
  * My Work (guide, Level 1): every homework, test and deadline in one list,
@@ -137,16 +138,21 @@ export default function MyWork() {
           </div>
 
           {tasks.loading ? (
-            <Rows n={4} h={56} />
+            <div className="t work-list" aria-busy="true" aria-label="Loading your work">
+              {[3, 2].map((n, g) => (
+                <div key={g} className="st" style={{ gap: 4 }}>
+                  <Skeleton h={20} w={120} />
+                  {Array.from({ length: n }, (_, i) => <Skeleton key={i} h={60} />)}
+                </div>
+              ))}
+            </div>
           ) : groups.length === 0 ? (
             <section className="t work-empty">
-              <Pal state={show === "done" ? "thinking" : "done"} size={96} />
-              <b style={{ fontSize: 20 }}>{show === "done" ? "Nothing finished yet" : subject ? "Nothing for this subject" : "All clear"}</b>
-              <p className="dm">{show === "done" ? "Tick something off and it shows here." : "Add homework above, or snap today's diary and Pal fills this in."}</p>
-              {show !== "done" && !subject && <Link href="/diary" className="btn">Snap today&apos;s diary</Link>}
+              <Empty mood={show === "done" ? "thinking" : "done"} text={show === "done" ? "Nothing finished yet. Tick something off and it shows here." : subject ? "Nothing for this subject. Add homework above, or snap today's diary." : "All clear. Add homework above, or snap today's diary and Pal fills this in."} cta={show !== "done" && !subject ? "Snap today's diary" : undefined} href="/diary" />
             </section>
           ) : (
             <div className="t work-list">
+              <p className="sm dm work-swipe-hint">Swipe a row right to tick it off, left to delete.</p>
               {groups.map(([name, list]) => (
                 <section key={name} aria-label={name} className="work-group">
                   <h2 className="work-group-h" data-warn={name === "Overdue" || undefined}>{name}<span>{list.length}</span></h2>
@@ -155,24 +161,26 @@ export default function MyWork() {
                       editing === t.id ? (
                         <EditTask key={t.id} task={t} subjects={subjects} onDone={(patch) => (patch && set(t.id, patch), setEditing(null))} onError={setErr} />
                       ) : (
-                        <div key={t.id} className="row work-row" data-done={t.status === "done" || undefined}>
-                          <button type="button" className="work-check" role="checkbox" aria-checked={t.status === "done"} aria-label={t.status === "done" ? `Mark not done: ${t.title}` : `Mark done: ${t.title}`} onClick={() => toggle(t)}>
-                            <StatusMark status={t.status === "done" ? "done" : "pending"} size={22} />
-                          </button>
-                          <span className="st work-main">
-                            <span className={t.status === "done" ? "done" : undefined}>{t.title}</span>
-                            <span className="sm dm fx" style={{ gap: 6 }}>
-                              {t.subjects && <><span className="dot" style={{ background: t.subjects.color }} />{t.subjects.name}</>}
-                              {t.type !== "homework" && <span className="tag">{t.type}</span>}
-                              {t.est_minutes ? <span>{fmtMin(t.est_minutes)}</span> : null}
+                        <SwipeRow key={t.id} left={{ label: "Delete", onFire: () => remove(t) }} right={{ label: t.status === "done" ? "Not done" : "Done", onFire: () => toggle(t) }}>
+                          <div className="row work-row" data-done={t.status === "done" || undefined}>
+                            <button type="button" className="work-check" role="checkbox" aria-checked={t.status === "done"} aria-label={t.status === "done" ? `Mark not done: ${t.title}` : `Mark done: ${t.title}`} onClick={() => toggle(t)}>
+                              <StatusMark status={t.status === "done" ? "done" : "pending"} size={22} />
+                            </button>
+                            <span className="st work-main">
+                              <span className={t.status === "done" ? "done" : undefined}>{t.title}</span>
+                              <span className="sm dm fx" style={{ gap: 8 }}>
+                                {t.subjects && <><span className="dot" style={{ background: t.subjects.color }} />{t.subjects.name}</>}
+                                {t.type !== "homework" && <span className="tag">{t.type}</span>}
+                                {t.est_minutes ? <span>{fmtMin(t.est_minutes)}</span> : null}
+                              </span>
                             </span>
-                          </span>
-                          <span className="work-due" data-warn={name === "Overdue" || undefined}>{t.due_date ? nice(t.due_date) : "No date"}</span>
-                          <span className="work-actions">
-                            <button type="button" className="copy" onClick={() => setEditing(t.id)} aria-label={`Edit ${t.title}`}>Edit</button>
-                            <button type="button" className="copy" onClick={() => remove(t)} aria-label={`Delete ${t.title}`}>Delete</button>
-                          </span>
-                        </div>
+                            <span className="work-due num" data-warn={name === "Overdue" || undefined}>{t.due_date ? nice(t.due_date) : "No date"}</span>
+                            <span className="work-actions">
+                              <button type="button" className="copy" onClick={() => setEditing(t.id)} aria-label={`Edit ${t.title}`}>Edit</button>
+                              <button type="button" className="copy" onClick={() => remove(t)} aria-label={`Delete ${t.title}`}>Delete</button>
+                            </span>
+                          </div>
+                        </SwipeRow>
                       ),
                     )}
                   </div>
@@ -182,16 +190,16 @@ export default function MyWork() {
           )}
         </section>
 
-        <aside className="st" style={{ gap: 12 }}>
+        <aside className="st merge" style={{ gap: 12 }}>
           <section className="t">
             <h2>This list</h2>
-            <div className="fx" style={{ alignItems: "baseline", gap: 6 }}><span className="big" style={{ fontSize: 34 }}>{pct}%</span><span className="sm dm">done · {doneCount} of {all.length}</span></div>
+            <div className="fx" style={{ alignItems: "baseline", gap: 8 }}><span className="big" style={{ fontSize: 34 }}>{pct}%</span><span className="sm dm">done · {doneCount} of {all.length}</span></div>
             <div className="bar"><i style={{ width: `${pct}%`, background: "var(--mint)" }} /></div>
           </section>
           {load.length > 0 && (
             <section className="t" aria-label="Work due per day">
               <h2>Load per day</h2>
-              <div className="fx" style={{ gap: 6, alignItems: "flex-end", height: 84, flexWrap: "nowrap" }}>
+              <div className="fx" style={{ gap: 8, alignItems: "flex-end", height: 84, flexWrap: "nowrap" }}>
                 {load.map((x) => (
                   <div key={x.d} className="st" style={{ gap: 4, flex: 1, alignItems: "center" }} title={`${x.label}: ${fmtMin(x.min)}`}>
                     <i style={{ display: "block", width: "100%", height: Math.max(6, (60 * x.min) / peak), borderRadius: 6, background: x.min >= 90 ? "var(--orange)" : x.min ? "var(--lav)" : "var(--raised)" }} />
@@ -203,7 +211,7 @@ export default function MyWork() {
             </section>
           )}
           <section className="t">
-            <div className="fx sp"><h2>Tests coming up</h2><Link href="/schedule#exams" className="sm">Manage</Link></div>
+            <div className="fx sp"><h2>Tests coming up</h2><Link href="/exams" className="sm">Manage</Link></div>
             {upcoming.length ? upcoming.map((e) => (
               <Link key={e.id} href={`/exam/${e.id}`} className="row" style={{ color: "var(--text)", minHeight: 48 }}>
                 <span className="big" style={{ fontSize: 22, width: 36 }}>{e.daysLeft}</span>
@@ -246,7 +254,8 @@ function AddTask({ subjects, onAdded }: { subjects: Subj[]; onAdded: () => void 
   return (
     <form className="t work-add" onSubmit={(e) => (e.preventDefault(), add())} aria-label="Add work">
       <input ref={title} className="in work-add-title" aria-label="What was set" required maxLength={200} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Add homework or a test, e.g. Physics worksheet Q1–6" />
-      <div className="work-add-opts">
+      {/* Subject, date and type stay tucked away until there's something to add. */}
+      <div className="work-add-opts" data-open={f.title.trim() ? "" : undefined} inert={!f.title.trim()}>
         <div style={{ minWidth: 150 }}><Select label="Subject" placeholder="Subject" value={f.subject_id} onChange={(subject_id) => setF({ ...f, subject_id })} options={subjects.map((s) => ({ value: s.id, label: s.name }))} /></div>
         <input className="in" type="date" aria-label="Due date" style={{ width: "auto", minHeight: 44 }} value={f.due_date} onChange={(e) => setF({ ...f, due_date: e.target.value })} />
         <div style={{ minWidth: 130 }}><Select label="Type" value={f.type} onChange={(type) => setF({ ...f, type })} options={[{ value: "homework", label: "Homework" }, { value: "test", label: "Test" }, { value: "project", label: "Project" }, { value: "revision", label: "Revision" }]} /></div>
@@ -268,12 +277,12 @@ function EditTask({ task, subjects, onDone, onError }: { task: Task; subjects: S
     }
   };
   return (
-    <form className="row" style={{ flexWrap: "wrap", padding: 10, outline: "1px solid var(--mint)" }} onSubmit={(e) => (e.preventDefault(), save())}>
-      <input className="in" aria-label="Title" required maxLength={200} style={{ flex: "2 1 200px", minHeight: 40 }} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+    <form className="row" style={{ flexWrap: "wrap", padding: 12, outline: "1px solid var(--mint)" }} onSubmit={(e) => (e.preventDefault(), save())}>
+      <input className="in" aria-label="Title" required maxLength={200} style={{ flex: "2 1 200px", minHeight: 44 }} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
       <div style={{ flex: "1 1 140px" }}><Select label="Subject" placeholder="Subject" value={f.subject_id} onChange={(subject_id) => setF({ ...f, subject_id })} options={subjects.map((s) => ({ value: s.id, label: s.name }))} /></div>
-      <input className="in" type="date" aria-label="Due date" style={{ flex: "1 1 140px", minHeight: 40, width: "auto" }} value={f.due_date} onChange={(e) => setF({ ...f, due_date: e.target.value })} />
-      <button className="btn pri" style={{ minHeight: 40 }}>Save</button>
-      <button type="button" className="btn" style={{ minHeight: 40 }} onClick={() => onDone()}>Cancel</button>
+      <input className="in" type="date" aria-label="Due date" style={{ flex: "1 1 140px", minHeight: 44, width: "auto" }} value={f.due_date} onChange={(e) => setF({ ...f, due_date: e.target.value })} />
+      <button className="btn pri" style={{ minHeight: 44 }}>Save</button>
+      <button type="button" className="btn" style={{ minHeight: 44 }} onClick={() => onDone()}>Cancel</button>
     </form>
   );
 }

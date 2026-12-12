@@ -34,13 +34,13 @@ export function ForgotForm() {
     );
 
   return (
-    <form className="gp-stack" style={{ width: "100%", maxWidth: 420, gap: 18 }} onSubmit={(e) => (e.preventDefault(), submit())}>
+    <form className="gp-stack" style={{ width: "100%", maxWidth: 420, gap: 20 }} onSubmit={(e) => (e.preventDefault(), submit())}>
       <h1 className="ta"><span>Forgot </span><span>your </span><span>password?</span></h1>
       <p className="gp-dim">Enter your email and we&apos;ll send you a link to set a new password.</p>
       <ErrorNote>{err}</ErrorNote>
-      <label className="gp-label">
-        Email
-        <input className="gp-input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+      <label className="au-float">
+        <input className="gp-input" placeholder=" " type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <span className="au-float-l">Email</span>
       </label>
       <button className="gp-btn gp-primary" disabled={busy} style={{ minHeight: 54, fontSize: 16 }}>
         {busy ? "One moment…" : "Send reset link"}

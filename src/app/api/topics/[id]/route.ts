@@ -3,11 +3,11 @@ import type { NextRequest } from "next/server";
 import { check, HttpError, idParam, parseBody, requireStudent, route } from "@/lib/api";
 
 const Patch = z
-  .object({ status: z.enum(["not_started", "in_progress", "covered"]), title: z.string().trim().min(1).max(200), position: z.number().int().min(0).max(1000) })
+  .object({ status: z.enum(["not_started", "in_progress", "covered"]), title: z.string().trim().min(1).max(200), position: z.number().int().min(0).max(1000), percent_read: z.number().int().min(0).max(100) })
   .partial()
   .strict();
 
-/** Mark a syllabus topic covered / in progress, or rename it. */
+/** Mark a chapter done / reading (status) or set % read; rename or reorder it. status and percent_read are kept in sync by a trigger. */
 export const PATCH = route(async (request: NextRequest, ctx: RouteContext<"/api/topics/[id]">) => {
   const id = idParam((await ctx.params).id);
   const { db, user } = await requireStudent();

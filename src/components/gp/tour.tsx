@@ -181,7 +181,7 @@ export function Tour() {
       )}
       <div className={`gp-tour2-card${cardStyle ? "" : " sheet"}`} style={cardStyle ?? undefined} key={step}>
         <div className="fx sp">
-          <span className="fx" style={{ gap: 6 }}>
+          <span className="fx" style={{ gap: 8 }}>
             {!s.welcome && <span className="tag">{PAGE[s.path]?.name ?? "GrindPal"}</span>}
             <span className="sm dm">{s.welcome ? "Quick start" : `${step} of ${STEPS.length - 1}`}</span>
           </span>
@@ -189,7 +189,7 @@ export function Tour() {
         </div>
         <div className="tour-body">
           <Pal state={s.welcome ? "welcome" : PAGE[s.path]?.pal ?? "idle"} size={s.welcome ? 84 : 56} />
-          <div className="st" style={{ gap: 6, minWidth: 0 }}>
+          <div className="st" style={{ gap: 8, minWidth: 0 }}>
             <b style={{ fontSize: s.welcome ? 22 : 18, letterSpacing: "-0.01em" }}>{s.title}</b>
             <p className="sm dm" style={{ lineHeight: 1.55 }}>{s.body}</p>
           </div>

@@ -1,7 +1,7 @@
 "use client";
 import { useConfirm } from "@/components/gp/confirm";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, useApi } from "@/lib/client";
 import { Dot, ErrorNote } from "./ui";
 import { Select } from "./select";
@@ -17,10 +17,17 @@ export function ExamsSection({ subjects }: { subjects: Subj[] }) {
   const [f, setF] = useState({ title: "", subject_id: "", exam_date: "" });
   const [err, setErr] = useState<string | null>(null);
 
+  const subjName = subjects.find((s) => s.id === f.subject_id)?.name;
+  const autoTitle = subjName ? `${subjName} test` : "";
+  const [today, setToday] = useState("");
+  useEffect(() => { const t = setTimeout(() => setToday(new Date().toLocaleDateString("en-CA")), 0); return () => clearTimeout(t); }, []);
+  const plus = (n: number) => { if (!today) return ""; const d = new Date(`${today}T12:00:00`); d.setDate(d.getDate() + n); return d.toLocaleDateString("en-CA"); };
+  const quick = today ? [{ label: "Tomorrow", date: plus(1) }, { label: "In 3 days", date: plus(3) }, { label: "Next week", date: plus(7) }, { label: "In 2 weeks", date: plus(14) }, { label: "In a month", date: plus(30) }] : [];
+  const days = f.exam_date && today ? Math.round((new Date(`${f.exam_date}T12:00:00`).getTime() - new Date(`${today}T12:00:00`).getTime()) / 864e5) : null;
   const add = async () => {
     setErr(null);
     try {
-      await api("/api/exams", { body: { title: f.title, exam_date: f.exam_date, subject_id: f.subject_id || null } });
+      await api("/api/exams", { body: { title: f.title.trim() || autoTitle, exam_date: f.exam_date, subject_id: f.subject_id || null } });
       setF({ title: "", subject_id: "", exam_date: "" });
       setOpen(false);
       reload();
@@ -58,28 +65,46 @@ export function ExamsSection({ subjects }: { subjects: Subj[] }) {
     <section className="gp-stack" aria-label="Exams">
       <div className="gp-sec">
         <h2>Tests and exams</h2>
-        <button type="button" className="gp-btn" aria-expanded={open} onClick={() => setOpen(!open)}>Add exam</button>
+        {list.length > 0 && <button type="button" className="gp-btn gp-primary" aria-expanded={open} onClick={() => setOpen(!open)}>Add exam</button>}
       </div>
       <ErrorNote>{error || err}</ErrorNote>
-      {open && (
-        <form className="gp-tile gp-reveal" style={{ display: "flex", gap: 12, alignItems: "flex-end", flexWrap: "wrap" }} onSubmit={(e) => (e.preventDefault(), add())}>
-          <label className="gp-label" style={{ flex: "1 1 200px" }}>
-            Name
-            <input className="gp-input" required maxLength={200} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Chemistry mid-term" />
-          </label>
-          <div className="gp-label" style={{ minWidth: 180 }}>
-            Subject
-            <Select label="Subject" placeholder="Choose…" value={f.subject_id} onChange={(subject_id) => setF({ ...f, subject_id })} options={subjects.map((s) => ({ value: s.id, label: s.name }))} />
+      {(open || (data && list.length === 0)) && (
+        <form className="t ex-add" onSubmit={(e) => (e.preventDefault(), add())}>
+          <div className="st" style={{ gap: 8 }}>
+            <span className="lb">1. Which subject?</span>
+            <div className="fx" style={{ gap: 8, flexWrap: "wrap" }} role="radiogroup" aria-label="Subject">
+              {subjects.map((s) => (
+                <button key={s.id} type="button" role="radio" aria-checked={f.subject_id === s.id} className={`chip${f.subject_id === s.id ? " on" : ""}`} onClick={() => setF({ ...f, subject_id: f.subject_id === s.id ? "" : s.id })}>
+                  <Dot color={s.color} />{s.name}
+                </button>
+              ))}
+              {!subjects.length && <Link href="/subjects" className="sm">Add your subjects first</Link>}
+            </div>
           </div>
-          <label className="gp-label">
-            Date
-            <input className="gp-input" type="date" required value={f.exam_date} onChange={(e) => setF({ ...f, exam_date: e.target.value })} />
+          <div className="st" style={{ gap: 8 }}>
+            <span className="lb">2. When is it?</span>
+            <div className="fx" style={{ gap: 8, flexWrap: "wrap" }}>
+              {quick.map((q) => (
+                <button key={q.label} type="button" className={`chip${f.exam_date === q.date ? " on" : ""}`} onClick={() => setF({ ...f, exam_date: q.date })}>{q.label}</button>
+              ))}
+              <input className="gp-input" type="date" aria-label="Exam date" required min={today} value={f.exam_date} onChange={(e) => setF({ ...f, exam_date: e.target.value })} style={{ width: "auto", minHeight: 40 }} />
+            </div>
+          </div>
+          <label className="st" style={{ gap: 8 }}>
+            <span className="lb">3. What&apos;s it called? <span className="dm" style={{ textTransform: "none", letterSpacing: 0 }}>(optional)</span></span>
+            <input className="gp-input" maxLength={200} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder={autoTitle || "e.g. Chemistry mid-term"} />
           </label>
-          <button className="gp-btn gp-primary">Save exam</button>
+          <div className="fx sp" style={{ gap: 12, flexWrap: "wrap" }}>
+            <span className="sm dm">{days !== null ? `${days === 0 ? "Today" : `${days} day${days === 1 ? "" : "s"} away`}. Pal plans revision from your weakest topics, no AI.` : "Pick a subject and a date. Pal builds the revision plan."}</span>
+            <div className="fx" style={{ gap: 8 }}>
+              {list.length > 0 && <button type="button" className="gp-btn" onClick={() => setOpen(false)}>Cancel</button>}
+              <button className="gp-btn gp-primary" disabled={!f.exam_date || (!f.title.trim() && !autoTitle)}>Save exam</button>
+            </div>
+          </div>
         </form>
       )}
       {list.length === 0 ? (
-        <p className="gp-dim">No upcoming exams. Add one and GrindPal plans your revision for it.</p>
+        null
       ) : (
         <div className="gp-list">
           {list.map((e) => edit?.id === e.id ? (
@@ -93,7 +118,7 @@ export function ExamsSection({ subjects }: { subjects: Subj[] }) {
           ) : (
             <div key={e.id}>
               <Dot color={subj(e.subject_id)?.color} />
-              <Link href={`/exam/${e.id}`} style={{ flex: 1, minWidth: 0 }}>
+              <Link href={`/exam/${e.id}`} transitionTypes={["gp-fwd"]} style={{ flex: 1, minWidth: 0, viewTransitionName: `exam-${e.id}` }}>
                 <b>{e.title}</b>
                 <span className="gp-sub" style={{ display: "block" }}>
                   {e.daysLeft === 0 ? "Today" : `In ${e.daysLeft} day${e.daysLeft === 1 ? "" : "s"}`} · revision plan

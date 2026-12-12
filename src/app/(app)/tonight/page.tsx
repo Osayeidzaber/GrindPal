@@ -7,10 +7,8 @@ import { api, fmtMin, useApi } from "@/lib/client";
 import { itemKey, useTonightOrder } from "@/lib/tonight-order";
 import { ReorderList } from "@/components/gp/reorder-list";
 import { addDaysIso, pickToMove } from "@/lib/tonight";
-import { ErrorNote, Ring, Rows } from "@/components/gp/ui";
+import { ErrorNote, Ring, Pending, Skeleton } from "@/components/gp/ui";
 import { useSpark } from "@/components/gp/motion";
-import LatticeLoader from "@/components/rb/LatticeLoader";
-import StarBorder from "@/components/rb/StarBorder";
 import StatusMark from "@/components/rb/StatusMark";
 
 type Subj = { id: string | null; name: string; color: string } | null;
@@ -30,11 +28,28 @@ export default function TonightMode() {
   const [stats, setStats] = useState({ minutes: 0, done: 0 });
   const [err, setErr] = useState<string | null>(null);
   const [moved, setMoved] = useState<string[]>([]);
+  const [calm, setCalm] = useState(false);
+  // "I'm overwhelmed": the same plan cut to the 2 most urgent things (rules, /api/tonight?light=1). Nothing is deleted.
+  const overwhelmed = async () => {
+    try {
+      setData(await api<Tonight>("/api/tonight?light=1"));
+      setCalm(true);
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
   // Steps change inside a transition so the card slides like a deck.
   const setStep = (s: Step) => startTransition(() => setStepRaw(s));
 
   if (error) return <ErrorNote>{error}</ErrorNote>;
-  if (!data) return <Rows n={1} h={360} />;
+  if (!data)
+    return (
+      <div className="st" style={{ gap: 16 }} aria-busy="true" aria-label="Loading tonight">
+        <Skeleton h={64} w={260} />
+        <Skeleton h={8} />
+        <div className="g"><div className="c8"><Skeleton h={420} /></div><div className="c4 st" style={{ gap: 12 }}><Skeleton h={240} /><Skeleton h={140} /></div></div>
+      </div>
+    );
   const items = order.apply(data.items);
   const item = items[i];
 
@@ -58,7 +73,7 @@ export default function TonightMode() {
 
   const total = items.reduce((t, x) => t + x.minutes, 0);
   return (
-    <div className="st" style={{ gap: 14 }}>
+    <div className="st" style={{ gap: 16 }}>
       <div className="head">
         <div className="st" style={{ gap: 4 }}>
           <h1 className="ta"><span>Tonight</span></h1>
@@ -99,10 +114,10 @@ export default function TonightMode() {
                     {moved.join(" · ")}
                   </p>
                 )}
-                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                  <StarBorder theme="light" trailColor="#ffffff" style={{ minHeight: 54, padding: "0 28px", fontSize: 16 }} onClick={() => setStep("run")}>
-                    Start
-                  </StarBorder>
+                <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                  <button type="button" className="gp-btn gp-primary tn-go" onClick={() => setStep("run")}>
+                    Start with 10 minutes
+                  </button>
                 </div>
               </>
             ))}
@@ -137,7 +152,7 @@ export default function TonightMode() {
         </section>
       </ViewTransition>
       </div>
-      <aside className="c4 st" style={{ gap: 12 }}>
+      <aside className="c4 st tn-side merge" style={{ gap: 12 }}>
         <section className="t">
           <h2>Up next</h2>
           <ReorderList
@@ -152,20 +167,24 @@ export default function TonightMode() {
               return (
                 <div className="row" style={now ? { outline: "1px solid var(--mint)" } : undefined}>
                   {grip ?? <StatusMark status={isDone ? "done" : now && step !== "start" ? "running" : "pending"} size={20} color="var(--mint)" />}
-                  <span className={isDone ? "done" : undefined} style={{ flex: 1, minWidth: 0 }}>{x.title}</span>
-                  <span className="sm dm">{now && step === "run" ? "now" : `${x.minutes}m`}</span>
+                  <span className={`clip${isDone ? " done" : ""}`} title={x.title} style={{ flex: 1 }}>{x.title}</span>
+                  <span className="sm dm num" style={{ minWidth: 32 }}>{now && step === "run" ? "now" : `${x.minutes}m`}</span>
                 </div>
               );
             }}
           />
           {items.length > 1 && step !== "done" && <span className="sm dm">Drag the handle to change the order.</span>}
-          {!items.length && <span className="sm dm">Nothing yet.</span>}
+          {!items.length && <span className="sm dm">Nothing yet. Snap today&apos;s diary to fill this in.</span>}
         </section>
         <section className="t">
           <div className="fx sp"><h2>Too much tonight?</h2><span className="tag">rules, no AI</span></div>
           <p className="sm dm">Moves anything not due tomorrow to the next free evening.</p>
           {moved.length > 0 && <p role="status" className="sm">{moved.join(" · ")}</p>}
-          <button type="button" className="btn" onClick={lighten} disabled={!items.length}>Lighten tonight</button>
+          <div className="fx" style={{ gap: 8, flexWrap: "wrap" }}>
+            <button type="button" className="btn" onClick={lighten} disabled={!items.length}>Lighten tonight</button>
+            <button type="button" className="btn" disabled={!items.length || calm} onClick={() => void overwhelmed()}>I&apos;m overwhelmed</button>
+          </div>
+          {calm && <p role="status" className="sm">Just these {items.length} tonight, 25 minutes each at most. The rest is still saved and comes back tomorrow. Small steps count.</p>}
         </section>
         <section className="t solid" style={{ background: "var(--orange)", flexDirection: "row", alignItems: "center", gap: 12 }}>
           <Image src="/pal/thinking.svg" alt="" width={54} height={54} />
@@ -364,7 +383,7 @@ function Recall({ item, date, onNext }: { item: Item; date: string; onNext: () =
   return (
     <>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 16 }}>
-        <div className="gp-stack" style={{ gap: 6 }}>
+        <div className="gp-stack" style={{ gap: 8 }}>
           <h1 style={{ fontSize: 32 }}>Two-minute check</h1>
           <p className="gp-dim">Rereading feels like learning. Pulling it out of your head is what makes it stick.</p>
         </div>
@@ -373,12 +392,12 @@ function Recall({ item, date, onNext }: { item: Item; date: string; onNext: () =
       <ErrorNote>{err}</ErrorNote>
 
       {old && cold === null && (
-        <div className="gp-row" style={{ flexDirection: "column", alignItems: "stretch", gap: 10, padding: 16 }}>
+        <div className="gp-row" style={{ flexDirection: "column", alignItems: "stretch", gap: 12, padding: 16 }}>
           <b>From last time: can you still explain these without looking?</b>
           <p style={{ whiteSpace: "pre-line" }}>{old.content}</p>
           <div style={{ display: "flex", gap: 8 }}>
-            <button type="button" className="gp-btn" style={{ minHeight: 40 }} onClick={() => setCold("forgot")}>Not really</button>
-            <button type="button" className="gp-btn gp-primary" style={{ minHeight: 40 }} onClick={() => setCold("got")}>Yes, got it</button>
+            <button type="button" className="gp-btn" style={{ minHeight: 44 }} onClick={() => setCold("forgot")}>Not really</button>
+            <button type="button" className="gp-btn" style={{ minHeight: 44 }} onClick={() => setCold("got")}>Yes, got it</button>
           </div>
         </div>
       )}
@@ -394,12 +413,12 @@ function Recall({ item, date, onNext }: { item: Item; date: string; onNext: () =
       </label>
 
       {!quiz ? (
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
           <button type="button" className="gp-btn gp-primary" disabled={busy} onClick={save}>
             {text.trim() ? "Save and continue" : "Skip and continue"}
           </button>
           {busy ? (
-            <LatticeLoader label="Writing 3 questions…" pattern="dots" fontSize={13.5} />
+            <Pending label="Writing 3 questions…" />
           ) : (
             <button type="button" className="gp-btn" disabled={!item.subject?.id} onClick={startQuiz}>
               Quick 3-question check (AI)

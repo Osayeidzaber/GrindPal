@@ -1,12 +1,11 @@
 "use client";
 import Link from "next/link";
-import { Pal } from "@/components/gp/pal";
 import { Fragment, startTransition, useState } from "react";
 import { useApi } from "@/lib/client";
-import { ExamsSection } from "@/components/gp/exams";
 import { WeekLoad } from "@/components/gp/week-load";
 import { HomeworkCalendar } from "@/components/gp/calendar";
-import { Dot, ErrorNote, PageHead, Rows, Swap, useSlidingPill } from "@/components/gp/ui";
+import { Dot, ErrorNote, PageHead, Skeleton, Swap, useSlidingPill } from "@/components/gp/ui";
+import { Empty } from "@/components/gp/empty";
 
 type Slot = { id: string; day_of_week: number; start_time: string; end_time: string | null; room: string | null };
 type Subjects = { subjects: { id: string; name: string; color: string; slots: Slot[] }[] };
@@ -30,7 +29,12 @@ export default function Schedule() {
       <>
         <PageHead title="Planner" />
         <ErrorNote>{subs.error}</ErrorNote>
-        {!subs.error && <Rows n={5} h={58} />}
+        {!subs.error && (
+          <div className="st" style={{ gap: 16 }} aria-busy="true" aria-label="Loading planner">
+            <div className="g"><div className="c8"><Skeleton h={380} /></div><div className="c4"><Skeleton h={380} /></div></div>
+            <div className="g"><div className="c6"><Skeleton h={220} /></div><div className="c6"><Skeleton h={220} /></div></div>
+          </div>
+        )}
       </>
     );
 
@@ -60,7 +64,7 @@ export default function Schedule() {
   const periods = Math.max(0, ...school.map((d) => perDay(d).length));
 
   return (
-    <div className="st" style={{ gap: 14 }}>
+    <div className="st" style={{ gap: 16 }}>
       <div className="head">
         <div className="st" style={{ gap: 4 }}>
           <h1 className="ta"><span>Planner</span></h1>
@@ -70,7 +74,7 @@ export default function Schedule() {
       </div>
       <ErrorNote>{subs.error || tasks.error}</ErrorNote>
       <div className="g a">
-        <section className="c8 t" style={{ padding: 14 }} aria-label="This week's timetable">
+        <section className="c8 t" style={{ padding: 16 }} aria-label="This week's timetable">
           {school.length ? (
             <div className="pl-week" style={{ gridTemplateColumns: `40px repeat(${school.length}, minmax(0, 1fr))` }}>
               <span />
@@ -97,15 +101,13 @@ export default function Schedule() {
               ))}
             </div>
           ) : (
-            <div className="st" style={{ alignItems: "center", textAlign: "center", padding: 30, gap: 10 }}>
-              <Pal state="thinking" size={88} />
-              <b style={{ fontSize: 18 }}>No timetable yet</b>
-              <p className="dm">Snap your school routine and Pal fills in every day for you.</p>
+            <div className="st" style={{ alignItems: "center", gap: 12 }}>
+              <Empty mood="thinking" text="No timetable yet. Snap your school routine once and Pal fills in every day for you." />
               <Link href="/setup" className="btn pri">Scan your timetable</Link>
             </div>
           )}
         </section>
-        <aside className="c4 st" style={{ gap: 12 }}>
+        <aside className="c4 st merge" style={{ gap: 12 }}>
           <section className="t">
             <div className="fx sp"><h2>Homework calendar</h2><span className="sm dm">tap a day</span></div>
             <HomeworkCalendar subjects={all} />
@@ -154,9 +156,9 @@ export default function Schedule() {
             <div className="gp-list" aria-label="Classes">
               {slots.map((x, i) => (
                 <div key={x.id}>
-                  <span className="gp-sub" style={{ width: 44, flex: "none", fontWeight: 600 }}>{hm(x.start_time)}</span>
+                  <span className="gp-sub num" style={{ width: 48, flex: "none", fontWeight: 600, textAlign: "start" }}>{hm(x.start_time)}</span>
                   <span style={{ width: 3, alignSelf: "stretch", borderRadius: 3, background: x.s.color, flex: "none" }} />
-                  <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                  <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
                     <span style={{ fontWeight: 600 }}>{x.s.name}</span>
                     <span className="gp-sub">
                       Period {i + 1}
@@ -168,11 +170,8 @@ export default function Schedule() {
               ))}
             </div>
           ) : (
-            <div className="gp-tile gp-empty">
-              <Pal state={all.length ? "sleepy" : "thinking"} size={88} />
-              <p style={{ fontWeight: 650, fontSize: 18 }}>{all.length ? "No classes this day" : "No timetable yet"}</p>
-              <p className="gp-dim">{all.length ? "A free day. Get ahead on homework or take a breather." : "Snap your school routine and Pal fills in every day for you."}</p>
-              {!all.length && <Link href="/setup" className="gp-btn gp-primary">Scan your timetable</Link>}
+            <div className="gp-tile">
+              <Empty mood="sleepy" text={all.length ? "No classes this day. A free day: get ahead on homework or take a breather." : "No classes to show until your timetable is in."} />
             </div>
           )}
         </div>
@@ -182,9 +181,6 @@ export default function Schedule() {
           <WeekLoad onChanged={tasks.reload} />
         </section>
       </div>
-      <section id="exams" className="t a" style={{ scrollMarginTop: 90 }}>
-        <ExamsSection subjects={all} />
-      </section>
     </div>
   );
 }

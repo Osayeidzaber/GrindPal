@@ -4,8 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, useApi } from "@/lib/client";
 import { TimetableEditor, type Klass } from "@/components/gp/timetable-editor";
-import { ErrorNote } from "@/components/gp/ui";
-import LatticeLoader from "@/components/rb/LatticeLoader";
+import { ErrorNote, Pending } from "@/components/gp/ui";
 import StatusMark from "@/components/rb/StatusMark";
 import { CURRICULA, type Curriculum } from "@/lib/curriculum";
 
@@ -37,14 +36,14 @@ function ScanStep<T>({ kind, title, hint, onDone }: { kind: "timetable"; title: 
   };
 
   return (
-    <section className="t" style={{ gap: 14, padding: 22 }}>
+    <section className="t" style={{ gap: 16, padding: 24 }}>
       <h2 style={{ fontSize: 26 }}>{title}</h2>
       <p className="gp-dim">{hint}</p>
       <ErrorNote>{err}</ErrorNote>
       {!res ? (
         busy ? (
           <div className="gp-row" role="status" aria-live="polite" style={{ minHeight: 68, justifyContent: "center" }}>
-            <LatticeLoader label="Reading your timetable…" pattern="sweep" grid={4} />
+            <Pending label="Reading your timetable…" />
           </div>
         ) : (
           <label className="gp-btn gp-primary" style={{ alignSelf: "flex-start", position: "relative" }} aria-disabled={busy}>
@@ -72,7 +71,7 @@ function ScanStep<T>({ kind, title, hint, onDone }: { kind: "timetable"; title: 
             return per.size > 0 ? (
               <>
                 <div className="fx sp"><b>Subjects found</b><span className="tag">{classes.length} lessons · {per.size} subjects</span></div>
-                <div className="g a" style={{ gap: 6 }}>
+                <div className="g a" style={{ gap: 8 }}>
                   {[...per].map(([n, k]) => (
                     <div key={n} className="c4 row" style={{ minHeight: 42 }}>
                       <span className={`mk ${flagged(n) ? "warn" : "ok"}`}>{flagged(n) ? "!" : "✓"}</span>
@@ -108,7 +107,7 @@ function ScanStep<T>({ kind, title, hint, onDone }: { kind: "timetable"; title: 
             </div>
           </div>
           <span className="gp-note">{res.disclaimer}</span>
-          <div style={{ display: "flex", gap: 10 }}>
+          <div style={{ display: "flex", gap: 12 }}>
             <button type="button" className="gp-btn" onClick={() => setRes(null)}>Retake</button>
             <button type="button" className="gp-btn gp-primary" disabled={res.report.status === "retake"} onClick={() => onDone(res.draft)}>Looks right, let me check</button>
           </div>
@@ -150,12 +149,12 @@ function TypeSubjects() {
   };
 
   return (
-    <section className="t" style={{ gap: 14, padding: 22 }}>
+    <section className="t" style={{ gap: 16, padding: 24 }}>
       <h2 style={{ fontSize: 22 }}>No photo? Type your subjects</h2>
       <p className="gp-dim">Add the subjects you study. You can scan your timetable later so due dates match your classes.</p>
       <ErrorNote>{err}</ErrorNote>
       <form
-        style={{ display: "flex", gap: 10 }}
+        style={{ display: "flex", gap: 12 }}
         onSubmit={(e) => {
           e.preventDefault();
           add();
@@ -168,7 +167,7 @@ function TypeSubjects() {
         <ul style={{ display: "flex", flexWrap: "wrap", gap: 8, listStyle: "none", margin: 0, padding: 0 }}>
           {names.map((n) => (
             <li key={n}>
-              <button type="button" className="gp-btn" style={{ minHeight: 36, padding: "0 14px", fontSize: 14 }} aria-label={`Remove ${n}`} onClick={() => setNames(names.filter((x) => x !== n))}>
+              <button type="button" className="gp-btn" style={{ minHeight: 36, padding: "0 16px", fontSize: 14 }} aria-label={`Remove ${n}`} onClick={() => setNames(names.filter((x) => x !== n))}>
                 {n} <span aria-hidden className="gp-dim">×</span>
               </button>
             </li>
@@ -190,13 +189,13 @@ function CurriculumPick() {
     api("/api/me", { method: "PATCH", body: { curriculum: c } }).catch(() => {}); // can be set again in Settings
   };
   return (
-    <section className="t" style={{ gap: 12, padding: 22 }} aria-labelledby="cur-h">
+    <section className="t" style={{ gap: 12, padding: 24 }} aria-labelledby="cur-h">
       <div className="fx sp"><h2 id="cur-h" style={{ fontSize: 22 }}>What do you study for?</h2><span className="tag">optional</span></div>
       <p className="gp-dim">So Past papers and exam tips match your exam board. Change it any time in Settings.</p>
       <div className="g a" style={{ gap: 8 }} role="radiogroup" aria-label="Curriculum">
         {CURRICULA.map((c) => (
           <button key={c.id} type="button" role="radio" aria-checked={pick === c.id} className="c4 row st" onClick={() => choose(c.id)}
-            style={{ alignItems: "flex-start", gap: 2, minHeight: 64, padding: 12, textAlign: "left", outline: pick === c.id ? "2px solid var(--mint)" : undefined }}>
+            style={{ alignItems: "flex-start", gap: 4, minHeight: 64, padding: 12, textAlign: "left", outline: pick === c.id ? "2px solid var(--mint)" : undefined }}>
             <b className="sm">{pick === c.id ? "✓ " : ""}{c.name}</b>
             <span className="sm dm">{c.sub}</span>
           </button>
@@ -239,12 +238,12 @@ export default function Setup() {
   return (
     <div className="gp-stack" style={{ maxWidth: 760, width: "100%", margin: "0 auto", gap: 20 }}>
       <div className="fx sp">
-        <div className="fx sm" aria-label="Steps">
-          <span className="tag" style={{ color: "var(--dim)" }}>✓ Account</span><span className="dm">—</span>
-          <span className="tag" style={{ background: "var(--mint)", color: "var(--ink)" }}>2 Timetable</span><span className="dm">—</span>
-          <span className="tag">3 First diary</span>
-        </div>
-        <Link href="/dashboard" className="btn" style={{ minHeight: 38 }}>Skip for now</Link>
+        <ol className="gp-steps" aria-label="Setup steps" style={{ flex: "1 1 320px", maxWidth: 420 }}>
+          {[["Account", "done"], ["Timetable", "now"], ["First diary", "next"]].map(([l, st], i) => (
+            <li key={l} data-state={st} aria-current={st === "now" ? "step" : undefined}><b>{st === "done" ? "✓" : i + 1}</b><span className="gp-steps-l">{l}</span></li>
+          ))}
+        </ol>
+        <Link href="/dashboard" className="btn" style={{ minHeight: 44 }}>Skip for now</Link>
       </div>
       <div className="st" style={{ gap: 4 }}>
         <h1 className="ta">{"Set up your study space".split(" ").map((w, i) => <span key={i}>{w} </span>)}</h1>
@@ -253,7 +252,7 @@ export default function Setup() {
       <ErrorNote>{err}</ErrorNote>
       {saving ? (
         <div className="gp-tile" role="status" aria-live="polite" style={{ display: "grid", placeItems: "center", minHeight: 120 }}>
-          <LatticeLoader label="Setting up your study space…" pattern="orbit" />
+          <Pending label="Setting up your study space…" />
         </div>
       ) : (
         <>

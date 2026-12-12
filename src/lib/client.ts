@@ -36,7 +36,6 @@ function load(key: string, path: string, method: "GET" | "POST", force = false) 
   ).finally(() => { e.inflight = null; e.at = Date.now(); notify(e); });
 }
 /** Forget every cached response (on log in / log out, so one account never sees another's data). */
-export const clearApiCache = () => store.clear();
 
 /** Load a GET endpoint. `setData` allows optimistic edits; `reload` refetches. */
 /** `method: "POST"` is for endpoints that sync state as they load (only /api/game). */

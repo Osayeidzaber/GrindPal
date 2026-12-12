@@ -32,13 +32,18 @@ export const POST = route(async (request: NextRequest, ctx: RouteContext<"/api/q
   let addedTopics: string[] = [];
   if (weakTopics.length) {
     try {
-      const { data: quiz } = await db.from("quizzes").select("subject_id").eq("id", id).eq("user_id", user.id).maybeSingle();
+      const { data: quiz } = await db.from("quizzes").select("subject_id, topics").eq("id", id).eq("user_id", user.id).maybeSingle();
       if (quiz?.subject_id) {
-        const { data: have } = await db.from("syllabus_topics").select("title, position").eq("subject_id", quiz.subject_id).eq("user_id", user.id);
+        const { data: have } = await db.from("syllabus_topics").select("id, title, position, parent_id").eq("subject_id", quiz.subject_id).eq("user_id", user.id);
         const seen = new Set((have ?? []).map((t) => t.title.toLowerCase()));
         let pos = (have ?? []).reduce((m, t) => Math.max(m, t.position + 1), 0);
-        const rows = weakTopics.map((t) => t.trim().slice(0, 200)).filter((t) => t && !seen.has(t.toLowerCase()))
-          .map((title) => ({ user_id: user.id, subject_id: quiz.subject_id as string, title, position: pos++ }));
+        // If the subject has a syllabus, a missed topic goes under the chapter the test was on (never a new chapter).
+        const chapters = (have ?? []).filter((t) => !t.parent_id);
+        const named = ((quiz.topics ?? []) as string[]).map((t) => t.toLowerCase());
+        const parent = chapters.find((c) => named.includes(c.title.toLowerCase()))?.id ?? null;
+        const hasSyllabus = chapters.length > 0;
+        const rows = hasSyllabus && !parent ? [] : weakTopics.map((t) => t.trim().slice(0, 200)).filter((t) => t && !seen.has(t.toLowerCase()))
+          .map((title) => ({ user_id: user.id, subject_id: quiz.subject_id as string, title, position: pos++, parent_id: parent }));
         if (rows.length && !(await db.from("syllabus_topics").insert(rows)).error) addedTopics = rows.map((r) => r.title);
       }
     } catch (e) { console.error("[quiz] weak topics", e); }

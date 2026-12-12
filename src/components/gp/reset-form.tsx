@@ -28,17 +28,17 @@ export function ResetForm() {
   };
 
   return (
-    <form className="gp-stack" style={{ width: "100%", maxWidth: 420, gap: 18 }} onSubmit={(e) => (e.preventDefault(), submit())}>
+    <form className="gp-stack" style={{ width: "100%", maxWidth: 420, gap: 20 }} onSubmit={(e) => (e.preventDefault(), submit())}>
       <h1 className="ta"><span>Pick </span><span>a </span><span>new </span><span>password</span></h1>
       <p className="gp-dim">Pick something at least 8 characters long that you don&apos;t use anywhere else.</p>
       <ErrorNote>{err}</ErrorNote>
-      <label className="gp-label">
-        New password
-        <input className="gp-input" type="password" required minLength={8} maxLength={72} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+      <label className="au-float">
+        <input className="gp-input" placeholder=" " type="password" required minLength={8} maxLength={72} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <span className="au-float-l">New password</span>
       </label>
-      <label className="gp-label">
-        Repeat new password
-        <input className="gp-input" type="password" required minLength={8} maxLength={72} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+      <label className="au-float">
+        <input className="gp-input" placeholder=" " type="password" required minLength={8} maxLength={72} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+        <span className="au-float-l">Repeat new password</span>
       </label>
       {confirm && (
         <div className="fx">

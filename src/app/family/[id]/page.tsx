@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, fmtMin, useApi } from "@/lib/client";
-import { ErrorNote, Rows, Segmented } from "@/components/gp/ui";
+import { ErrorNote, Segmented, Skeleton } from "@/components/gp/ui";
+import { Crumbs } from "@/components/gp/crumbs";
 import type { GuardianView } from "@/lib/guardian-view";
 
 const dayName = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
@@ -33,7 +34,15 @@ export default function StudentView() {
     }
   };
 
-  if (loading) return <Rows n={4} h={110} />;
+  if (loading)
+    return (
+      <div className="st" style={{ gap: 16 }} aria-busy="true" aria-label="Loading">
+        <Skeleton h={20} w={240} />
+        <Skeleton h={64} w={320} />
+        <div className="g">{[0, 1, 2, 3].map((i) => <div key={i} className="c3"><Skeleton h={120} /></div>)}</div>
+        <Skeleton h={240} />
+      </div>
+    );
   if (!v) return (<><Link href="/family" className="fm-back">← All students</Link><ErrorNote>{error}</ErrorNote></>);
 
   const s = v.summary;
@@ -44,11 +53,11 @@ export default function StudentView() {
 
   return (
     <>
-      <Link href="/family" className="fm-back">← All students</Link>
+      <Crumbs items={[{ href: "/family", label: "All students" }, { label: name }]} />
       <div className="head">
         <div className="fx">
           <i className="av"><i style={{ background: "var(--lav)", width: 48, height: 48, fontSize: 16 }}>{name.slice(0, 2).toUpperCase()}</i></i>
-          <div className="st" style={{ gap: 2 }}>
+          <div className="st" style={{ gap: 4 }}>
             <h1 className="ta"><span>{name}</span></h1>
             <span className="dm">{v.student.grade ? `Grade ${v.student.grade} · ` : ""}linked as their {v.viewer.role} · totals only</span>
           </div>
@@ -58,11 +67,11 @@ export default function StudentView() {
       <ErrorNote>{err}</ErrorNote>
 
       <section className="g a" aria-label="Last 7 days">
-        <div className="c3 t solid" style={{ background: "var(--mint)" }}><span className="sm dm">Focus time, 7 days</span><b className="big roll" style={{ fontSize: 30 }}>{fmtMin(s.weekMinutes)}</b>
+        <div className="c3 t solid" style={{ background: "var(--lav)" }}><span className="sm dm">Focus time, 7 days</span><b className="big roll" style={{ fontSize: 30 }}>{fmtMin(s.weekMinutes)}</b>
           <small className={s.weekMinutes >= s.prevWeekMinutes ? "fm-up" : "fm-warn"}>{s.weekMinutes >= s.prevWeekMinutes ? "▲" : "▼"} {fmtMin(Math.abs(s.weekMinutes - s.prevWeekMinutes))} vs week before</small></div>
-        <div className="c3 t solid" style={{ background: "var(--lav)" }}><span className="sm dm">Homework done</span><b className="big roll" style={{ fontSize: 30 }}>{s.weekDone}</b><small className="dm">{v.tasks.dueThisWeek} more due this week</small></div>
-        <div className="c3 t solid" style={{ background: "var(--orange)" }}><span className="sm dm">Active days</span><b className="big roll" style={{ fontSize: 30 }}>{s.activeDays}/7</b><small className="dm">studied or finished work</small></div>
-        <div className="c3 t solid" style={{ background: v.tasks.overdue ? "var(--pink)" : "var(--raised)", color: v.tasks.overdue ? "var(--ink)" : "var(--text)" }}><span className="sm dm">Overdue</span><b className="big roll" style={{ fontSize: 30 }}>{v.tasks.overdue}</b><small className="dm">{v.tasks.open} tasks open</small></div>
+        <div className="c3 t solid" style={{ background: "var(--orange)" }}><span className="sm dm">Homework done</span><b className="big roll" style={{ fontSize: 30 }}>{s.weekDone}</b><small className="dm">{v.tasks.dueThisWeek} more due this week</small></div>
+        <div className="c3 t" style={{ background: "var(--raised)" }}><span className="sm dm">Active days</span><b className="big roll" style={{ fontSize: 30 }}>{s.activeDays}/7</b><small className="dm">studied or finished work</small></div>
+        <div className="c3 t"><span className="sm dm">Overdue</span><b className="big roll" style={{ fontSize: 30 }}>{v.tasks.overdue}</b><small className="dm">{v.tasks.open} tasks open</small></div>
       </section>
 
       <section className="t a">

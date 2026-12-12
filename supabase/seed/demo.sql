@@ -107,3 +107,32 @@ begin
     insert into public.friendships (requester_id, addressee_id, status) values (fid, me, 'accepted');
   end loop;
 end $$;
+
+-- Sample parent linked to the demo student, so the Family view (/family) has someone to show.
+-- Sign in as parent.demo@grindpal.test. Replace SET-PASSWORD-HERE below with PARENT_DEMO_PASSWORD from .env.local
+-- before running (never commit the real value). Re-running keeps the account and refreshes the link.
+do $$
+declare
+  me uuid := (select id from auth.users where email = 'demo@grindpal.test');
+  pid uuid := (select id from auth.users where email = 'parent.demo@grindpal.test');
+  pw text := 'SET-PASSWORD-HERE';
+begin
+  if me is null then raise exception 'Sign up the demo account first.'; end if;
+  if pw = 'SET-PASSWORD-HERE' then raise exception 'Set the parent password first (PARENT_DEMO_PASSWORD in .env.local).'; end if;
+  if pid is null then
+    pid := gen_random_uuid();
+    insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+      raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+      confirmation_token, recovery_token, email_change_token_new, email_change)
+    values ('00000000-0000-0000-0000-000000000000', pid, 'authenticated', 'authenticated', 'parent.demo@grindpal.test',
+      extensions.crypt(pw, extensions.gen_salt('bf')), now(),
+      '{"provider":"email","providers":["email"]}', '{"nickname":"Demo parent","role":"parent"}'::jsonb, now(), now(), '', '', '', '');
+    insert into auth.identities (id, user_id, provider_id, identity_data, provider, created_at, updated_at, last_sign_in_at)
+    values (gen_random_uuid(), pid, pid::text, jsonb_build_object('sub', pid::text, 'email', 'parent.demo@grindpal.test', 'email_verified', true), 'email', now(), now(), now());
+  else
+    update auth.users set encrypted_password = extensions.crypt(pw, extensions.gen_salt('bf')) where id = pid;
+  end if;
+  update public.profiles set nickname = 'Demo parent', onboarded = true where id = pid;  -- role comes from the signup metadata
+  delete from public.guardian_links where student_id = me and adult_id = pid;
+  insert into public.guardian_links (student_id, adult_id, role) values (me, pid, 'parent');
+end $$;

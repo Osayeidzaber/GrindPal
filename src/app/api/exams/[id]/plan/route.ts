@@ -42,12 +42,13 @@ export const POST = route(async (_request: NextRequest, ctx: RouteContext<"/api/
           const quizIds = check(await db.from("quizzes").select("id").eq("user_id", user.id).eq("subject_id", exam.subject_id).order("created_at", { ascending: false }).limit(10), "load quizzes") ?? [];
           if (!quizIds.length) return [];
           const attempts = check(await db.from("quiz_attempts").select("quiz_id, answers").eq("user_id", user.id).in("quiz_id", quizIds.map((q) => q.id)).order("created_at", { ascending: false }).limit(30), "load quiz results") ?? [];
-          return Promise.all(
-            attempts.map(async (a) => {
-              const { data: meta } = await db.rpc("quiz_question_meta", { p_quiz: a.quiz_id });
-              return { answers: a.answers as (number | null)[], questions: (meta ?? []) as { answer_index: number; topic?: string }[] };
-            }),
+          // One RPC per distinct quiz (≤10), not one per attempt (≤30): several attempts share a quiz.
+          type Meta = { answer_index: number; topic?: string }[];
+          const ids = [...new Set(attempts.map((a) => a.quiz_id as string))];
+          const metas = new Map<string, Meta>(
+            await Promise.all(ids.map(async (q) => [q, ((await db.rpc("quiz_question_meta", { p_quiz: q })).data ?? []) as Meta] as const)),
           );
+          return attempts.map((a) => ({ answers: a.answers as (number | null)[], questions: metas.get(a.quiz_id as string) ?? [] }));
         })()
       : [],
   );

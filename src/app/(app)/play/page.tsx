@@ -1,4 +1,5 @@
 "use client";
+import { Empty } from "@/components/gp/empty";
 import { haptic } from "@/components/gp/haptic";
 import Link from "next/link";
 import { useState } from "react";
@@ -62,13 +63,13 @@ export default function Play() {
   const p = g?.player;
   const unlocked = g?.achievements.filter((a) => a.unlocked).length ?? 0;
   return (
-    <div className="st" style={{ gap: 14 }}>
+    <div className="st" style={{ gap: 16 }}>
       <ErrorNote>{game.error || shop.error || err}</ErrorNote>
       {!g || !p ? (
         <Rows n={2} h={120} />
       ) : (
         <div className="g a">
-          <section className="c8 t hero stack-sm" aria-label="Your level" style={{ flexDirection: "row", alignItems: "center", gap: 20, padding: 22 }}>
+          <section className="c8 t hero stack-sm" aria-label="Your level" style={{ flexDirection: "row", alignItems: "center", gap: 20, padding: 24 }}>
             <Pal state={g.companion.mood} size={120} />
             <div className="st" style={{ flex: 1, minWidth: 0, gap: 8 }}>
               <span className="dm sm">{g.companion.nickname} · {g.companion.species}: &ldquo;{g.companion.line}&rdquo;</span>
@@ -78,8 +79,8 @@ export default function Play() {
             </div>
           </section>
           <section className="c4 g" style={{ gap: 12 }} aria-label="Totals">
-            {([[p.coins, "coins"], [p.streak, "day streak"], [p.streakFreezes, "streak freezes"], [unlocked, "badges"]] as const).map(([v, l]) => (
-              <div key={l} className="c6 t" style={{ gap: 2 }}><span className="big roll" style={{ fontSize: 30 }}><CountUp value={v} /></span><span className="sm dm">{l}</span></div>
+            {([[p.coins, "coins", "var(--lav)"], [p.streak, "day streak", "var(--orange)"], [p.streakFreezes, "streak freezes", ""], [unlocked, "badges", ""]] as const).map(([v, l, tile]) => (
+              <div key={l} className={`c6 t pg-stat${tile ? " solid" : ""}`} style={{ gap: 4, background: tile || undefined }}><span className="big roll" style={{ fontSize: 30 }}><CountUp value={v} /></span><span className="sm dm">{l}</span></div>
             ))}
           </section>
         </div>
@@ -93,7 +94,7 @@ export default function Play() {
                 <div style={{ flex: "1 1 200px", minWidth: 0 }}>
                   <b>{m.title}</b>
                   <span className="gp-sub" style={{ display: "block" }}>{Math.min(m.have, m.goal)} / {m.goal} · {m.xp} XP, {m.coins} coins</span>
-                  <div style={{ marginTop: 6 }}><Bar percent={Math.min(100, (100 * m.have) / m.goal)} /></div>
+                  <div style={{ marginTop: 8 }}><Bar percent={Math.min(100, (100 * m.have) / m.goal)} /></div>
                 </div>
                 {m.claimed ? (
                   <span className="gp-sub">Claimed</span>
@@ -110,7 +111,7 @@ export default function Play() {
           </section>
           <section className="c6 t"><div className="fx sp"><h2>Exam bosses</h2><span className="tag">{g.bosses.filter((b) => !b.defeated).length} live</span></div>
           {g.bosses.length === 0 ? (
-            <p className="gp-dim">No exams yet. Each exam you add becomes a boss, and study in that subject does damage.</p>
+            <Empty mood="sleepy" small text="No exams yet. Each exam you add becomes a boss, and study in that subject does damage." cta="Add an exam" href="/exams" />
           ) : (
             <div className="gp-list" aria-label="Exam bosses">
               {g.bosses.map((b) => (
@@ -120,8 +121,8 @@ export default function Play() {
                     <span className="gp-sub" style={{ display: "block" }}>
                       {b.exam.title} · {b.exam.daysLeft < 0 ? "done" : b.exam.daysLeft === 0 ? "today" : `in ${b.exam.daysLeft} day${b.exam.daysLeft === 1 ? "" : "s"}`} · {b.hp} / {b.maxHp} HP
                     </span>
-                    <div style={{ marginTop: 6 }}><Bar percent={b.hpPercent} color={b.subject?.color ?? "var(--dim)"} /></div>
-                    <span className="gp-sub" style={{ display: "block", marginTop: 6 }}>{b.defeated ? b.howToHit : b.taunt}</span>
+                    <div style={{ marginTop: 8 }}><Bar percent={b.hpPercent} color={b.subject?.color ?? "var(--dim)"} /></div>
+                    <span className="gp-sub" style={{ display: "block", marginTop: 8 }}>{b.defeated ? b.howToHit : b.taunt}</span>
                   </div>
                   {b.defeated && !b.rewardClaimed && (
                     <button type="button" className="gp-btn gp-primary" disabled={busy === b.examId} onClick={() => claimBoss(b)}>Claim</button>

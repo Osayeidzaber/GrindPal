@@ -1,8 +1,9 @@
 "use client";
+import { Empty } from "@/components/gp/empty";
 import { useState } from "react";
 import { api, useApi } from "@/lib/client";
 import { CountUp } from "@/components/gp/motion";
-import { ErrorNote, Ring, Rows, Segmented, Swap } from "@/components/gp/ui";
+import { ErrorNote, Ring, Segmented, Skeleton, Swap } from "@/components/gp/ui";
 import { Pal } from "@/components/gp/pal";
 import { ExpandableScreen } from "@/components/cult/expandable-screen";
 
@@ -53,7 +54,7 @@ export default function Goals() {
   const color = (p: number) => (p >= 100 ? "var(--mint)" : p >= 50 ? "var(--lav)" : "var(--orange)");
 
   return (
-    <div className="st" style={{ gap: 14 }}>
+    <div className="st" style={{ gap: 16 }}>
       <div className="head">
         <div className="st" style={{ gap: 4 }}>
           <h1 className="ta"><span>Goals</span></h1>
@@ -61,19 +62,16 @@ export default function Goals() {
         </div>
         <div className="fx">
           <Segmented label="Show" value={tab} onChange={setTab} options={[{ value: "active", label: "Active" }, { value: "done", label: "Finished" }]} />
-          <button type="button" className="btn pri" aria-expanded={open} onClick={() => setOpen(!open)}>New goal</button>
+          <button type="button" className="btn" aria-expanded={open || !all.length} aria-controls="new-goal" onClick={() => setOpen(!open)}>{open ? "Close" : "New goal"}</button>
         </div>
       </div>
       <ErrorNote>{error || err}</ErrorNote>
 
       <Swap k={tab}>{loading ? (
-        <Rows n={3} h={140} />
+        <div className="g" aria-busy="true" aria-label="Loading goals">{[0, 1, 2].map((i) => <div key={i} className="c4"><Skeleton h={220} /></div>)}</div>
       ) : goals.length === 0 ? (
-        <section className="t" style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: "14px 16px" }}>
-          <span className="st" style={{ gap: 2, minWidth: 0 }}>
-            <b>{tab === "active" ? "No active goals" : "No finished goals yet"}</b>
-            <span className="sm dm">{tab === "active" ? "Set one below. It tracks itself from your homework, focus time and quizzes." : "Finish one and it lands here."}</span>
-          </span>
+        <section className="t">
+          <Empty mood={tab === "active" ? "grind" : "sleepy"} text={tab === "active" ? "No active goals. Set one: it tracks itself from your homework, focus time and quizzes." : "No finished goals yet. Finish one and it lands here."} />
         </section>
       ) : (
         <div className="g a">
@@ -87,11 +85,11 @@ export default function Goals() {
                 </span>
               </div>
               <h2 style={{ fontSize: 20 }}>{g.title}</h2>
-              <div className="fx" style={{ gap: 14 }}>
+              <div className="fx" style={{ gap: 16 }}>
                 <Ring percent={g.percent} size={84} stroke={10} color={color(g.percent)} />
-                <div className="st" style={{ gap: 2 }}>
+                <div className="st" style={{ gap: 4 }}>
                   <span className="big roll" style={{ fontSize: 28 }}><CountUp value={g.percent} />%</span>
-                  <span className="sm dm">{Math.round(g.current_value)} of {g.target} {KINDS.find((k) => k.value === g.kind)?.unit}</span>
+                  <span className="sm dm" style={{ fontVariantNumeric: "tabular-nums" }}>{Math.round(g.current_value)} of {g.target} {KINDS.find((k) => k.value === g.kind)?.unit}</span>
                 </div>
               </div>
               <span className="sm" style={{ color: g.percent >= 100 ? "var(--mint)" : "var(--dim)" }}>{g.percent >= 100 ? "Reached. Keep it or finish the goal." : g.completed ? "Finished." : "Counting by itself as you study."}</span>
@@ -101,15 +99,15 @@ export default function Goals() {
       )}</Swap>
 
       <div className="g a">
-        <form className="c7 t" style={open ? { outline: "1px solid var(--mint)" } : undefined} onSubmit={(e) => (e.preventDefault(), add())}>
+        {(open || (!loading && !all.length)) && <form id="new-goal" className="c7 t gp-reveal" onSubmit={(e) => (e.preventDefault(), add())}>
           <h2>New goal</h2>
           <Segmented label="Counts" value={form.kind} onChange={(kind) => setForm({ ...form, kind })} options={KINDS.map((k) => ({ value: k.value, label: k.tab }))} />
-          <div className="g" style={{ gap: 10, alignItems: "end" }}>
+          <div className="g" style={{ gap: 12, alignItems: "end" }}>
             <label className="c8 lb st" style={{ gap: 4 }}>Goal<input className="in" required maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Finish all homework this week" /></label>
             <label className="c4 lb st" style={{ gap: 4 }}>Target ({unit})<input type="number" className="in" min={1} max={form.kind === "quiz_score" ? 100 : 100000} value={form.target} onChange={(e) => setForm({ ...form, target: Number(e.target.value) })} /></label>
           </div>
-          <div className="fx"><button className="btn pri" disabled={!form.title.trim()}>Create goal</button><span className="sm dm">Progress fills in from what you already do.</span></div>
-        </form>
+          <div className="fx"><button className="btn pri" disabled={!form.title.trim()} title={!form.title.trim() ? "Name your goal first" : undefined}>Create goal</button><span className="sm dm">Progress fills in from what you already do.</span></div>
+        </form>}
         <section className="c5 t">
           <div className="fx sp"><h2>Finished</h2><span className="sm dm">{finished.length} so far</span></div>
           <div className="g" style={{ gap: 8 }}>
@@ -148,7 +146,7 @@ function GoalEdit({ goal, onSaved }: { goal: Goal; onSaved: () => void }) {
   };
   return (
     <ExpandableScreen open={open} onOpenChange={setOpen} title="Edit goal" trigger={<span style={{ fontSize: 13 }}>Edit</span>}>
-      <form className="gp-stack" style={{ gap: 14 }} onSubmit={save}>
+      <form className="gp-stack" style={{ gap: 16 }} onSubmit={save}>
         <label className="gp-label">Goal<input className="gp-input" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
         <label className="gp-label">Target ({unit})<input type="number" className="gp-input" min={1} max={goal.kind === "quiz_score" ? 100 : 100000} value={target} onChange={(e) => setTarget(Number(e.target.value))} /></label>
         <p className="gp-sub">Progress so far: {Math.round(goal.current_value)} {unit}. It keeps counting by itself.</p>

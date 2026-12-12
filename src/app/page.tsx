@@ -12,6 +12,32 @@ import { Intro } from "@/components/gp/landing-intro";
 import { NavEnd, StartCta } from "@/components/gp/landing-auth";
 import { NightDemo } from "@/components/gp/landing-night";
 import { NightStory } from "@/components/gp/landing-story";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "GrindPal · Turn your school diary into tonight's study plan",
+  description: "Snap the homework in your paper school diary. GrindPal reads it, shows what it couldn't read, and builds tonight's plan by due date. Free for students aged 12–18.",
+  alternates: { canonical: "/" },
+  openGraph: { title: "GrindPal · Messy diary, calm night.", description: "One photo of your school diary becomes tonight's study plan.", type: "website", images: [{ url: "/pal/png/icon-1024.png", width: 1024, height: 1024, alt: "Pal, the GrindPal mascot" }] },
+  twitter: { card: "summary", title: "GrindPal", description: "One photo of your school diary becomes tonight's study plan." },
+};
+
+// Plain-language answers to what students and parents actually ask. No invented numbers.
+const FAQ: [string, string][] = [
+  ["How does GrindPal turn my diary into a plan?", "You take one photo of your diary page (or type it). GrindPal lists the homework and tests it read, flags anything it couldn't read, and once you confirm, works out due dates from your timetable and sorts tonight by what's due first."],
+  ["Is GrindPal free?", "Yes. GrindPal is free for students."],
+  ["What happens to my diary photo?", "The photo is only used to read your homework and is deleted straight after. Nothing is saved until you check every item."],
+  ["Where does GrindPal use AI?", "Only where rules can't do the job: reading a diary photo, writing quiz questions and explaining things in Ask Pal. Tonight's plan, due dates and your progress are worked out by plain rules. Every AI answer says AI can make mistakes."],
+  ["What can my parents or teachers see?", "Only totals, and only if you share a one-time code: study time, homework done and test dates. Never your notes, photos or chats with Pal. You can unlink any time."],
+  ["Does it work on my phone?", "Yes. GrindPal works in your phone's browser, with the navigation at the bottom where your thumb is."],
+];
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "SoftwareApplication", name: "GrindPal", applicationCategory: "EducationalApplication", operatingSystem: "Web", description: "A study app that turns a photo of a student's school diary into tonight's homework plan.", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, audience: { "@type": "EducationalAudience", educationalRole: "student" } },
+    { "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
+  ],
+};
 
 const MORE: [string, string, string][] = [
   ["🧠", "Teach Pal", "Explain a topic to Pal. It asks the dumb questions your teacher would."],
@@ -40,14 +66,15 @@ export default function Landing() {
           <a href="#how">How it works</a>
           <a href="#features">Features</a>
           <a href="#parents">Parents</a>
+          <a href="#faq">FAQ</a>
           <Link href="/about">AI &amp; privacy</Link>
         </nav>
         <NavEnd />
       </header>
 
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c") }} />
       <main>
         <section className="lp3-hero">
-          <div className="lp3-glow" aria-hidden />
           <div className="lp3-hero-copy">
             <h1 className="lp3-h1"><span>Messy diary,</span><span>Calm night.</span></h1>
             <p className="lp3-lede">Snap the homework you scribbled in your diary. Pal turns it into tonight&apos;s plan, sorted by what&apos;s due first. Free for students.</p>
@@ -60,8 +87,8 @@ export default function Landing() {
 
         <section className="lp3-sec" id="features">
           <div className="lp3-sec-head">
-            <h2 className="lp3-h2">Built for the night before. And the night before that.</h2>
-            <p>Every tile here is the real thing. Poke it.</p>
+            <h2 className="lp3-h2">What else helps on a school night?</h2>
+            <p>Exam crunch plans, a focus timer, flashcards and past papers, all tied to your subjects. Every tile here is the real thing. Poke it.</p>
           </div>
           <div className="lp3-bento">
             <div className="lp3-b w4 solid lav"><h3>Exam crunch, handled</h3><CrunchDemo /></div>
@@ -84,8 +111,8 @@ export default function Landing() {
 
         <section className="lp3-parents" id="parents">
           <div className="lp3-par-copy">
-            <h2 className="lp3-h2">Parents see the effort. Not the drama.</h2>
-            <p>Your kid shares a one-time code. You see study time, homework done and test dates. Never their notes, photos or chats with Pal. They can unlink any time, so it stays fair.</p>
+            <h2 className="lp3-h2">What do parents and teachers see?</h2>
+            <p>The effort, not the drama. Your kid shares a one-time code. You see study time, homework done and test dates. Never their notes, photos or chats with Pal. They can unlink any time, so it stays fair.</p>
             <Link href="/signup?role=parent" className="btn">I&apos;m a parent or teacher</Link>
           </div>
           <div className="lp3-par-card">
@@ -102,12 +129,24 @@ export default function Landing() {
           </div>
         </section>
 
+        <section className="lp3-faq" aria-labelledby="faq">
+          <h2 className="lp3-h2" id="faq">Questions students ask</h2>
+          <div className="lp3-faq-list">
+            {FAQ.map(([q, a]) => (
+              <details key={q}>
+                <summary>{q}</summary>
+                <p>{a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
         <section className="lp3-cta">
           <div>
             <h2 className="lp3-h2">Your diary is already in your bag. Use it.</h2>
             <div className="lp3-actions"><StartCta /><DemoButton className="btn lp2-ghost" /></div>
           </div>
-          <span className="lp3-bob"><Pal state="celebrate" size={190} /></span>
+          <span className="lp3-bob"><Pal state="done" size={190} /></span>
         </section>
       </main>
 

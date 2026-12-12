@@ -105,7 +105,7 @@ export function WeekReview() {
   return (
     <>
       <button type="button" className="gp-btn rv-open" onClick={() => setOpen(true)}>
-        <span aria-hidden className="rv-spark">✦</span> Weekly Wrapped
+        Weekly Wrapped
       </button>
       {open && createPortal(<Story onClose={() => setOpen(false)} />, document.body)}
     </>
@@ -182,7 +182,7 @@ function Story({ onClose }: { onClose: () => void }) {
             transition={{ type: "spring", stiffness: 300, damping: 30 }}>
             <Pal state={s.pal} size={120} />
             <span className="rv-kicker">{s.kicker}</span>
-            <motion.b className="rv-big" initial={{ scale: reduce ? 1 : 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 22, delay: 0.08 }}>{s.big}</motion.b>
+            <motion.b className="rv-big" initial={{ scale: reduce ? 1 : 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 32, delay: 0.08 }}>{s.big}</motion.b>
             <p className="rv-line">{s.line}</p>
             {s.board && (
               <ol className="rv-board">
