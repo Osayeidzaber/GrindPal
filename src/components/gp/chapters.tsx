@@ -1,4 +1,5 @@
 "use client";
+import { Pal } from "./pal";
 import Link from "next/link";
 import { useState } from "react";
 import { api, useApi } from "@/lib/client";
@@ -35,6 +36,12 @@ export function Chapters({ subjectId, subjectName }: { subjectId: string; subjec
         <button type="button" className={top.length ? "btn" : "btn pri"} onClick={() => setAdding((a) => !a)}>{adding ? "Close" : top.length ? "Rescan syllabus" : "Add syllabus"}</button>
       </div>
       <ErrorNote>{err}</ErrorNote>
+      {!top.length && !adding && (
+        <div className="fx" style={{ gap: 12, flexWrap: "nowrap" }}>
+          <Pal state="thinking" size={56} />
+          <span className="sm dm">Snap the syllabus pages (or paste the list). Pal turns them into chapters, then tracks how much you&apos;ve read and how well tests go.</span>
+        </div>
+      )}
       {adding && <AddSyllabus subjectId={subjectId} replace={top.length > 0} onSaved={() => (setAdding(false), q.reload())} />}
       {top.length > 0 && (
         <ol className="ch-list">

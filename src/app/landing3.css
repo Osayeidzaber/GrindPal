@@ -380,3 +380,13 @@ html.gp-contrast .lp3-faq details, html.gp-contrast .lp3-faq-list { border-width
 .lp3-more { margin-top: 24px; padding-top: 24px; }
 @media (max-width: 720px) { .lp3 main { gap: 48px; } .lp3-hero { padding-top: 16px; } .lp3-cta { padding: 28px 20px; } .lp3-foot { margin-top: 48px; } }
 @media (max-width: 720px) { .lp3-cta > .lp3-bob { display: none; } }
+
+/* Hero: fills the first screen under the nav and sits in its vertical middle, at every size.
+   Horizontally it already shares the page's centred 1200px column. Phones stack it and size it to content. */
+.lp3 .lp3-hero, .lp3-hero { min-height: calc(100svh - 72px); align-content: center; align-items: center; padding-top: clamp(24px, 4vh, 48px) !important; padding-bottom: clamp(32px, 6vh, 72px); box-sizing: border-box; }
+@media (max-height: 700px) and (min-width: 981px) { .lp3-hero { min-height: auto; padding-top: 32px !important; padding-bottom: 40px; } }
+@media (max-width: 980px) {
+  .lp3-hero { min-height: auto; padding-top: 32px !important; padding-bottom: 24px; gap: 32px; text-align: left; }
+  .lp3-hero-copy { align-items: flex-start; }
+}
+@media (max-width: 720px) { .lp3-hero { padding-top: 24px !important; gap: 28px; } }

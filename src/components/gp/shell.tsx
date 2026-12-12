@@ -119,7 +119,7 @@ function Dock({ path, current, open, onMenu }: { path: string; current: number; 
   // Small bounce on the tapped icon (Web Animations, so it replays on every tap; skipped with reduced motion).
   const reduce = useReducedMotion();
   const bounce = (el: HTMLElement) =>
-    !reduce && el.querySelector("svg")?.animate([{ transform: "none" }, { transform: "scale(.82)" }, { transform: "translateY(-3px) scale(1.12)" }, { transform: "none" }], { duration: 360, easing: "cubic-bezier(.32,.72,0,1)" });
+    !reduce && el.querySelector("svg")?.animate([{ transform: "none" }, { transform: "scale(.92)" }, { transform: "translateY(-2px) scale(1.05)" }, { transform: "none" }], { duration: 280, easing: "cubic-bezier(.16,1,.3,1)" });
   useEffect(() => {
     if (!held) return;
     const close = (e: PointerEvent) => !(e.target as HTMLElement).closest(".gp-shortcuts") && setHeld(null);
@@ -290,7 +290,7 @@ export function Shell({ children }: { children: ReactNode }) {
   }, [path]);
   const reduce = me.data?.profile.reduce_motion;
   return (
-    <MotionConfig reducedMotion={reduce ? "always" : "user"} transition={{ type: "spring", stiffness: 380, damping: 34 }}>
+    <MotionConfig reducedMotion={reduce ? "always" : "user"} transition={{ type: "spring", stiffness: 320, damping: 34 }}>
     <div className="gp gp-nav2" data-menu={menu || undefined}>
       <Drawer open={menu} path={path} name={me.data?.profile.nickname} avatar={me.data?.profile.avatar} onClose={() => setMenu(false)} />
       <div ref={stage} className="gp-stage">

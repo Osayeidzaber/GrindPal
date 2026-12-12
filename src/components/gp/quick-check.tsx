@@ -1,4 +1,5 @@
 "use client";
+import { Pal } from "./pal";
 import { useState } from "react";
 import { api } from "@/lib/client";
 import { ErrorNote, Pending } from "./ui";
@@ -42,7 +43,7 @@ export function QuickCheck({ subjectId, chapter }: { subjectId: string; chapter:
   };
 
   if (score)
-    return <p role="status"><b>{score.percent}%</b> on {chapter}. {score.percent >= 67 ? "That's sticking. Saved to the chapter's mastery." : "Saved. Pal will bring this chapter back sooner."}</p>;
+    return <div className="fx" role="status" style={{ gap: 12, flexWrap: "nowrap" }}><Pal state={score.percent >= 67 ? "celebrate" : "thinking"} size={52} /><p style={{ margin: 0 }}><b>{score.percent}%</b> on {chapter}. {score.percent >= 67 ? "That's sticking. Saved to the chapter's mastery." : "Saved. Pal will bring this chapter back sooner."}</p></div>;
   if (!quiz)
     return (
       <div className="st" style={{ gap: 6 }}>

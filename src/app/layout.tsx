@@ -1,3 +1,5 @@
+import { SmoothScroll } from "@/components/gp/smooth-scroll";
+import "lenis/dist/lenis.css";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Nunito } from "next/font/google";
 import "./globals.css";
@@ -44,7 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col"><SmoothScroll />{children}</body>
     </html>
   );
 }

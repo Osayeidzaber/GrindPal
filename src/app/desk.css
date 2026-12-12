@@ -409,22 +409,30 @@ html[data-focusing] .gp .fc-ring { width: min(420px, 82vw, 56dvh); }
 @media (prefers-reduced-motion: reduce) { .gp .fc-undo-n { animation: none; } }
 html.gp-reduce .gp .fc-undo-n { animation: none; }
 html[data-focusing] .gp .fc-stage > .gp-segx { display: none; }
-/* Pal walker: a small Pal along the bottom edge with an occasional tip. */
-.pw { position: fixed; left: var(--pw-x, 8vw); bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 70; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; transition: left 1.6s var(--ease); pointer-events: none; }
+/* Pal's corner: one fixed home, bottom-left (clear of Ask Pal top-right and the phone tab bar). */
+.pw { position: fixed; left: max(20px, env(safe-area-inset-left)); bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 70; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; pointer-events: none; }
 .pw > * { pointer-events: auto; }
-.pw-pal { border: 0; background: none; padding: 0; cursor: pointer; opacity: .85; transition: opacity .2s, transform .2s var(--ease); animation: pw-bob 3.2s ease-in-out infinite; }
-.pw-pal:hover, .pw[data-talk] .pw-pal { opacity: 1; }
-@keyframes pw-bob { 50% { transform: translateY(-4px); } }
-.pw-say { max-width: min(300px, calc(100vw - 32px)); padding: 12px 14px; border-radius: 16px 16px 16px 4px; background: oklch(0.97 0.003 285); color: oklch(0.15 0.02 300); box-shadow: var(--float); animation: pw-in .3s var(--ease); }
-.pw-say p { margin: 0 0 8px; font-size: 14px; line-height: 1.4; font-weight: 550; }
-.pw-acts { display: flex; gap: 4px; flex-wrap: wrap; }
-.pw-acts button { border: 0; background: oklch(0 0 0 / .07); color: inherit; font: inherit; font-size: 12px; font-weight: 600; min-height: 28px; padding: 0 10px; border-radius: 999px; cursor: pointer; }
-.pw-acts button:hover { background: oklch(0 0 0 / .14); }
-@keyframes pw-in { from { opacity: 0; transform: translateY(6px) scale(.97); } }
-@media (max-width: 720px) { .pw { bottom: calc(96px + env(safe-area-inset-bottom)); } }
+.pw-pal { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 999px; border: 1px solid oklch(1 0 0 / .08); background: oklch(0.185 0.007 285 / .92); backdrop-filter: blur(8px); box-shadow: var(--float-sm, 0 6px 20px oklch(0 0 0 / .35)); padding: 0; cursor: pointer; transition: transform 200ms var(--ease), border-color 120ms linear; }
+.pw-pal:hover { border-color: oklch(1 0 0 / .18); }
+.pw-pal:active { transform: scale(.96); }
+.pw-pal:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+.pw-say { max-width: min(300px, calc(100vw - 40px)); padding: 12px 14px; border-radius: 16px 16px 16px 6px; background: oklch(0.97 0.003 285); color: oklch(0.15 0.02 300); box-shadow: var(--float, 0 12px 32px oklch(0 0 0 / .4)); transform-origin: 24px 100%; animation: pw-in 260ms cubic-bezier(.16, 1, .3, 1) both; }
+.pw-say p { margin: 0 0 10px; font-size: 14px; line-height: 1.45; font-weight: 550; text-wrap: pretty; }
+.pw-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.pw-acts button { border: 0; background: oklch(0 0 0 / .07); color: inherit; font: inherit; font-size: 12.5px; font-weight: 600; min-height: 30px; padding: 0 12px; border-radius: 999px; cursor: pointer; transition: background-color 120ms linear; }
+.pw-acts button:hover { background: oklch(0 0 0 / .13); }
+.pw-acts button:focus-visible { outline: 2px solid oklch(0.45 0.1 180); outline-offset: 2px; }
+@keyframes pw-in { from { opacity: 0; transform: translateY(6px) scale(.96); } }
+@media (max-width: 720px) {
+  .pw { left: 12px; bottom: calc(88px + env(safe-area-inset-bottom)); }
+  .pw-pal { width: 48px; height: 48px; }
+  .pw-pal svg, .pw-pal img { width: 38px; height: 38px; }
+}
 html[data-focusing] .pw { display: none; }
-@media (prefers-reduced-motion: reduce) { .pw, .pw-pal, .pw-say { transition: none; animation: none; } }
-html.gp-reduce .pw, html.gp-reduce .pw-pal, html.gp-reduce .pw-say { transition: none; animation: none; }
+@media print { .pw { display: none; } }
+@media (prefers-reduced-motion: reduce) { .pw-say { animation: pw-fade 160ms linear both; } }
+html.gp-reduce .pw-say { animation: pw-fade 160ms linear both; }
+@keyframes pw-fade { from { opacity: 0; } }
 /* Photo batch: snap, see the strip, take another or Done. */
 .gp .pb { display: flex; flex-direction: column; gap: 12px; }
 .gp .pb-start { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 180px; border: 1.5px dashed oklch(1 0 0 / .18); border-radius: 16px; background: transparent; color: var(--text); font: inherit; cursor: pointer; text-align: center; padding: 20px; }
@@ -471,3 +479,63 @@ html.gp-reduce .gp .mic-on { animation: none; }
 .gp .sc-list li { display: flex; align-items: center; gap: 4px; }
 .gp .sc-list li[data-skipped] { opacity: .6; }
 .gp .sc-skip { background: none; border: 0; cursor: pointer; padding: 4px 6px; font: inherit; }
+
+/* ── Motion (impeccable animate pass) ──
+   Operate surface: feedback is quick, state changes are short, pages don't perform an entrance.
+   One curve everywhere: exponential ease-out, no snap and no bounce. Exits are faster than entrances.
+   Durations: feedback 120ms · state 200ms · overlays and page changes 260–300ms. */
+:root, .gp { --ease: cubic-bezier(.16, 1, .3, 1); --e: cubic-bezier(.16, 1, .3, 1); --ease-out: cubic-bezier(.16, 1, .3, 1); --t-fb: 120ms; --t-state: 200ms; --t-view: 280ms; }
+html.lenis, html.lenis body { height: auto; }
+html.lenis { scroll-behavior: auto !important; } /* Lenis does the easing; two smoothers fight each other */
+@keyframes up { from { opacity: 0; transform: translateY(6px); } }
+@keyframes slide { from { opacity: 0; transform: translateY(-4px) scale(.985); } }
+@keyframes pop { 45% { transform: scale(1.08); } }
+@keyframes gp-fade { from { opacity: 0; } }
+@keyframes gp-settle { 45% { transform: scale(1.06); } }
+.gp-reveal { animation-duration: var(--t-state); }
+.gp-nothing { animation-duration: var(--t-view); }
+/* Feedback: colour and press are near-instant; only the press scale eases back. */
+.gp :is(button, .btn, .gp-btn, a.t, .row[role="button"]):not(:disabled) { transition: transform var(--t-state) var(--ease), translate var(--t-state) var(--ease), background-color var(--t-fb) linear, border-color var(--t-fb) linear, color var(--t-fb) linear, opacity var(--t-fb) linear; }
+.gp :is(button, .btn, .gp-btn, a.t):not(:disabled):active, .gp .btn:active { transform: scale(.98); transition-duration: 80ms; }
+
+/* Page changes: a short nudge and crossfade instead of a full-width push (which, with Lenis, read as a lurch). */
+::view-transition-old(.gp-fwd), ::view-transition-old(.gp-back) { animation: 140ms cubic-bezier(.4, 0, 1, 1) both gp-vt-leave; }
+::view-transition-new(.gp-fwd) { animation: var(--t-view, 280ms) cubic-bezier(.16, 1, .3, 1) both gp-vt-enter-r; }
+::view-transition-new(.gp-back) { animation: var(--t-view, 280ms) cubic-bezier(.16, 1, .3, 1) both gp-vt-enter-l; }
+@keyframes gp-vt-leave { to { opacity: 0; } }
+@keyframes gp-vt-enter-r { from { opacity: 0; translate: 24px 0; } }
+@keyframes gp-vt-enter-l { from { opacity: 0; translate: -24px 0; } }
+
+/* Hover: the element stays put; tiles that respond do so with a border/surface change, not by moving. */
+.gp a.t:hover, .gp .row[role="button"]:hover { translate: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gp :is(button, .btn, .gp-btn, a.t):not(:disabled):active { transform: none; }
+}
+html.gp-reduce .gp :is(button, .btn, .gp-btn, a.t):not(:disabled):active { transform: none; }
+
+/* ── Type scale ──
+   One even ratio (~1.2): 12.5 label · 14 small · 15 body · 18 card title · 22 section · 30 page title.
+   Before: 12 → 17 → 33, so page titles shouted and everything under them looked tiny. */
+.gp { font-size: 15px; }
+.gp .sm { font-size: 13.5px; line-height: 1.45; }
+.gp .lb { font-size: 12.5px; letter-spacing: .01em; }
+.gp .gp-main h1, .gp .gp-main h1.ta { font-size: clamp(26px, 1.2vw + 15px, 30px); font-weight: 640; letter-spacing: -.028em; line-height: 1.12; text-wrap: balance; }
+.gp .gp-main h2 { font-size: 18px; font-weight: 620; letter-spacing: -.012em; line-height: 1.25; }
+.gp .gp-main h2[style*="font-size: 20"], .gp .gp-main h2[style*="font-size:20"] { font-size: 19px !important; }
+.gp .gp-main h3 { font-size: 15.5px; font-weight: 620; }
+.gp .gp-main p { line-height: 1.55; }
+.gp .gp-main .head .dm, .gp .gp-main .head > .st > span { font-size: 14.5px; }
+@media (max-width: 720px) {
+  .gp .gp-main h1, .gp .gp-main h1.ta { font-size: 25px; }
+  .gp .gp-main h2 { font-size: 17px; }
+}
+/* Pal next to Today's greeting */
+.gp .db-head { display: flex; align-items: center; gap: 14px; }
+.gp .db-pal { flex: none; display: grid; animation: pw-bob 4s ease-in-out infinite; }
+@media (max-width: 720px) { .gp .db-pal { display: none; } }
+@media (prefers-reduced-motion: reduce) { .gp .db-pal { animation: none; } }
+html.gp-reduce .gp .db-pal { animation: none; }
+.gp .sc > .fx.sp { flex-wrap: nowrap; align-items: flex-start; gap: 12px; }
+.gp .sc > .fx.sp > .btn { flex: none; min-height: 36px; padding: 0 14px; }
+@keyframes pw-bob { 50% { transform: translateY(-3px); } }

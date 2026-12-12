@@ -266,7 +266,7 @@ function PalTipsRow() {
   };
   return (
     <section className="t" style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
-      <span className="st" style={{ flex: 1, gap: 2 }}><b>Pal&apos;s tips</b><span className="sm dm">Pal walks along the bottom and shares a study tip now and then.</span></span>
+      <span className="st" style={{ flex: 1, gap: 2 }}><b>Pal&apos;s tips</b><span className="sm dm">Pal sits in the bottom corner and shares a short study tip now and then (a few a day at most). Tap Pal any time for one.</span></span>
       <button type="button" className={on ? "btn" : "btn pri"} aria-pressed={on} onClick={flip}>{on ? "Turn off" : "Turn on"}</button>
     </section>
   );

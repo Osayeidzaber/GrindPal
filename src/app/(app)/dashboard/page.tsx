@@ -131,7 +131,8 @@ export default function Home() {
       <WrappedAuto />
       <PullRefresh onRefresh={() => (tonight.reload(), game.reload(), exams.reload(), open.reload())} />
       <header className="db-head">
-        <div className="st" style={{ gap: 4, minWidth: 0 }}>
+        <span className="db-pal" aria-hidden><Pal state={hour < 12 ? "welcome" : hour < 18 ? "idle" : "sleepy"} size={56} /></span>
+        <div className="st" style={{ gap: 4, minWidth: 0, flex: 1 }}>
           <span className="dm sm">{date ? dayLabel(date, { weekday: "long", day: "numeric", month: "long" }) : "\u00a0"}</span>
           {/* Wait for real data: the built page would otherwise show the build-time greeting. */}
           <h1 className="db-hello">{date && game.data ? `${hello}, ${game.data.player.nickname}` : "\u00a0"}</h1>

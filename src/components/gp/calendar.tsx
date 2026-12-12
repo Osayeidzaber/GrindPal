@@ -19,7 +19,7 @@ type Subj = { id: string; name: string; color: string; slots: Slot[] };
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const nice = (s: string) => new Date(`${s}T12:00:00`).toLocaleDateString("en", { weekday: "long", day: "numeric", month: "short" });
 const short = (s: string) => new Date(`${s}T12:00:00`).toLocaleDateString("en", { weekday: "short", day: "numeric" });
-const spring = { type: "spring", stiffness: 380, damping: 34 } as const;
+const spring = { type: "spring", stiffness: 320, damping: 34 } as const;
 
 /**
  * Homework calendar: every scanned or added homework on the day it's DUE (dates worked out from your timetable,

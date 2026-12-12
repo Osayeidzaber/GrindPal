@@ -1,4 +1,5 @@
 "use client";
+import { Pal } from "@/components/gp/pal";
 import Image from "next/image";
 import { WhyThis } from "@/components/gp/why-this";
 import Link from "next/link";
@@ -184,7 +185,7 @@ export default function TonightMode() {
             <button type="button" className="btn" onClick={lighten} disabled={!items.length}>Lighten tonight</button>
             <button type="button" className="btn" disabled={!items.length || calm} onClick={() => void overwhelmed()}>I&apos;m overwhelmed</button>
           </div>
-          {calm && <p role="status" className="sm">Just these {items.length} tonight, 25 minutes each at most. The rest is still saved and comes back tomorrow. Small steps count.</p>}
+          {calm && <div className="fx" style={{ gap: 10, flexWrap: "nowrap" }}><Pal state="love" size={44} /><p role="status" className="sm" style={{ margin: 0 }}>Just these {items.length} tonight, 25 minutes each at most. The rest is still saved and comes back tomorrow. Small steps count.</p></div>}
         </section>
         <section className="t solid" style={{ background: "var(--orange)", flexDirection: "row", alignItems: "center", gap: 12 }}>
           <Image src="/pal/thinking.svg" alt="" width={54} height={54} />

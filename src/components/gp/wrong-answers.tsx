@@ -1,4 +1,5 @@
 "use client";
+import { Pal } from "./pal";
 import { useState } from "react";
 import { useApi } from "@/lib/client";
 import { QuickCheck } from "./quick-check";
@@ -34,6 +35,7 @@ export function WrongAnswers() {
         const topics = [...new Set(list.filter((w) => w.subject?.id === retest && w.topic).map((w) => w.topic!))];
         return <QuickCheck key={retest} subjectId={retest} chapter={topics.slice(0, 3).join(", ") || bySubject.find((s) => s.id === retest)!.name} />;
       })()}
+      {!list.length && <div className="fx" style={{ gap: 12 }}><Pal state="proud" size={52} /><span className="sm dm">Clean sheet. Take a practice test and Pal will keep track of anything you miss.</span></div>}
       <ol className="wa-list">
         {list.slice(0, 12).map((w, i) => (
           <li key={i}>

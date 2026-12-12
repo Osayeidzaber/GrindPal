@@ -1,4 +1,5 @@
 "use client";
+import { Pal } from "./pal";
 import Link from "next/link";
 import { api, useApi } from "@/lib/client";
 
@@ -17,9 +18,12 @@ export function SetupChecklist() {
   return (
     <section className="t sc" aria-label="Finish setting up">
       <div className="fx sp">
+        <div className="fx" style={{ gap: 12, flexWrap: "nowrap" }}>
+        <span aria-hidden><Pal state={data.finished / data.total > 0.6 ? "proud" : "welcome"} size={44} /></span>
         <div className="st" style={{ gap: 2 }}>
           <h2 style={{ fontSize: 18 }}>Finish setting up</h2>
           <span className="sm dm">{data.finished} of {data.total} done. Each one makes Pal&apos;s plan more accurate.</span>
+        </div>
         </div>
         <button type="button" className="btn" onClick={() => void patch({ dismissed: true })}>Hide</button>
       </div>
