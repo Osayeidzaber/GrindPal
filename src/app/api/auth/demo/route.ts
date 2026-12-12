@@ -12,5 +12,9 @@ export const POST = route(async (request: Request) => {
   const { data, error } = await db.auth.signInWithPassword({ email, password });
   if (error || !data.user) throw new HttpError(503, "The demo is unavailable right now. Try again in a minute.");
   const profile = await getProfile(db, data.user.id);
-  return Response.json({ ok: true, onboarded: profile.onboarded });
+  // Marks this browser's session as a demo (no maxAge, so it ends when the browser closes). The proxy signs the
+  // demo out when it's missing, or when the visitor goes to the start page, log in or sign up.
+  const res = Response.json({ ok: true, onboarded: profile.onboarded });
+  res.headers.append("Set-Cookie", `gp_demo=1; Path=/; HttpOnly; SameSite=Lax${process.env.NODE_ENV === "production" ? "; Secure" : ""}`);
+  return res;
 });

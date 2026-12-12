@@ -54,7 +54,7 @@ npm run dev                       # http://localhost:3000 (only one next dev per
 
 **Env vars** are documented line by line in `.env.example`. On Vercel set at least `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `HASH_SALT`, one AI key, `CLAIM_SECRET` (same value as `app_secrets.claim`), `DEMO_EMAIL`, `DEMO_PASSWORD`, `SITE_URL`. The only browser-visible variable is `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
 
-**Demo account:** `supabase/seed/demo.sql` recreates the sample student (subjects, timetable, tasks, a Physics test in 5 days, marks, focus history, past papers). Re-run it before judging; it resets the account.
+**Demo account:** `supabase/seed/demo.sql` recreates the sample student (subjects, timetable, tasks, a Physics test in 5 days, marks, focus history, past papers). Re-run it before judging; it resets the account. The demo is one-off: "Try the demo" sets a browser-session `gp_demo` cookie, and `src/proxy.ts` signs the demo out (this browser only) when that cookie is gone (browser closed) or the visitor goes to `/`, `/login` or `/signup`, so logging in never lands in the demo.
 
 ---
 

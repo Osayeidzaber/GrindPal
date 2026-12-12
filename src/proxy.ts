@@ -7,6 +7,10 @@ const AUTH_PAGES = ["/login", "/signup"];
 // Parent/teacher area. Students are sent away from it; adults are kept inside it.
 const FAMILY = "/family";
 const SESSION_COOKIE = "gp_session";
+// Set only by "Try the demo" (/api/auth/demo), with no expiry: it dies when the browser closes.
+const DEMO_COOKIE = "gp_demo";
+// Pages where arriving means "I want my own account (or the start page)": a demo session ends here.
+const DEMO_EXIT = ["/", "/login", "/signup"];
 
 /** Block cross-site form/fetch posts to the API (CSRF). Browsers always send Origin on these. */
 function crossSite(request: NextRequest): boolean {
@@ -49,7 +53,18 @@ export async function proxy(request: NextRequest) {
 
   // Validates and refreshes the session. Nothing may run between client creation and this call.
   const { data } = await supabase.auth.getClaims();
-  const signedIn = Boolean(data?.claims);
+  let signedIn = Boolean(data?.claims);
+
+  // The demo is a one-off: it lasts only while the visitor is in it. Going back to the start page, log in or
+  // sign up, or coming back after closing the browser, signs the demo out, so nobody lands in it by accident.
+  // scope "local" ends only this browser's session; other people trying the demo stay signed in.
+  const demoEmail = process.env.DEMO_EMAIL;
+  const email = (data?.claims as { email?: string } | undefined)?.email;
+  if (signedIn && demoEmail && email === demoEmail && (!request.cookies.get(DEMO_COOKIE) || DEMO_EXIT.includes(path))) {
+    await supabase.auth.signOut({ scope: "local" });
+    signedIn = false;
+    response.cookies.set(DEMO_COOKIE, "", { path: "/", maxAge: 0 });
+  }
 
   const redirect = (to: string) => {
     const target = request.nextUrl.clone();

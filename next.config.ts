@@ -33,7 +33,9 @@ const securityHeaders = [
   ...(forceHttps
     ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }]
     : []),
-  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  // Google sign-in opens a popup that must post the login back to this page: plain "same-origin" cuts that
+  // link and leaves the popup stuck on accounts.google.com/gsi/transform.
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
 ];
 
 const nextConfig: NextConfig = {
