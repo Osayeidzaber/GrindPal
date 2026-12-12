@@ -162,7 +162,7 @@ export default function Landing() {
         </div>
         <div className="lp3-wordwrap" aria-hidden>
           <span className="lp3-peek"><Pal state="love" size={120} /></span>
-          <div className="lp3-word">{[..."Grind"].map((c, i) => <span key={i}>{c}</span>)}{[..."Pal"].map((c, i) => <span key={`p${i}`} className="pal">{c}</span>)}</div>
+          <div className="lp3-word">{[..."Grind"].map((c, i) => <span key={i}><i>{c}</i></span>)}{[..."Pal"].map((c, i) => <span key={`p${i}`} className="pal"><i>{c}</i></span>)}</div>
         </div>
         <div className="lp3-foot-bottom"><span>© 2026 GrindPal</span><span><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></span></div>
       </footer>
