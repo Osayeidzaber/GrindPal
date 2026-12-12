@@ -308,7 +308,7 @@ function StudySpace() {
   const topLost = weakest ? [...weakest.lost.entries()].sort((a, b) => b[1] - a[1])[0] : undefined;
   return (
     <section className="t a">
-      <div className="fx sp"><h2>Paper marks from your Study space</h2><Link href="/study" className="copy">Open Study space</Link></div>
+      <div className="fx sp" style={{ flexWrap: "wrap", gap: "8px 12px", alignItems: "center" }}><h2 style={{ margin: 0 }}>Paper marks</h2><Link href="/study" className="btn" style={{ minHeight: 40 }}>Open Study space →</Link></div>
       {error && <ErrorNote>{error}</ErrorNote>}
       {loading && !data ? <Rows n={3} h={44} /> : !rows.length ? (
         <p className="sm dm">No paper attempts yet. Log one in your <Link href="/study" style={{ color: "var(--mint)" }}>Study space</Link> and the marks show up here.</p>

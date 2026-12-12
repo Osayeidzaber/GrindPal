@@ -1,4 +1,5 @@
 "use client";
+import { MathText } from "@/components/gp/math-text";
 import { Empty } from "@/components/gp/empty";
 import Link from "next/link";
 import { usePersona } from "@/components/gp/shaped";
@@ -20,6 +21,7 @@ type Quiz = { quizId: string; mode: string; secondsPerQuestion: number; question
 type Result = { score: number; total: number; percent: number; weakTopics: string[]; addedTopics?: string[]; review: { question: string; options: string[]; answer_index: number; explanation: string; chosen: number | null; correct: boolean }[] };
 type Cards = { cards: { id: string; front: string; back: string }[] };
 
+
 export default function Learn() {
   const [tab, setTab] = useState<"test" | "cards" | "notes" | "teach" | "technique">("test");
   // Drawer and tab-bar shortcuts land here as /learn#notes, #technique, #test, #cards.
@@ -38,30 +40,18 @@ export default function Learn() {
       <div className="head">
         <div className="st" style={{ gap: 4 }}>
           <h1 className="ta"><span>Study</span></h1>
-          <span className="dm">{due.data ? `${due.data.cards.length} card${due.data.cards.length === 1 ? "" : "s"} due` : "Practice tests, flashcards and Teach Pal"}</span>
+          {due.data?.cards.length && tab !== "cards" ? (
+            <button type="button" className="copy lr-duelink" onClick={() => setTab("cards")}>{due.data.cards.length} flashcard{due.data.cards.length === 1 ? "" : "s"} due · review now</button>
+          ) : (
+            <span className="dm">Practice tests, flashcards, notes and Teach Pal</span>
+          )}
         </div>
         <span className="lr-tabs"><Segmented label="Study mode" value={tab} onChange={setTab} options={[{ value: "test", label: <><span className="ph-hide">Practice test</span><span className="ph-only">Test</span></> }, { value: "cards", label: <><span className="ph-hide">Flashcards</span><span className="ph-only">Cards</span></> }, { value: "notes", label: "Notes" }, { value: "teach", label: "Teach Pal" }, { value: "technique", label: <><span className="ph-hide">Exam technique</span><span className="ph-only">Technique</span></> }]} /></span>
       </div>
       <div className="g a">
-        <section className={tab === "technique" ? "c9" : "c9 t hero"} style={tab === "technique" ? undefined : { padding: 24 }}>
+        <section className={tab === "technique" ? "c12" : "c12 t hero"} style={tab === "technique" ? undefined : { padding: 24 }}>
           <Swap k={tab}>{tab === "test" ? <Test /> : tab === "cards" ? <Flashcards /> : tab === "notes" ? <Notes /> : tab === "technique" ? <Technique /> : <TeachPal />}</Swap>
         </section>
-        <aside className="c3 st lr-side merge" style={{ gap: 12 }}>
-          {/* One headline number for the session, then a quiet explainer: the tabs above are the only mode switch. */}
-          <button type="button" className="t solid lr-due" style={{ background: "var(--lav)" }} onClick={() => setTab("cards")}>
-            <span className="sm">Flashcards due</span>
-            <span className="big roll" style={{ fontSize: 48 }}>{due.data ? due.data.cards.length : "–"}</span>
-            <span className="sm">{due.data?.cards.length ? "Ten minutes clears most of them." : "Nothing due. Make cards from a note."}</span>
-          </button>
-          <details className="t lr-modes">
-            <summary>What each mode does</summary>
-            <dl>
-              {([["Flashcards", "Come back right before you'd forget them."], ["Practice test", "Timed questions on your weak topics."], ["Notes", "Summarise a note or turn it into cards."], ["Teach Pal", "Explain a topic; see what you missed."], ["Exam technique", "Decode a question's command word and marks."]] as const).map(([t, d]) => (
-                <div key={t}><dt>{t}</dt><dd className="sm dm">{d}</dd></div>
-              ))}
-            </dl>
-          </details>
-        </aside>
         {tab === "test" && <div className="c12"><WrongAnswers /></div>}
       </div>
     </div>
@@ -146,13 +136,13 @@ function Test() {
             <details key={i} style={{ display: "block" }}>
               <summary style={{ cursor: "pointer", display: "flex", gap: 12, alignItems: "center", minHeight: 36 }}>
                 <StatusMark status={r.correct ? "done" : "failed"} size={20} errorColor="var(--pink)" />
-                <span style={{ flex: 1 }}>{r.question}</span>
+                <span style={{ flex: 1 }}><MathText>{r.question}</MathText></span>
               </summary>
               <p style={{ marginTop: 12, fontSize: 14 }}>
-                Answer: <b>{r.options[r.answer_index]}</b>
-                {!r.correct && r.chosen !== null && <span className="gp-dim"> · you chose {r.options[r.chosen]}</span>}
+                Answer: <b><MathText>{r.options[r.answer_index]}</MathText></b>
+                {!r.correct && r.chosen !== null && <span className="gp-dim"> · you chose <MathText>{r.options[r.chosen]}</MathText></span>}
               </p>
-              <p className="gp-dim" style={{ marginTop: 8, fontSize: 14 }}>{r.explanation}</p>
+              <p className="gp-dim" style={{ marginTop: 8, fontSize: 14 }}><MathText>{r.explanation}</MathText></p>
             </details>
           ))}
         </div>
@@ -179,11 +169,11 @@ function Test() {
             <b aria-live="polite">{left}</b>
           </Ring>
         </div>
-        <h2 style={{ fontSize: "clamp(21px, 5.5vw, 28px)", lineHeight: 1.3 }}>{cur.question}</h2>
+        <h2 style={{ fontSize: "clamp(21px, 5.5vw, 28px)", lineHeight: 1.3 }}><MathText>{cur.question}</MathText></h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
           {cur.options.map((o, i) => (
             <button key={i} type="button" className="gp-btn" disabled={busy} style={{ minHeight: 58, justifyContent: "flex-start", borderRadius: "var(--r-in)", fontSize: 16, textAlign: "left", whiteSpace: "normal", gap: 12, background: "var(--surface)" }} onClick={() => pick(i)}>
-              <b style={{ color: "var(--mint)" }}>{"ABCD"[i]}</b> {o}
+              <b style={{ color: "var(--mint)" }}>{"ABCD"[i]}</b> <MathText>{o}</MathText>
             </button>
           ))}
         </div>
@@ -267,52 +257,94 @@ function QuizHistory({ names }: { names: Record<string, string> }) {
   );
 }
 
+type Card = { id: string; subject_id: string | null; topic: string | null; front: string; back: string; due_on: string };
+const deckKey = (c: Pick<Card, "subject_id" | "topic">) => `${c.subject_id ?? ""}|${c.topic ?? ""}`;
+
 function Flashcards() {
-  const { data, error, loading, setData } = useApi<Cards>("/api/flashcards?due=1");
+  const due = useApi<{ cards: Card[] }>("/api/flashcards?due=1");
+  const all = useApi<{ cards: Card[] }>("/api/flashcards");
+  const subs = useApi<Subjects>("/api/subjects");
+  const [deck, setDeck] = useState("due"); // "due" or "<subject id>|<topic>"
+  const [done, setDone] = useState<Set<string>>(() => new Set()); // reviewed in this sitting
   const [flip, setFlip] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const card = data?.cards[0];
 
+  const names = Object.fromEntries((subs.data?.subjects ?? []).map((x) => [x.id, x.name]));
+  const decks = Object.values(
+    (all.data?.cards ?? []).reduce<Record<string, { key: string; label: string; n: number }>>((acc, c) => {
+      const k = deckKey(c);
+      acc[k] ??= { key: k, label: [c.subject_id ? names[c.subject_id] ?? "Subject" : "No subject", c.topic ?? "General"].join(" · "), n: 0 };
+      acc[k].n++;
+      return acc;
+    }, {}),
+  ).sort((a, b) => a.label.localeCompare(b.label));
+  const source = deck === "due" ? due.data?.cards : all.data?.cards.filter((c) => deckKey(c) === deck);
+  const queue = (source ?? []).filter((c) => !done.has(c.id));
+  const card = queue[0];
+  const loading = deck === "due" ? due.loading : all.loading;
+  const error = due.error || all.error;
+
+  const pick = (k: string) => (setDeck(k), setDone(new Set()), setFlip(false), setErr(null));
   const answer = async (review: "knew" | "forgot") => {
-    if (!card || !data) return;
+    if (!card) return;
     setFlip(false);
-    const before = data;
-    setData({ cards: data.cards.slice(1) }); // optimistic: next card straight away
+    setDone((d) => new Set(d).add(card.id)); // optimistic: next card straight away
     try {
       await api(`/api/flashcards/${card.id}`, { method: "PATCH", body: { review } });
+      if (due.data && review === "knew") due.setData({ cards: due.data.cards.filter((c) => c.id !== card.id) });
     } catch (e) {
-      setData(before); // put the card back so the review isn't silently lost
+      setDone((d) => { const n = new Set(d); n.delete(card.id); return n; }); // put it back so the review isn't lost
       setErr((e as Error).message);
     }
   };
 
   const rescue = () => {
+    pick("due");
     const el = document.getElementById("fc-card");
     el?.scrollIntoView({ behavior: "smooth", block: "center" });
     el?.focus({ preventScroll: true });
   };
 
-  if (loading)
-    return (
-      <div className="st" style={{ gap: 12 }} aria-busy="true" aria-label="Loading cards">
-        <Skeleton h={20} w={160} />
-        <Skeleton h={220} />
-        <div className="fx" style={{ gap: 8 }}><Skeleton h={54} /><Skeleton h={54} /></div>
-      </div>
-    );
   return (
-    <div className="gp-stack" style={{ gap: 16, maxWidth: 720 }}>
-      <MemoryForecast onRescue={rescue} />
-      <ErrorNote>{error || err}</ErrorNote>
-      {!card ? (
-        <div className="gp-stack" style={{ alignItems: "center", textAlign: "center", gap: 8, padding: "32px 0" }}>
-          <Pal state="sleepy" size={72} />
-          <h2>All caught up</h2>
-          <Empty mood="done" text="No cards due today. Make new ones from your notes." cta="Go to my notes" href="/learn#notes" />
+    <div className="gp-stack" style={{ gap: 16, maxWidth: 720, width: "100%" }}>
+      <div className="fx sp" style={{ gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
+        <div className="st" style={{ gap: 4 }}>
+          <h2 style={{ margin: 0 }}>Flashcards</h2>
+          <span className="sm dm">Review what&apos;s due, or pick a topic to practise now.</span>
         </div>
+        <div style={{ minWidth: 220, flex: "0 1 300px" }}>
+          <Select
+            label="Cards to review"
+            value={deck}
+            onChange={pick}
+            options={[{ value: "due", label: `Due today (${due.data?.cards.length ?? 0})` }, ...decks.map((d) => ({ value: d.key, label: `${d.label} (${d.n})` }))]}
+          />
+        </div>
+      </div>
+      {deck === "due" && <MemoryForecast onRescue={rescue} />}
+      <ErrorNote>{error || err}</ErrorNote>
+      {loading ? (
+        <div className="st" style={{ gap: 12 }} aria-busy="true" aria-label="Loading cards">
+          <Skeleton h={220} />
+          <div className="fx" style={{ gap: 8 }}><Skeleton h={54} /><Skeleton h={54} /></div>
+        </div>
+      ) : !card ? (
+        !done.size && !decks.length ? (
+          <Empty mood="done" text="No flashcards yet. Make some from a note and they show up here, sorted by topic." cta="Go to my notes" href="/learn#notes" />
+        ) : (
+          <div className="gp-stack" style={{ alignItems: "center", textAlign: "center", gap: 8, padding: "32px 0" }}>
+            <Pal state={done.size ? "celebrate" : "sleepy"} size={72} />
+            <h2>{done.size ? `Done: ${done.size} card${done.size === 1 ? "" : "s"} reviewed` : deck === "due" ? "All caught up" : "No cards here yet"}</h2>
+            {deck === "due" ? (
+              <span className="sm dm">Nothing else due today. Pick a topic above to practise anyway.</span>
+            ) : (
+              <button type="button" className="btn" onClick={() => setDone(new Set())}>Go through this topic again</button>
+            )}
+          </div>
+        )
       ) : (
         <>
-          <span className="gp-dim">{data!.cards.length} due today</span>
+          <span className="gp-dim">{queue.length} left{deck === "due" ? " due today" : " in this topic"}{card.topic ? ` · ${card.topic}` : ""}</span>
           <div id="fc-card">
             <FlipCard
               key={card.id}
@@ -326,7 +358,7 @@ function Flashcards() {
                 <div style={{ height: "100%", padding: 28, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", textAlign: "center", gap: 12 }}>
                   <span className="gp-tag">Question</span>
                   <div style={{ fontSize: "clamp(20px, 5.2vw, 26px)", fontWeight: 600, lineHeight: 1.35, maxWidth: "34ch", overflowY: "auto" }}>
-                    {card.front}
+                    <MathText>{card.front}</MathText>
                   </div>
                   <span className="gp-note">Tap or drag to flip</span>
                 </div>
@@ -335,7 +367,7 @@ function Flashcards() {
                 <div style={{ height: "100%", padding: 28, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", textAlign: "center", gap: 12 }}>
                   <span className="gp-tag" style={{ background: "oklch(0.88 0.08 180 / .16)", color: "var(--mint)" }}>Answer</span>
                   <div style={{ fontSize: "clamp(19px, 4.8vw, 24px)", fontWeight: 600, lineHeight: 1.4, maxWidth: "38ch", overflowY: "auto" }}>
-                    {card.back}
+                    <MathText>{card.back}</MathText>
                   </div>
                   <span className="gp-note">How well did you remember?</span>
                 </div>

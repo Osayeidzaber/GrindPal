@@ -1,4 +1,5 @@
 "use client";
+import { MathText } from "@/components/gp/math-text";
 import { Empty } from "./empty";
 import { useConfirm } from "@/components/gp/confirm";
 import { useRef, useState } from "react";
@@ -7,6 +8,7 @@ import { toast } from "sonner";
 import { api, useApi } from "@/lib/client";
 import { ErrorNote, Rows, Pending } from "./ui";
 import { Select } from "./select";
+import { MicButton } from "./mic";
 
 type Note = { id: string; title: string; content: string; summary: Summary | null; subject_id: string | null; topic: string | null; updated_at: string };
 type Subjects = { subjects: { id: string; name: string; color: string; topics: { title: string }[] }[] };
@@ -115,7 +117,10 @@ export function Notes() {
             <input className="gp-input" required maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Photosynthesis" />
           </label>
           <label className="gp-label">
-            Notes
+            <span className="fx sp" style={{ alignItems: "center" }}>
+              Notes
+              <MicButton label="Speak notes" onText={(t) => setForm((f) => ({ ...f, content: f.content ? `${f.content.replace(/\s+$/, "")}\n${t}` : t }))} />
+            </span>
             <SelectBar field={field} value={form.content} onChange={(content) => setForm({ ...form, content })} subjectId={about.subject_id || null} />
             <textarea ref={field} className="gp-input" rows={10} maxLength={20000} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} style={{ minHeight: 200, paddingBlock: 12, resize: "vertical" }} />
           </label>
@@ -148,11 +153,11 @@ export function Notes() {
         {summary && (
           <div className="gp-stack" aria-label="Summary">
             <h3 className="gp-title">Key points</h3>
-            <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6 }}>{summary.s.key_points.map((k, i) => <li key={i}>{k}</li>)}</ul>
+            <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6 }}>{summary.s.key_points.map((k, i) => <li key={i}><MathText>{k}</MathText></li>)}</ul>
             {summary.s.key_terms.length > 0 && (
               <div className="gp-list">
                 {summary.s.key_terms.map((t, i) => (
-                  <div key={i} style={{ display: "block" }}><b>{t.term}</b> <span className="gp-dim">— {t.meaning}</span></div>
+                  <div key={i} style={{ display: "block" }}><b><MathText>{t.term}</MathText></b> <span className="gp-dim">— <MathText>{t.meaning}</MathText></span></div>
                 ))}
               </div>
             )}
@@ -167,7 +172,7 @@ export function Notes() {
               {drafts.cards.map((c, i) => (
                 <label key={i} style={{ cursor: "pointer" }}>
                   <input type="checkbox" checked={c.keep} onChange={() => setDrafts({ ...drafts, cards: drafts.cards.map((d, j) => (j === i ? { ...d, keep: !d.keep } : d)) })} style={{ width: 20, height: 20, accentColor: "var(--mint)" }} />
-                  <span style={{ flex: 1 }}><b>{c.front}</b><span className="gp-dim" style={{ display: "block" }}>{c.back}</span></span>
+                  <span style={{ flex: 1 }}><b><MathText>{c.front}</MathText></b><span className="gp-dim" style={{ display: "block" }}><MathText>{c.back}</MathText></span></span>
                 </label>
               ))}
             </div>

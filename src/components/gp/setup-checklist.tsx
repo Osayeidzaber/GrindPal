@@ -1,6 +1,7 @@
 "use client";
 import { Pal } from "./pal";
 import Link from "next/link";
+import { toast } from "sonner";
 import { api, useApi } from "@/lib/client";
 
 type Step = { key: string; title: string; href: string; done: boolean; skipped: boolean };
@@ -13,7 +14,17 @@ type Progress = { steps: Step[]; finished: number; total: number; next: Step | n
 export function SetupChecklist() {
   const { data, setData } = useApi<Progress>("/api/setup/progress");
   if (!data || data.dismissed || data.finished >= data.total) return null;
-  const patch = async (body: Record<string, unknown>) => setData(await api<Progress>("/api/setup/progress", { method: "PATCH", body }));
+  // Optimistic: the card reacts on tap; the server catches up (and is put back if the save fails).
+  const patch = async (body: { dismissed?: boolean; skip?: string }) => {
+    const before = data;
+    setData({ ...data, dismissed: body.dismissed ?? data.dismissed, steps: data.steps.map((s) => (s.key === body.skip ? { ...s, skipped: true } : s)) });
+    try {
+      setData(await api<Progress>("/api/setup/progress", { method: "PATCH", body }));
+    } catch (e) {
+      setData(before);
+      toast.error((e as Error).message || "Couldn't save that. Try again.");
+    }
+  };
   const open = data.steps.filter((s) => !s.done);
   return (
     <section className="t sc" aria-label="Finish setting up">

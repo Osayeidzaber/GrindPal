@@ -78,7 +78,7 @@ src/
     api/**                     67 JSON routes (see docs/BACKEND.md)
   lib/
     api.ts                     route(), HttpError, parseBody, requireUser/Student/Guardian, rate limits, Profile
-    client.ts                  BROWSER: api<T>(), useApi() (shared cache), fmtMin()
+    client.ts                  BROWSER: api<T>(), useApi() (shared cache: fresh 60 s, kept in sessionStorage for reloads, wiped on sign-in/out; any write marks it stale), preload(), fmtMin()
     supabase/server.ts         server-only Supabase client
     ai/openrouter.ts           provider chain, generateText/generateJson, AI_DISCLAIMER
     ai/guard.ts                withAI(): per-account cache → daily allowance → call → save (cache + Saved by Pal)
@@ -252,5 +252,7 @@ Plan: [docs/PLAN.md](docs/PLAN.md); real student problems and personas: [docs/SC
 - Tonight: weakest-chapter revision, "Lighten tonight" (moves) and "I'm overwhelmed" (`?light=1`).
 - Learn → Practice test: `WrongAnswers` list with per-subject retest.
 - Diary: several pages / class-chat screenshots at once, batches of 6.
-- Voice: `MicButton` (`src/components/gp/mic.tsx`) in Teach Pal ("Say it out loud") and Ask Pal → `/api/transcribe`.
+- Voice: `MicButton` (`src/components/gp/mic.tsx`) in Teach Pal ("Say it out loud"), Notes ("Speak notes") and Ask Pal → `/api/transcribe`.
+- Maths: `MathText` (`src/components/gp/math-text.tsx`, KaTeX) renders $…$, \(…\), \[…\] and bare `\frac{}{}` in quizzes, flashcards, notes, wrong answers and Ask Pal; the splitter is `src/lib/math-split.ts` (self-checked). Every text AI call is told to wrap maths in $…$ (`openrouter.ts`).
+- Flashcards: a deck picker (Due today, or any subject · topic) lets students practise a topic now; reviews still move cards through the Leitner boxes.
 - Pal walker (`pal-walker.tsx`) with 130+ tips (`src/lib/pal-tips.ts`); toggle in Settings.

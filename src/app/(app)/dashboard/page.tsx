@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ExamModeBanner, usePersona } from "@/components/gp/shaped";
 import { NextUpCard, type NextUp } from "@/components/gp/next-up";
 import StatusMark from "@/components/rb/StatusMark";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { Pal } from "@/components/gp/pal";
 import { api, fmtMin, useApi } from "@/lib/client";
@@ -36,6 +36,8 @@ type Exams = { exams: { id: string; title: string; exam_date: string; daysLeft: 
 type Subjects = { subjects: { id: string; name: string; color: string; slots: { day_of_week: number; start_time: string }[] }[] };
 
 const dayLabel = (iso: string, opts: Intl.DateTimeFormatOptions) => new Date(`${iso}T12:00:00`).toLocaleDateString("en", opts);
+
+const noSub = () => () => {};
 
 export default function Home() {
   const tonight = useApi<Tonight>("/api/tonight");
@@ -105,7 +107,8 @@ export default function Home() {
   const schoolDay = date ? [1, 2, 3, 4, 5, 6, 7].map((n) => addDaysIso(date, n)).find((d) => classesOn(d).length) : undefined;
   const classes = schoolDay ? classesOn(schoolDay) : [];
 
-  const hour = date ? new Date().getHours() : 12;
+  const clock = useSyncExternalStore(noSub, () => new Date().getHours(), () => -1); // -1 on the server and while hydrating
+  const hour = date && clock >= 0 ? clock : 12;
   const hello = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
   const doneCount = items.filter((i) => i.taskId && done.has(i.taskId)).length;

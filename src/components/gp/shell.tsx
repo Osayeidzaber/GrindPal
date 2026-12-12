@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, ViewTransition, type ReactNode } from "react";
 import { MotionConfig } from "motion/react";
 import { Toaster } from "sonner";
-import { useApi } from "@/lib/client";
+import { preload, useApi } from "@/lib/client";
 import { BrandLogo } from "./brand";
 import { Pal } from "./pal";
 import { applyPrefs } from "./prefs";
@@ -192,6 +192,11 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (me.data) applyPrefs(me.data.profile);
   }, [me.data]);
+  // Once signed in, quietly load what the main pages need so moving around costs no waiting (and no repeat calls).
+  const signedIn = !!me.data;
+  useEffect(() => {
+    if (signedIn) preload(["/api/subjects", "/api/tasks?status=open", "/api/tasks", "/api/exams", "/api/tonight", "/api/setup/progress"]);
+  }, [signedIn]);
   const current = ORDER.findIndex((h) => path.startsWith(h));
   const title = Object.entries(TITLES).find(([h]) => path.startsWith(h))?.[1] ?? "";
   const [menu, setMenuState] = useState(false);

@@ -11,6 +11,7 @@ export function SmoothScroll() {
     const html = document.documentElement;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || html.classList.contains("gp-reduce")) return;
     const lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 0.9, smoothWheel: true, allowNestedScroll: true, anchors: { offset: -80 } });
+    (window as unknown as { __lenis?: Lenis }).__lenis = lenis; // the tour scrolls through Lenis so the two never fight
     let id = 0;
     const raf = (t: number) => {
       lenis.raf(t);
@@ -21,7 +22,7 @@ export function SmoothScroll() {
     const sync = () => (html.hasAttribute("data-focusing") || html.classList.contains("gp-reduce") ? lenis.stop() : lenis.start());
     const mo = new MutationObserver(sync);
     mo.observe(html, { attributes: true, attributeFilter: ["data-focusing", "class"] });
-    return () => (cancelAnimationFrame(id), mo.disconnect(), lenis.destroy());
+    return () => { cancelAnimationFrame(id); mo.disconnect(); lenis.destroy(); delete (window as unknown as { __lenis?: Lenis }).__lenis; };
   }, []);
   return null;
 }

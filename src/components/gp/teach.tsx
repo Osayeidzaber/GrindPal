@@ -1,4 +1,5 @@
 "use client";
+import { MathText } from "@/components/gp/math-text";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { MicButton } from "./mic";
@@ -197,7 +198,7 @@ export function TeachPal() {
                         doneOpacity={1}
                         ariaLabel={`Keep flashcard: ${c.front}`}
                         onChange={(checked) => setKeep((k) => { const n = new Set(k); if (checked) n.add(i); else n.delete(i); return n; })}
-                        label={<span style={{ display: "flex", flexDirection: "column", gap: 4 }}><b>{c.front}</b><small className="gp-dim">{c.back}</small></span>}
+                        label={<span style={{ display: "flex", flexDirection: "column", gap: 4 }}><b><MathText>{c.front}</MathText></b><small className="gp-dim"><MathText>{c.back}</MathText></small></span>}
                       />
                     </li>
                   ))}

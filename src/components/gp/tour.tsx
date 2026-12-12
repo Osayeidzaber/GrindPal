@@ -19,8 +19,8 @@ const ALL: Step[] = [
   { path: "/dashboard", sel: "aside.c4", title: "Next exam and streak", body: "Days to your next exam (tap for its revision plan) and your study streak." },
   { path: "/dashboard", text: "Time per subject", title: "Time per subject", body: "How much you've studied each subject this week against its target. Tap a subject to change its target." },
   { path: "/dashboard", text: "Heads up", title: "Heads up", body: "Pal spots crunches before they happen: three things due the same day, or a subject that's had no time." },
-  { path: "/work", text: "What was set", title: "My work", body: "Every homework, test and deadline in one list, grouped by when it's due. Tick to mark done, tick again for not done, or edit and delete." },
-  { path: "/diary", sel: ".diary-snap", quick: true, title: "Snap your diary", body: "Take a photo of today's diary page, or type it underneath. Old pages work too. The photo is deleted right after reading." },
+  { path: "/work", sel: "[aria-label=\"Your work\"]", title: "My work", body: "Every homework, test and deadline in one list, grouped by when it's due. Tick to mark done, tick again for not done, or edit and delete." },
+  { path: "/diary", sel: ".diary-snap", quick: true, title: "Snap your diary", body: "Snap today's diary pages (take as many as you need, then Done) or add a screenshot of the class chat. You can also type it underneath. Photos are deleted right after reading." },
   { path: "/diary", text: "What happens next", title: "Check before it's saved", body: "Pal reads it and works out due dates from your timetable. Simple lines like \"Physics: worksheet by Fri\" are read without AI. You untick anything wrong, then add it." },
   { path: "/tonight", sel: ".t.hero", quick: true, title: "One task at a time", body: "Tonight walks you through each task with a timer. Start with just 10 minutes; you can stop after that." },
   { path: "/tonight", text: "Up next", title: "What's next", body: "Your list for tonight, ticking itself off as you finish." },
@@ -28,12 +28,12 @@ const ALL: Step[] = [
   { path: "/tonight", text: "Tonight so far", title: "Recall and breaks", body: "After each task: a two-minute recall (write what you'd forget), then a 5-minute break before the next one." },
   { path: "/focus", sel: ".t.hero", quick: true, title: "Focus timer", body: "25 minutes, your own length, or a short or long break. Every minute counts even if you stop early; breaks don't count as study." },
   { path: "/focus", text: "+ New task", title: "Add a task or goal here", body: "Need something to work on? Add a task (it's picked for this session) or a goal, without leaving the timer." },
-  { path: "/learn", sel: ".st-mode", quick: true, title: "Ways to study", body: "Practice tests on weak topics, flashcards that return right before you'd forget, notes, Teach Pal, and Exam technique: decode any question's command word and marks." },
-  { path: "/learn", sel: ".c9.t.hero", title: "Your study panel", body: "In Notes, pick a subject and topic, then make flashcards. \"Term: meaning\" lines become cards with no AI at all." },
+  { path: "/learn", sel: ".lr-tabs", quick: true, title: "Ways to study", body: "Practice tests on weak topics, flashcards that return right before you'd forget, notes, Teach Pal, and Exam technique: decode any question's command word and marks." },
+  { path: "/learn", sel: ".c12.t.hero", title: "Your study panel", body: "In Notes, pick a subject and topic, then make flashcards. \"Term: meaning\" lines become cards with no AI at all." },
   { path: "/papers", text: "Past papers", title: "Past papers", body: "Sit a past paper timed, like the real exam. Mark it, log where you lost marks, and add the board's grade thresholds to see your grade and how many marks you need for the next one." },
   { path: "/schedule", sel: "[aria-label=\"This week's timetable\"]", title: "Your week", body: "Your timetable for the week. Lessons with homework due show in orange. Tap a lesson to see that day." },
   { path: "/schedule", text: "Homework calendar", title: "Homework calendar", body: "Tap any day to see its classes and what's due." },
-  { path: "/schedule", sel: "#exams", title: "Exams", body: "Add, edit or delete tests. Each one gets a revision plan, weakest topics first." },
+  { path: "/exams", text: "Tests and exams", title: "Exams", body: "Add a test in three taps: subject, when, done. Each one gets a revision plan that starts with your weakest chapters." },
   { path: "/subjects", sel: "article.t", title: "Subjects and topics", body: "Each subject's study time, homework and quiz average. Tap a topic to mark it not yet, shaky or solid." },
   { path: "/goals", text: "New goal", title: "Goals that track themselves", body: "Pick study time, homework or quiz score. Progress fills in from what you already do." },
   { path: "/progress", text: "Minutes studied per day", title: "Progress", body: "Study time by day and subject, quiz trends, and below: your marks and predicted grades." },
@@ -50,7 +50,7 @@ const PAGE: Record<string, { name: string; pal: PalState }> = {
   "/tonight": { name: "Tonight", pal: "focus" }, "/focus": { name: "Focus", pal: "focus" }, "/learn": { name: "Study", pal: "thinking" },
   "/schedule": { name: "Planner", pal: "grind" }, "/subjects": { name: "Subjects", pal: "proud" }, "/goals": { name: "Goals", pal: "hyped" },
   "/progress": { name: "Progress", pal: "proud" }, "/play": { name: "Pal & rewards", pal: "celebrate" }, "/friends": { name: "Friends", pal: "love" },
-  "/settings": { name: "Settings", pal: "idle" }, "/papers": { name: "Past papers", pal: "focus" }, "/about": { name: "How it works", pal: "thinking" },
+  "/settings": { name: "Settings", pal: "idle" }, "/exams": { name: "Exams", pal: "focus" }, "/papers": { name: "Past papers", pal: "focus" }, "/about": { name: "How it works", pal: "thinking" },
 };
 const MODE = "gp_tour_mode";
 
@@ -70,6 +70,17 @@ const write = (k: string, v: string | null) => {
   } catch {}
 };
 
+type Box = { top: number; left: number; width: number; height: number };
+type Side = "below" | "above" | "right" | "left" | "sheet";
+
+const CARD_W = 400, CARD_H = 260, GAP = 20;
+/** Where the card sits relative to the spotlight: below, else above, else beside; else a bottom sheet. */
+function pickSide(r: Box): Side {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  if (vw <= 720) return "sheet";
+  return r.top + r.height + GAP + CARD_H < vh ? "below" : r.top - GAP - CARD_H > 0 ? "above" : r.left + r.width + GAP + CARD_W < vw ? "right" : r.left - GAP - CARD_W > 0 ? "left" : "sheet";
+}
+
 function findTarget(s: Step): Element | null {
   if (s.welcome) return null;
   if (s.sel) return document.querySelector(`${s.sel}:not([aria-hidden="true"])`);
@@ -85,8 +96,10 @@ export function Tour() {
   const [mode, setModeState] = useState<"quick" | "full">("quick");
   const STEPS = mode === "quick" ? QUICK : ALL;
   const setMode = (m: "quick" | "full") => (write(MODE, m), setModeState(m));
-  const [rect, setRect] = useState<DOMRect | null>(null);
+  const [rect, setRect] = useState<Box | null>(null);
   const [missing, setMissing] = useState(false);
+  const [settled, setSettled] = useState(false); // card shows once the page has stopped scrolling to the target
+  const [side, setSide] = useState<Side | null>(null); // chosen once per step, so the card never flips while things move
 
   // Start: first visit to Today, or ?tour=1 (Settings → Show the tour again). Resume mid-tour across pages.
   useEffect(() => {
@@ -101,22 +114,36 @@ export function Tour() {
 
   const s = step === null ? null : STEPS[step] ?? null;
 
-  // Go to the step's page, then wait for its feature to appear and spotlight it.
+  // Go to the step's page, wait for its feature, scroll it to the middle (through Lenis when it's on), then spotlight it.
+  // The previous spotlight stays put and glides to the new target: the screen never flashes dark between steps.
   useEffect(() => {
     if (!s) return;
     write(AT, String(step));
-    if (s.welcome) return; // the welcome card shows wherever you are; the spotlight is cleared on cleanup
+    const reset = setTimeout(() => (setSettled(false), setSide(null)), 0);
+    if (s.welcome) {
+      const t = setTimeout(() => (setRect(null), setSettled(true)), 0);
+      return () => (clearTimeout(reset), clearTimeout(t));
+    }
     if (!path.startsWith(s.path)) {
       router.push(s.path);
-      return;
+      return () => clearTimeout(reset);
     }
     let tries = 0;
     let raf = 0;
     let el: Element | null = null;
-    // Pages swap loading placeholders for real content: if our element left the page, find it again.
-    const measure = () => {
+    let still = 0;
+    let prev: Box | null = null;
+    let cap: ReturnType<typeof setTimeout> | undefined;
+    const track = () => {
       if (el && !el.isConnected) el = findTarget(s);
-      if (el) setRect(el.getBoundingClientRect());
+      if (el) {
+        const r = el.getBoundingClientRect();
+        const next = { top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) };
+        const same = prev && Math.abs(prev.top - next.top) < 1 && Math.abs(prev.left - next.left) < 1 && prev.width === next.width && prev.height === next.height;
+        if (!same) { setRect(next); still = 0; } else if (++still === 8) { setSettled(true); setSide((cur) => cur ?? pickSide(next)); } // ~8 still frames
+        prev = next;
+      }
+      raf = requestAnimationFrame(track);
     };
     const poll = setInterval(() => {
       el = findTarget(s);
@@ -124,16 +151,22 @@ export function Tour() {
       if (el) {
         clearInterval(poll);
         setMissing(false);
-        el.scrollIntoView({ block: "center", behavior: "smooth" });
-        const track = () => (measure(), (raf = requestAnimationFrame(track)));
+        const r = el.getBoundingClientRect();
+        const y = window.scrollY + r.top - Math.max(80, (window.innerHeight - Math.min(r.height, window.innerHeight * 0.6)) / 2);
+        const lenis = (window as unknown as { __lenis?: { scrollTo: (t: number, o?: { duration?: number }) => void } }).__lenis;
+        if (lenis) lenis.scrollTo(Math.max(0, y), { duration: 0.7 });
+        else window.scrollTo({ top: Math.max(0, y), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
         track();
+        // Something on the page may keep moving a little (a bobbing Pal, a live timer): show the card by 0.9 s regardless.
+        cap = setTimeout(() => { if (prev) { setSettled(true); setSide((cur) => cur ?? pickSide(prev!)); } }, 900);
       } else if (tries > 25) {
         clearInterval(poll);
         setRect(null);
         setMissing(true);
+        setSettled(true);
       }
-    }, 150);
-    return () => (clearInterval(poll), cancelAnimationFrame(raf), setRect(null));
+    }, 120);
+    return () => (clearTimeout(reset), clearTimeout(cap), clearInterval(poll), cancelAnimationFrame(raf));
   }, [s, step, path, router]);
 
   const finish = useCallback(() => {
@@ -162,24 +195,25 @@ export function Tour() {
   const vh = typeof window === "undefined" ? 800 : window.innerHeight;
   const phone = vw <= 720;
   // Card goes below the spotlight, else above, else beside it; if nothing fits (or on a phone), a bottom sheet.
-  const W = 380, H = 240, gap = pad + 12;
+  // The side is picked once per step (after scrolling settles) and kept, so the card can't flicker between spots.
+  const W = 400, H = 260, gap = pad + 12;
   let cardStyle: React.CSSProperties | null = null;
-  if (rect && !phone) {
+  if (rect && !phone && side && side !== "sheet") {
     const x = Math.min(Math.max(16, rect.left), vw - W - 16);
-    if (rect.bottom + gap + H < vh) cardStyle = { top: rect.bottom + gap, left: x };
-    else if (rect.top - gap - H > 0) cardStyle = { top: rect.top - gap - H, left: x };
-    else if (rect.right + gap + W < vw) cardStyle = { top: Math.min(Math.max(16, rect.top), vh - H - 16), left: rect.right + gap };
-    else if (rect.left - gap - W > 0) cardStyle = { top: Math.min(Math.max(16, rect.top), vh - H - 16), left: rect.left - gap - W };
+    const yMid = Math.min(Math.max(16, rect.top), vh - H - 16);
+    const pos = side === "below" ? { x, y: rect.top + rect.height + gap } : side === "above" ? { x, y: rect.top - gap - H } : side === "right" ? { x: rect.left + rect.width + gap, y: yMid } : { x: rect.left - gap - W, y: yMid };
+    cardStyle = { transform: `translate3d(${Math.round(pos.x)}px, ${Math.round(Math.min(Math.max(16, pos.y), vh - H - 16))}px, 0)` };
   }
 
   return (
     <div className="gp-tour2" role="dialog" aria-modal="true" aria-label={`Tour, step ${step + 1} of ${STEPS.length}: ${s.title}`}>
       {rect ? (
-        <div className="gp-tour2-spot" style={{ top: rect.top - pad, left: rect.left - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 }} />
+        <div className="gp-tour2-spot" style={{ transform: `translate3d(${rect.left - pad}px, ${rect.top - pad}px, 0)`, width: rect.width + pad * 2, height: rect.height + pad * 2 }} />
       ) : (
         <div className="gp-tour2-dim" />
       )}
-      <div className={`gp-tour2-card${cardStyle ? "" : " sheet"}`} style={cardStyle ?? undefined} key={step}>
+      <div className={`gp-tour2-card${cardStyle ? " placed" : " sheet"}`} style={cardStyle ?? undefined} data-ready={settled || s.welcome || undefined}>
+        <div className="gp-tour2-inner" key={step}>
         <div className="fx sp">
           <span className="fx" style={{ gap: 8 }}>
             {!s.welcome && <span className="tag">{PAGE[s.path]?.name ?? "GrindPal"}</span>}
@@ -218,6 +252,7 @@ export function Tour() {
             </div>
           </>
         )}
+        </div>
       </div>
     </div>
   );

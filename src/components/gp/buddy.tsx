@@ -1,4 +1,5 @@
 "use client";
+import { MathText } from "@/components/gp/math-text";
 import { MicButton } from "./mic";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
@@ -93,7 +94,7 @@ export function Buddy() {
             </div>
           )}
           {msgs.map((m, i) => (
-            <p key={i} className={`gp-msg ${m.role === "user" ? "me" : ""}`}>{m.content}</p>
+            <p key={i} className={`gp-msg ${m.role === "user" ? "me" : ""}`}>{m.role === "user" ? m.content : <MathText>{m.content}</MathText>}</p>
           ))}
           {busy && (
             <div className="gp-msg" role="status" aria-label="Pal is thinking">

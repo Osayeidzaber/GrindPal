@@ -86,6 +86,14 @@ function friendly(e: unknown): AIError {
  * - any provider error (busy, down, bad key, unknown model) → next provider in the chain
  * Never returns unchecked data.
  */
+// Study text is shown through KaTeX: ask every text model to wrap maths the way the renderer reads it.
+const MATH_RULE = "Write any maths in LaTeX inside $...$ (for example $\\frac{3}{4}$, $x^2$, $\\sqrt{2}$). Never write bare LaTeX without the $ signs. In JSON strings escape each backslash.";
+const withMathRule = (messages: ChatMessage[]): ChatMessage[] => {
+  const i = messages.findIndex((m) => m.role === "system" && typeof m.content === "string");
+  if (i < 0) return [{ role: "system", content: MATH_RULE }, ...messages];
+  return messages.map((m, j) => (j === i ? { ...m, content: `${m.content as string}\n\n${MATH_RULE}` } : m));
+};
+
 export async function generateJson<T>(opts: {
   schema: z.ZodType<T>;
   messages: ChatMessage[];
@@ -96,6 +104,7 @@ export async function generateJson<T>(opts: {
   const signal = AbortSignal.timeout(55_000);
   const maxTokens = opts.maxTokens ?? 2500;
   let modelIndex = 0;
+  opts = { ...opts, messages: opts.vision ? opts.messages : withMathRule(opts.messages) };
   let messages = opts.messages;
   let lastError: unknown = new AIError("The AI reply didn't make sense. Please try again.");
 
@@ -132,6 +141,7 @@ export async function generateJson<T>(opts: {
 
 /** Plain-text reply (study buddy). Falls through the provider chain on any provider error. */
 export async function generateText(messages: ChatMessage[], maxTokens = 600): Promise<string> {
+  messages = withMathRule(messages);
   const models = targets(false);
   const signal = AbortSignal.timeout(45_000);
   let lastError: unknown;

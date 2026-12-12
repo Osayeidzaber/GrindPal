@@ -1,4 +1,5 @@
 "use client";
+import { MathText } from "@/components/gp/math-text";
 import { Pal } from "./pal";
 import { useState } from "react";
 import { api } from "@/lib/client";
@@ -56,10 +57,10 @@ export function QuickCheck({ subjectId, chapter }: { subjectId: string; chapter:
     <div className="st" style={{ gap: 12 }}>
       {quiz.questions.map((q, qi) => (
         <fieldset key={qi} className="st" style={{ border: 0, padding: 0, margin: 0, gap: 6 }}>
-          <legend style={{ fontWeight: 600, marginBottom: 6 }}>{qi + 1}. {q.question}</legend>
+          <legend style={{ fontWeight: 600, marginBottom: 6 }}>{qi + 1}. <MathText>{q.question}</MathText></legend>
           {q.options.map((o, oi) => (
             <button key={oi} type="button" className={answers[qi] === oi ? "chip on" : "chip"} aria-pressed={answers[qi] === oi} style={{ justifyContent: "flex-start", textAlign: "left" }}
-              onClick={() => setAnswers((cur) => cur.map((a, j) => (j === qi ? oi : a)))}>{o}</button>
+              onClick={() => setAnswers((cur) => cur.map((a, j) => (j === qi ? oi : a)))}><MathText>{o}</MathText></button>
           ))}
         </fieldset>
       ))}

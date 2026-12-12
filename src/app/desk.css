@@ -539,3 +539,20 @@ html.gp-reduce .gp .db-pal { animation: none; }
 .gp .sc > .fx.sp { flex-wrap: nowrap; align-items: flex-start; gap: 12px; }
 .gp .sc > .fx.sp > .btn { flex: none; min-height: 36px; padding: 0 14px; }
 @keyframes pw-bob { 50% { transform: translateY(-3px); } }
+
+/* Tour: spotlight and card glide on transforms (no per-frame layout), the card fades in only once the page has
+   stopped scrolling, and between steps only the card's contents cross-fade; the frame never disappears. */
+.gp .gp-tour2-spot { top: 0; left: 0; will-change: transform; transition: transform 420ms cubic-bezier(.16, 1, .3, 1), width 420ms cubic-bezier(.16, 1, .3, 1), height 420ms cubic-bezier(.16, 1, .3, 1); }
+.gp .gp-tour2-card { animation: none; opacity: 0; transition: opacity 200ms linear, transform 420ms cubic-bezier(.16, 1, .3, 1); }
+.gp .gp-tour2-card[data-ready] { opacity: 1; }
+.gp .gp-tour2-card.placed { top: 0; left: 0; width: 400px; }
+.gp .gp-tour2-inner { display: flex; flex-direction: column; gap: 12px; animation: gp-fade 220ms linear both; }
+.gp .gp-tour2-dim { animation: gp-fade 200ms linear both; }
+@media (prefers-reduced-motion: reduce) { .gp .gp-tour2-spot, .gp .gp-tour2-card { transition: opacity 150ms linear; } }
+html.gp-reduce .gp .gp-tour2-spot, html.gp-reduce .gp .gp-tour2-card { transition: opacity 150ms linear; }
+
+/* Maths from KaTeX sits on the text baseline at the text's size; a long display formula scrolls, never overflows. */
+.gp-math .katex { font-size: 1.08em; }
+.gp-math.block { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; padding-block: 4px; }
+.gp-math.block .katex-display { margin: 0; }
+.gp .lr-duelink { align-self: flex-start; color: var(--mint); font-size: 14px; padding: 0; min-height: 0; }

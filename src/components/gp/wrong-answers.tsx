@@ -1,4 +1,5 @@
 "use client";
+import { MathText } from "@/components/gp/math-text";
 import { Pal } from "./pal";
 import { useState } from "react";
 import { useApi } from "@/lib/client";
@@ -40,13 +41,13 @@ export function WrongAnswers() {
         {list.slice(0, 12).map((w, i) => (
           <li key={i}>
             <button type="button" className="wa-q" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
-              <span className="st" style={{ gap: 2, minWidth: 0 }}><b>{w.question}</b><span className="sm dm">{[w.subject?.name, w.topic].filter(Boolean).join(" · ")}</span></span>
+              <span className="st" style={{ gap: 2, minWidth: 0 }}><b><MathText>{w.question}</MathText></b><span className="sm dm">{[w.subject?.name, w.topic].filter(Boolean).join(" · ")}</span></span>
             </button>
             {open === i && (
               <div className="st wa-a" style={{ gap: 4 }}>
                 {w.chosen !== null && <span className="sm">You said: <s>{w.options[w.chosen]}</s></span>}
                 <span className="sm"><b>Answer:</b> {w.options[w.answer]}</span>
-                {w.explanation && <span className="sm dm">{w.explanation}</span>}
+                {w.explanation && <span className="sm dm"><MathText>{w.explanation}</MathText></span>}
               </div>
             )}
           </li>

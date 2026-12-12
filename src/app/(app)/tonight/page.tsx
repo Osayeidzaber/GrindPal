@@ -1,4 +1,5 @@
 "use client";
+import { MathText } from "@/components/gp/math-text";
 import { Pal } from "@/components/gp/pal";
 import Image from "next/image";
 import { WhyThis } from "@/components/gp/why-this";
@@ -430,11 +431,11 @@ function Recall({ item, date, onNext }: { item: Item; date: string; onNext: () =
         <div className="gp-stack">
           {quiz.questions.map((q, qi) => (
             <fieldset key={qi} className="gp-stack" style={{ border: 0, padding: 0, margin: 0, gap: 8 }}>
-              <legend style={{ fontWeight: 600, marginBottom: 8 }}>{q.question}</legend>
+              <legend style={{ fontWeight: 600, marginBottom: 8 }}><MathText>{q.question}</MathText></legend>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 8 }}>
                 {q.options.map((o, oi) => (
                   <button key={oi} type="button" className="gp-btn" disabled={!!score} aria-pressed={answers[qi] === oi} style={{ justifyContent: "flex-start", borderColor: answers[qi] === oi ? "var(--mint)" : undefined }} onClick={() => setAnswers(answers.map((a, k) => (k === qi ? oi : a)))}>
-                    {o}
+                    <MathText>{o}</MathText>
                   </button>
                 ))}
               </div>

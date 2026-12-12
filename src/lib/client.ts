@@ -1,8 +1,8 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 /** Call our own API. Throws an Error with the server's friendly message. */
-export async function api<T = unknown>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+export async function api<T = unknown>(path: string, init?: { method?: string; body?: unknown; read?: boolean }): Promise<T> {
   const body = init?.body;
   const res = await fetch(path, {
     method: init?.method ?? (body === undefined ? "GET" : "POST"),
@@ -10,14 +10,20 @@ export async function api<T = unknown>(path: string, init?: { method?: string; b
     body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
-  if (path.startsWith("/api/auth/")) store.clear();
-  else if (res.ok && init?.method !== "GET" && (init?.method || body !== undefined)) store.forEach((e) => (e.at = 0)); // a write: next mounts refetch
+  if (path.startsWith("/api/auth/")) clearAll();
+  else if (res.ok && !init?.read && init?.method !== "GET" && (init?.method || body !== undefined)) store.forEach((e) => (e.at = 0)); // a write: next mounts refetch
   if (!res.ok) throw new Error((data as { error?: string }).error ?? "Something went wrong. Try again.");
   return data as T;
 }
 
 // One shared entry per endpoint: components on the same page that load the same URL share a single request
-// and see each other's optimistic edits, and returning to a page shows its last data at once while it refreshes.
+// and see each other's optimistic edits, and returning to a page shows its last data at once.
+// Fresh for FRESH ms: moving between pages costs no requests at all. Older: shown at once, refreshed quietly.
+// A write marks everything stale. The cache survives a reload within the tab (sessionStorage) and is wiped on
+// sign-in/out, so one account never sees another's data.
+const FRESH = 60_000;
+const KEEP = 30 * 60_000; // a saved copy older than this isn't shown after a reload
+const SAVE_KEY = "gp_api_cache_v1";
 type Entry = { data: unknown; error: string | null; inflight: Promise<void> | null; at: number; subs: Set<() => void> };
 const store = new Map<string, Entry>();
 const entry = (key: string) => {
@@ -26,14 +32,46 @@ const entry = (key: string) => {
   return e;
 };
 const notify = (e: Entry) => e.subs.forEach((f) => f());
+// The server renders without the saved cache, so a component's hydrating render must too (useSyncExternalStore
+// gives false then, true for every later mount), so pages opened by navigation show cached data at once.
+const noSub = () => () => {};
+if (typeof window !== "undefined") {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(SAVE_KEY) ?? "{}") as Record<string, { d: unknown; at: number }>;
+    for (const [k, v] of Object.entries(saved)) if (Date.now() - v.at < KEEP) Object.assign(entry(k), { data: v.d, at: v.at });
+  } catch {}
+}
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+function persist() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      const out: Record<string, { d: unknown; at: number }> = {};
+      store.forEach((e, k) => { if (e.data !== null && e.at) out[k] = { d: e.data, at: e.at }; });
+      const text = JSON.stringify(out);
+      if (text.length < 2_000_000) sessionStorage.setItem(SAVE_KEY, text);
+    } catch {}
+  }, 400);
+}
+function clearAll() {
+  store.clear();
+  try { sessionStorage.removeItem(SAVE_KEY); } catch {}
+}
 function load(key: string, path: string, method: "GET" | "POST", force = false) {
   const e = entry(key);
-  // Mounts within a moment of each other (sibling components, Strict Mode) reuse the same response.
-  if (e.inflight || (!force && Date.now() - e.at < 1500)) return;
-  e.inflight = api(path, { method }).then(
+  if (e.inflight || (!force && e.at && Date.now() - e.at < FRESH)) return;
+  e.inflight = api(path, { method, read: true }).then(
     (d) => { e.data = d; e.error = null; },
     (err: Error) => { e.error = err.message; },
-  ).finally(() => { e.inflight = null; e.at = Date.now(); notify(e); });
+  ).finally(() => { e.inflight = null; e.at = Date.now(); notify(e); persist(); });
+}
+/** Warm the cache for endpoints the next pages will need, when the browser is idle. Costs nothing if fresh. */
+export function preload(paths: string[]) {
+  if (typeof window === "undefined") return;
+  const run = () => paths.forEach((p) => load(`GET ${p}`, p, "GET"));
+  const w = window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number };
+  if (w.requestIdleCallback) w.requestIdleCallback(run, { timeout: 3000 });
+  else setTimeout(run, 1200);
 }
 /** Forget every cached response (on log in / log out, so one account never sees another's data). */
 
@@ -43,6 +81,7 @@ function load(key: string, path: string, method: "GET" | "POST", force = false) 
 export function useApi<T>(path: string | null, method: "GET" | "POST" = "GET", opts?: { keep?: boolean }) {
   const key = path ? `${method} ${path}` : "";
   const [, render] = useState(0);
+  const hydrated = useSyncExternalStore(noSub, () => true, () => false);
   const [last, setLast] = useState<unknown>(null);
   useEffect(() => {
     if (!path) return;
@@ -58,13 +97,14 @@ export function useApi<T>(path: string | null, method: "GET" | "POST" = "GET", o
       e.subs.delete(sub);
     };
   }, [key, path, method]);
-  const e = path ? store.get(key) : undefined;
+  const e = path && hydrated ? store.get(key) : undefined;
   const data = (e?.data ?? (opts?.keep ? last : null)) as T | null;
   const error = e?.error ?? null;
   const setData = useCallback((d: T | null) => {
     const x = entry(key);
     x.data = d;
     notify(x);
+    persist();
   }, [key]);
   const reload = useCallback(() => {
     if (path) load(key, path, method, true);

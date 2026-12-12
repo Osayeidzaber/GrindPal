@@ -402,3 +402,13 @@ html.gp-contrast .lp3-faq details, html.gp-contrast .lp3-faq-list { border-width
 @media (prefers-reduced-motion: reduce) { .lp3-word span i { transition: color .3s linear; } .lp3-word span:hover i, .lp3-word span:hover + span i, .lp3-word span:has(+ span:hover) i { transform: none; } }
 html.gp-reduce .lp3-word span i { transition: color .3s linear; }
 html.gp-reduce .lp3-word span:hover i, html.gp-reduce .lp3-word span:hover + span i, html.gp-reduce .lp3-word span:has(+ span:hover) i { transform: none; }
+
+/* Phones/tablets: the story is a plain stacked list. Each card fits the column (the horizontal-scroll width and
+   the scroll-driven transform only apply on wide screens), so nothing is cut off at the right edge. */
+@media (max-width: 899px) {
+  .lp3-story, .lp3-viewport, .lp3-track { width: 100%; max-width: 100%; min-width: 0; }
+  .lp3-track { transform: none !important; flex-direction: column; padding-top: 0; }
+  .lp3-card { width: 100% !important; max-width: 100%; min-width: 0; box-sizing: border-box; opacity: 1; }
+  .lp3-card > * { min-width: 0; }
+  .lp3-card-scene { max-width: 100%; overflow: hidden; }
+}
