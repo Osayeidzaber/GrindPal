@@ -54,7 +54,7 @@ npm run dev                       # http://localhost:3000 (only one next dev per
 
 **Env vars** are documented line by line in `.env.example`. On Vercel set at least `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `HASH_SALT`, one AI key, `CLAIM_SECRET` (same value as `app_secrets.claim`), `DEMO_EMAIL`, `DEMO_PASSWORD`, `SITE_URL`. The only browser-visible variable is `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
 
-**Demo account:** `supabase/seed/demo.sql` recreates the sample student (subjects, timetable, tasks, a Physics test in 5 days, marks, focus history, past papers). Re-run it before judging; it resets the account. The demo is one-off: "Try the demo" sets a browser-session `gp_demo` cookie, and `src/proxy.ts` signs the demo out (this browser only) when that cookie is gone (browser closed) or the visitor goes to `/`, `/login` or `/signup`, so logging in never lands in the demo.
+**Demo account:** `supabase/seed/demo.sql` recreates the sample student (subjects, timetable, tasks, a Physics test in 5 days, marks, focus history, past papers). Re-run it before judging; it resets the account. The demo is one-off: "Try the demo" sets a browser-session `gp_demo` cookie, and `src/proxy.ts` signs the demo out (this browser only) when that cookie is gone (browser closed) or the visitor goes to `/`, `/login` or `/signup`, so logging in never lands in the demo. Logout signs out this browser only (`scope: "local"`), and the proxy skips the session for link prefetches so a burst can never reuse a refresh token (which made Supabase end the session).
 
 ---
 
@@ -78,7 +78,7 @@ src/
     api/**                     67 JSON routes (see docs/BACKEND.md)
   lib/
     api.ts                     route(), HttpError, parseBody, requireUser/Student/Guardian, rate limits, Profile
-    client.ts                  BROWSER: api<T>(), useApi() (shared cache: fresh 60 s, kept in sessionStorage for reloads, wiped on sign-in/out; any write marks it stale), preload(), fmtMin()
+    client.ts                  BROWSER: api<T>(), useApi() (shared cache: fresh 60 s, kept in sessionStorage for reloads, wiped on sign-in/out; any write marks it stale), preload(), session keep-alive (one /api/auth/session refresh before a burst, ping every 10 min while visible), fmtMin()
     supabase/server.ts         server-only Supabase client
     ai/openrouter.ts           provider chain, generateText/generateJson, AI_DISCLAIMER
     ai/guard.ts                withAI(): per-account cache → daily allowance → call → save (cache + Saved by Pal)

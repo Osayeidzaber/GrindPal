@@ -31,6 +31,14 @@ export async function proxy(request: NextRequest) {
     return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   }
 
+  // Background link prefetches carry no user action: don't touch the session for them. A burst of prefetches
+  // arriving just as the access token expires would each try to refresh it with the same refresh token, and
+  // Supabase treats that reuse as theft and ends the session (the "randomly logged out" bug). The real
+  // navigation that follows runs through here normally and does the one refresh.
+  if (request.headers.get("next-router-prefetch") || request.headers.get("purpose") === "prefetch" || request.headers.get("sec-purpose")?.includes("prefetch")) {
+    return NextResponse.next({ request });
+  }
+
   let response = NextResponse.next({ request });
 
   const url = process.env.SUPABASE_URL;

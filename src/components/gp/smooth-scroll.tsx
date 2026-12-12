@@ -7,6 +7,17 @@ import { useEffect } from "react";
  * focus session holds the screen. Scrollable panels inside (menus, sheets, chat) keep their own native scroll.
  */
 export function SmoothScroll() {
+  // While a text field has focus, pause decorative motion (Pal's SVG bob/float repaint on the main thread every
+  // frame) so every keystroke gets the whole frame. Lenis keeps running: it only works on scroll.
+  useEffect(() => {
+    const field = (t: EventTarget | null) =>
+      t instanceof HTMLElement && (t.isContentEditable || t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && !/^(checkbox|radio|range|button|submit|file|color)$/.test((t as HTMLInputElement).type)));
+    const on = (e: FocusEvent) => field(e.target) && document.documentElement.setAttribute("data-typing", "");
+    const off = (e: FocusEvent) => field(e.target) && !field(e.relatedTarget) && document.documentElement.removeAttribute("data-typing");
+    document.addEventListener("focusin", on);
+    document.addEventListener("focusout", off);
+    return () => (document.removeEventListener("focusin", on), document.removeEventListener("focusout", off));
+  }, []);
   useEffect(() => {
     const html = document.documentElement;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || html.classList.contains("gp-reduce")) return;

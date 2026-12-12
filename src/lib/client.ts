@@ -2,13 +2,35 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 /** Call our own API. Throws an Error with the server's friendly message. */
+// Session keep-alive. Supabase access tokens last about an hour. If many requests arrive together after the token
+// expired (back from sleep, or simply an hour in), each would refresh it with the same refresh token and Supabase
+// ends the session for reuse. So: refresh in ONE request before others go out when the last one is old, and ping
+// quietly every 10 minutes while the tab is visible.
+const STALE_SESSION = 40 * 60_000;
+let lastSession = Date.now(); // the page load itself just went through the proxy
+let refreshing: Promise<void> | null = null;
+function keepSession(force = false): Promise<void> {
+  if (!force && Date.now() - lastSession < STALE_SESSION) return Promise.resolve();
+  refreshing ??= fetch("/api/auth/session", { cache: "no-store" })
+    .then(() => { lastSession = Date.now(); })
+    .catch(() => {})
+    .finally(() => { refreshing = null; });
+  return refreshing;
+}
+if (typeof window !== "undefined") {
+  setInterval(() => { if (document.visibilityState === "visible") void keepSession(true); }, 10 * 60_000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void keepSession(); });
+}
+
 export async function api<T = unknown>(path: string, init?: { method?: string; body?: unknown; read?: boolean }): Promise<T> {
+  await keepSession();
   const body = init?.body;
   const res = await fetch(path, {
     method: init?.method ?? (body === undefined ? "GET" : "POST"),
     headers: body === undefined || body instanceof FormData ? undefined : { "content-type": "application/json" },
     body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
   });
+  if (res.ok) lastSession = Date.now();
   const data = await res.json().catch(() => ({}));
   if (path.startsWith("/api/auth/")) clearAll();
   else if (res.ok && !init?.read && init?.method !== "GET" && (init?.method || body !== undefined)) store.forEach((e) => (e.at = 0)); // a write: next mounts refetch

@@ -412,7 +412,7 @@ html[data-focusing] .gp .fc-stage > .gp-segx { display: none; }
 /* Pal's corner: one fixed home, bottom-left (clear of Ask Pal top-right and the phone tab bar). */
 .pw { position: fixed; left: max(20px, env(safe-area-inset-left)); bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 70; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; pointer-events: none; }
 .pw > * { pointer-events: auto; }
-.pw-pal { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 999px; border: 1px solid oklch(1 0 0 / .08); background: oklch(0.185 0.007 285 / .92); backdrop-filter: blur(8px); box-shadow: var(--float-sm, 0 6px 20px oklch(0 0 0 / .35)); padding: 0; cursor: pointer; transition: transform 200ms var(--ease), border-color 120ms linear; }
+.pw-pal { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 999px; border: 1px solid oklch(1 0 0 / .08); background: oklch(0.185 0.007 285); box-shadow: var(--float-sm, 0 6px 20px oklch(0 0 0 / .35)); padding: 0; cursor: pointer; transition: transform 200ms var(--ease), border-color 120ms linear; }
 .pw-pal:hover { border-color: oklch(1 0 0 / .18); }
 .pw-pal:active { transform: scale(.96); }
 .pw-pal:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
@@ -556,3 +556,8 @@ html.gp-reduce .gp .gp-tour2-spot, html.gp-reduce .gp .gp-tour2-card { transitio
 .gp-math.block { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; padding-block: 4px; }
 .gp-math.block .katex-display { margin: 0; }
 .gp .lr-duelink { align-self: flex-start; color: var(--mint); font-size: 14px; padding: 0; min-height: 0; }
+
+/* Typing: decorative loops pause so keystrokes never wait on a repaint (set by SmoothScroll on text-field focus). */
+html[data-typing] :is(.pal, .pal *, .pw-pal, .db-pal, .db-pal *, [class*="peek"]) { animation-play-state: paused !important; }
+/* Pal's loops only matter when seen: an off-screen or hidden tab costs nothing. */
+@media (prefers-reduced-motion: reduce) { .pal, .pal * { animation: none !important; } }
