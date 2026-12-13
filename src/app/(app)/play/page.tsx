@@ -149,7 +149,7 @@ export default function Play() {
           </section>
         </div>
       )}
-      <section className="t a"><div className="fx sp"><h2>Shop</h2><span className="sm dm">{shop.data?.coins ?? 0} coins to spend</span></div>
+      <section className="t a"><div className="fx sp"><h2>Shop</h2><span className="sm dm">{shop.data ? `${shop.data.coins} coins to spend` : "…"}</span></div>
       {!shop.data ? (
             <Rows n={3} h={58} />
           ) : (

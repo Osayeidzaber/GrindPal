@@ -29,8 +29,11 @@ export function AccountChip() {
         <Avatar value={profile.avatar} name={profile.nickname} size={64} />
         <b>{profile.nickname}</b>
         <span className="gp-sub">{email}</span>
-        <span className="gp-sub">{profile.role.charAt(0).toUpperCase() + profile.role.slice(1)} account{demo ? " · demo, resets before judging" : ""}</span>
+        <span className="gp-sub">{profile.role.charAt(0).toUpperCase() + profile.role.slice(1)} account{demo ? " · demo" : ""}</span>
       </div>
+      {profile.role === "student" && (
+        <button type="button" className="gp-btn" style={{ width: "100%" }} onClick={() => router.push("/parent-view")}>View as parent</button>
+      )}
       <div className="pv-row">
         <button type="button" className="gp-btn" onClick={() => router.push("/settings")}>Settings</button>
         <button type="button" className="gp-btn" onClick={out}>{demo ? "Leave demo" : "Log out"}</button>

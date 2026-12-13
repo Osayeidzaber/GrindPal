@@ -7,7 +7,7 @@ import { MAX_UPLOAD_BYTES, sniffImage } from "@/lib/uploads";
 
 export const maxDuration = 60;
 
-const MAX_PDF = 10 * 1024 * 1024;
+const MAX_PDF = 4_200_000; // Vercel caps a request at 4.5 MB
 const MAX_PHOTOS = 6;
 
 const PROMPT = `You read a school syllabus / specification for ONE subject and list its chapters in order.
@@ -27,7 +27,7 @@ const Text = z.string().trim().min(20).max(20_000);
 
 /**
  * POST /api/syllabus/scan (multipart): `subjectId`, then either up to 6 `file` photos (JPG/PNG/WEBP, 5 MB each),
- * one PDF `file` (10 MB), or a pasted `text`. Returns a DRAFT chapter list to check; save with POST /api/chapters.
+ * one PDF `file` (4 MB), or a pasted `text`. Returns a DRAFT chapter list to check; save with POST /api/chapters.
  * Files are read in memory and never stored (same privacy rule as photo scans).
  */
 export const POST = route(async (request: Request) => {
@@ -56,7 +56,7 @@ export const POST = route(async (request: Request) => {
       const bytes = Buffer.from(await f.arrayBuffer());
       const isPdf = bytes.subarray(0, 5).toString("ascii") === "%PDF-";
       if (isPdf && files.length > 1) throw new HttpError(400, "Send one PDF on its own.");
-      if (isPdf ? bytes.length > MAX_PDF : bytes.length > MAX_UPLOAD_BYTES) throw new HttpError(413, isPdf ? "PDF is too big (max 10 MB)." : "Photo is too big (max 5 MB).");
+      if (isPdf ? bytes.length > MAX_PDF : bytes.length > MAX_UPLOAD_BYTES) throw new HttpError(413, isPdf ? "PDF is too big (max 4 MB). Try photos of the pages instead." : "Photo is too big (max 5 MB).");
       const mime = isPdf ? "application/pdf" : sniffImage(bytes)?.mime;
       if (!mime) throw new HttpError(400, "Only PDF, JPG, PNG or WEBP.");
       hashes.push(sha256(bytes));

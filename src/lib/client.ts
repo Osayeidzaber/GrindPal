@@ -9,6 +9,8 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 const STALE_SESSION = 40 * 60_000;
 let lastSession = Date.now(); // the page load itself just went through the proxy
 let refreshing: Promise<void> | null = null;
+let leaving = false;
+const APP_PAGE = /^\/(dashboard|work|papers|diary|schedule|subjects|tonight|goals|exam|focus|learn|grades|progress|friends|play|settings|study|about)(\/|$)/;
 function keepSession(force = false): Promise<void> {
   if (!force && Date.now() - lastSession < STALE_SESSION) return Promise.resolve();
   refreshing ??= fetch("/api/auth/session", { cache: "no-store" })
@@ -22,15 +24,60 @@ if (typeof window !== "undefined") {
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void keepSession(); });
 }
 
-export async function api<T = unknown>(path: string, init?: { method?: string; body?: unknown; read?: boolean }): Promise<T> {
+// A double tap on Save/Add sends the same write twice; the second joins the first instead (no duplicate rows).
+const writing = new Map<string, Promise<unknown>>();
+export function api<T = unknown>(path: string, init?: { method?: string; body?: unknown; read?: boolean }): Promise<T> {
+  const method = init?.method ?? (init?.body === undefined ? "GET" : "POST");
+  if (method === "GET" || init?.read || init?.body instanceof FormData) return send<T>(path, init);
+  const key = `${method} ${path} ${JSON.stringify(init?.body ?? null)}`;
+  const same = writing.get(key);
+  if (same) return same as Promise<T>;
+  const p = send<T>(path, init).finally(() => writing.delete(key));
+  writing.set(key, p);
+  return p;
+}
+
+async function send<T>(path: string, init?: { method?: string; body?: unknown; read?: boolean }): Promise<T> {
   await keepSession();
   const body = init?.body;
-  const res = await fetch(path, {
-    method: init?.method ?? (body === undefined ? "GET" : "POST"),
-    headers: body === undefined || body instanceof FormData ? undefined : { "content-type": "application/json" },
-    body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
-  });
+  const method = init?.method ?? (body === undefined ? "GET" : "POST");
+  // Reads (GET, and the read-only POST loads) may safely run twice; writes never retry, so nothing saves twice.
+  const safe = method === "GET" || !!init?.read;
+  // AI and photo routes can take up to a minute on the server; plain reads should answer in seconds.
+  const limit = method === "GET" ? 20_000 : 75_000;
+  let res: Response | undefined;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      res = await fetch(path, {
+        method,
+        headers: body === undefined || body instanceof FormData ? undefined : { "content-type": "application/json" },
+        body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
+        signal: AbortSignal.timeout(limit),
+      });
+      if (safe && attempt === 0 && (res.status === 502 || res.status === 503 || res.status === 504)) throw new Error("retry");
+      break;
+    } catch (e) {
+      if (safe && attempt === 0) {
+        await new Promise((r) => setTimeout(r, 700));
+        continue;
+      }
+      if (res) break; // a second 5xx: report it below
+      if (typeof navigator !== "undefined" && !navigator.onLine) throw new Error("You're offline. Check your connection and try again.");
+      if ((e as Error).name === "TimeoutError") throw new Error("That took too long. Check your connection and try again.");
+      throw new Error("Couldn't reach GrindPal. Check your connection and try again.");
+    }
+  }
+  if (!res) throw new Error("Couldn't reach GrindPal. Check your connection and try again.");
   if (res.ok) lastSession = Date.now();
+  // Signed out mid-visit (session ended on the server): go to log in and come back here, instead of leaving a
+  // page full of half-loaded cards. Public pages (landing, log in) expect 401s and stay put.
+  if (res.status === 401 && !path.startsWith("/api/auth/") && typeof window !== "undefined" && !leaving && APP_PAGE.test(location.pathname)) {
+    leaving = true;
+    clearAll();
+    // A full load on purpose: it drops every signed-out component and cache in one go.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    location.assign(`/login?next=${encodeURIComponent(location.pathname + location.hash)}`);
+  }
   const data = await res.json().catch(() => ({}));
   if (path.startsWith("/api/auth/")) clearAll();
   else if (res.ok && !init?.read && init?.method !== "GET" && (init?.method || body !== undefined)) store.forEach((e) => (e.at = 0)); // a write: next mounts refetch
@@ -87,6 +134,17 @@ function load(key: string, path: string, method: "GET" | "POST", force = false) 
     (err: Error) => { e.error = err.message; },
   ).finally(() => { e.inflight = null; e.at = Date.now(); notify(e); persist(); });
 }
+/** Mark everything stale and re-load whatever is on screen now (e.g. after the account's time zone changed). */
+export function refreshAll() {
+  store.forEach((e, key) => {
+    e.at = 0;
+    if (e.subs.size) {
+      const [method, ...rest] = key.split(" ");
+      load(key, rest.join(" "), method as "GET" | "POST", true);
+    }
+  });
+}
+
 /** Warm the cache for endpoints the next pages will need, when the browser is idle. Costs nothing if fresh. */
 export function preload(paths: string[]) {
   if (typeof window === "undefined") return;

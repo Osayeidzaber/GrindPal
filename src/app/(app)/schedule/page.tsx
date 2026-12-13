@@ -39,8 +39,9 @@ export default function Schedule() {
     );
 
   const now = new Date();
+  // The week runs Sunday to Saturday; on a Saturday that week is over, so show Saturday to next Friday instead.
   const sunday = new Date(now);
-  sunday.setDate(now.getDate() - now.getDay());
+  sunday.setDate(now.getDate() - (now.getDay() === 6 ? 0 : now.getDay()));
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(sunday);
     d.setDate(sunday.getDate() + i);

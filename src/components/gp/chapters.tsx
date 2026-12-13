@@ -1,4 +1,5 @@
 "use client";
+import { batchBySize, checkSize, shrinkImage } from "@/lib/shrink";
 import { Pal } from "./pal";
 import Link from "next/link";
 import { useState } from "react";
@@ -78,8 +79,10 @@ function AddSyllabus({ subjectId, replace, onSaved }: { subjectId: string; repla
     setBusy(true);
     setErr(null);
     try {
-      // Up to 6 photos per AI call; more are read in turns and merged.
-      const batches = files?.length ? Array.from({ length: Math.ceil(files.length / 6) }, (_, i) => files.slice(i * 6, i * 6 + 6)) : [null];
+      // Photos are shrunk first, then sent in groups that fit one request (max 6 per AI call), read in turns and merged.
+      const small = files?.length ? await Promise.all(files.map(shrinkImage)) : [];
+      small.forEach((f) => checkSize(f, f.type === "application/pdf" ? "That PDF" : "That photo"));
+      const batches: (File[] | null)[] = small.length ? batchBySize(small, 6) : [null];
       const parts: Scan[] = [];
       for (const b of batches) {
         const form = new FormData();

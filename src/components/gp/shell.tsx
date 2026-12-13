@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, ViewTransition, type ReactNode } from "react";
 import { MotionConfig } from "motion/react";
 import { Toaster } from "sonner";
-import { preload, useApi } from "@/lib/client";
+import { api, preload, refreshAll, useApi } from "@/lib/client";
 import { BrandLogo } from "./brand";
 import { Pal } from "./pal";
 import { applyPrefs } from "./prefs";
@@ -187,7 +187,15 @@ export function Shell({ children }: { children: ReactNode }) {
     else router.push("/dashboard");
   }, [router]);
   // Display preferences from the profile (large text, contrast, motion).
-  const me = useApi<{ profile: { large_text: boolean; high_contrast: boolean; reduce_motion: boolean; study_start?: string; nickname?: string; avatar?: string | null } }>("/api/me");
+  const me = useApi<{ profile: { large_text: boolean; high_contrast: boolean; reduce_motion: boolean; study_start?: string; nickname?: string; avatar?: string | null; timezone?: string } }>("/api/me");
+  // One clock everywhere: the server works out "today" in the account's time zone, pages use the device's clock.
+  // If they differ (signed up elsewhere, travelling, the demo), set the account to this device's zone and reload.
+  const savedTz = me.data?.profile.timezone;
+  useEffect(() => {
+    if (!savedTz) return;
+    const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (here && here !== savedTz) void api("/api/me", { method: "PATCH", body: { timezone: here } }).then(refreshAll, () => {});
+  }, [savedTz]);
   useHomeworkReminder(me.data?.profile.study_start);
   useEffect(() => {
     if (me.data) applyPrefs(me.data.profile);

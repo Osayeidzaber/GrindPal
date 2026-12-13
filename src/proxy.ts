@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // App pages that need a signed-in user. (API routes check auth themselves and return 401.)
-const PROTECTED = ["/dashboard", "/work", "/papers", "/diary", "/schedule", "/subjects", "/tonight", "/goals", "/exam", "/focus", "/learn", "/grades", "/progress", "/friends", "/play", "/setup", "/settings", "/reset-password"];
+const PROTECTED = ["/dashboard", "/work", "/papers", "/diary", "/schedule", "/subjects", "/tonight", "/goals", "/exam", "/focus", "/learn", "/grades", "/progress", "/friends", "/play", "/setup", "/settings", "/reset-password", "/parent-view"];
 const AUTH_PAGES = ["/login", "/signup"];
 // Parent/teacher area. Students are sent away from it; adults are kept inside it.
 const FAMILY = "/family";
@@ -67,8 +67,9 @@ export async function proxy(request: NextRequest) {
   // sign up, or coming back after closing the browser, signs the demo out, so nobody lands in it by accident.
   // scope "local" ends only this browser's session; other people trying the demo stay signed in.
   const demoEmail = process.env.DEMO_EMAIL;
-  const email = (data?.claims as { email?: string } | undefined)?.email;
-  if (signedIn && demoEmail && email === demoEmail && (!request.cookies.get(DEMO_COOKIE) || DEMO_EXIT.includes(path))) {
+  const claims = data?.claims as { email?: string; is_anonymous?: boolean } | undefined;
+  const inDemo = !!claims?.is_anonymous || (!!demoEmail && claims?.email === demoEmail);
+  if (signedIn && inDemo && (!request.cookies.get(DEMO_COOKIE) || DEMO_EXIT.includes(path))) {
     await supabase.auth.signOut({ scope: "local" });
     signedIn = false;
     response.cookies.set(DEMO_COOKIE, "", { path: "/", maxAge: 0 });

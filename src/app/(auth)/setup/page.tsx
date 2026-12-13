@@ -1,4 +1,5 @@
 "use client";
+import { checkSize, shrinkImage } from "@/lib/shrink";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -24,7 +25,9 @@ function ScanStep<T>({ kind, title, hint, onDone }: { kind: "timetable"; title: 
     setBusy(true);
     try {
       const form = new FormData();
-      form.set("file", file);
+      const small = await shrinkImage(file);
+      checkSize(small, "That photo");
+      form.set("file", small);
       form.set("kind", kind);
       const { upload } = await api<{ upload: { id: string } }>("/api/uploads", { body: form });
       setRes(await api<Scan<T>>("/api/scan", { body: { uploadId: upload.id } }));

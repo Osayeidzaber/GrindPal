@@ -96,7 +96,7 @@ export function TeachPal() {
           <Pal state={busy ? "thinking" : "welcome"} size={64} />
           <div>
             <h2 className="gp-title">Teach it to Pal</h2>
-            <p className="gp-dim">If you can explain it simply, you know it. Write it like you&apos;re teaching a friend. Pal checks it against your own notes and flashcards (no AI), shows the gaps, and turns them into flashcards.</p>
+            <p className="gp-dim">If you can explain it simply, you know it. Write it like you&apos;re teaching a friend. Pal first checks it against your own notes and flashcards with plain rules (no AI), shows the gaps, and turns them into flashcards. Want more? Ask the AI for a second opinion afterwards.</p>
           </div>
         </div>
 
@@ -150,7 +150,7 @@ export function TeachPal() {
               </Ring>
               <div className="tp-score-text">
                 <span className="tp-band" style={{ color: b.color }}>{b.label}</span>
-                <p>{fb.verdict}</p>
+                <p><MathText>{fb.verdict}</MathText></p>
                 {prev !== null && <span className={fb.score >= prev ? "tp-up" : "tp-down"}>{fb.score >= prev ? "▲" : "▼"} {Math.abs(fb.score - prev)} since your last try</span>}
               </div>
               <Pal state={b.pal} size={56} />
@@ -211,7 +211,7 @@ export function TeachPal() {
 
             <div className="tp-block tp-next">
               <h3>Go one step further</h3>
-              <p>{fb.followUp}</p>
+              <p><MathText>{fb.followUp}</MathText></p>
               <div className="tp-actions">
                 <button type="button" className="gp-btn" onClick={() => { setText((t) => `${t.trimEnd()}\n\n`); document.querySelector<HTMLTextAreaElement>(".tp-text")?.focus(); }}>Add to my explanation</button>
                 {topicRow && (
@@ -240,7 +240,7 @@ function List({ title, items, tone }: { title: string; items: string[]; tone: "o
       <h3>{title}</h3>
       <ul className={`tp-list tp-${tone}`}>
         {items.map((t, i) => (
-          <motion.li key={i} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ ...spring, delay: 0.06 * i }}>{t}</motion.li>
+          <motion.li key={i} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ ...spring, delay: 0.06 * i }}><MathText>{t}</MathText></motion.li>
         ))}
       </ul>
     </div>

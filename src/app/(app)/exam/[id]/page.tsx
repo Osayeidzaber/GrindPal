@@ -1,4 +1,5 @@
 "use client";
+import { MathText } from "@/components/gp/math-text";
 import { Crumbs } from "@/components/gp/crumbs";
 import Image from "next/image";
 import Link from "next/link";
@@ -95,7 +96,7 @@ export default function ExamPlan() {
       <section className="t hero a" style={{ flexDirection: "row", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
         <div className="st" style={{ flex: "1 1 280px", gap: 4 }}>
           <span className="lb">Start here, in the next 10 minutes</span>
-          <p style={{ fontSize: 22, fontWeight: 650, lineHeight: 1.25 }}>{data.plan.firstStep}</p>
+          <p style={{ fontSize: 22, fontWeight: 650, lineHeight: 1.25 }}><MathText>{data.plan.firstStep}</MathText></p>
         </div>
         <div className="star" style={{ minWidth: 240 }}><Link href="/focus" className="btn pri" style={{ minHeight: 50 }}>Start a 10-minute session</Link></div>
       </section>
@@ -109,7 +110,7 @@ export default function ExamPlan() {
               <div key={r.title} className="row">
                 <StatusMark status={label === "Green" ? "done" : label === "Amber" ? "running" : "failed"} progress={label === "Amber" ? 0.5 : undefined} color={color} doneColor={color} errorColor={color} size={18} />
                 <div className="st" style={{ flex: 1, gap: 4, minWidth: 0 }}>
-                  <div className="fx sp"><b>{r.title}</b><span className="sm" style={{ color }}>{r.reason}</span></div>
+                  <div className="fx sp"><b>{r.title}</b><span className="sm" style={{ color }}><MathText>{r.reason}</MathText></span></div>
                   <div className="bar" style={{ height: 6 }}><i style={{ width: label === "Green" ? "100%" : label === "Amber" ? "55%" : "20%", background: color }} /></div>
                 </div>
               </div>
@@ -123,8 +124,8 @@ export default function ExamPlan() {
             <div key={d.day} className="row" style={{ alignItems: "flex-start", padding: 16, outline: d.day === 1 ? "1px solid var(--mint)" : undefined }}>
               <span className="big" style={{ fontSize: 20, width: 64, flex: "none" }}>{d.day === 1 ? "Today" : `Day ${d.day}`}</span>
               <span className="st" style={{ gap: 4, flex: 1 }}>
-                <b>{d.topics.join(" + ")}</b>
-                <span className="sm dm">{d.how}</span>
+                <b><MathText>{d.topics.join(" + ")}</MathText></b>
+                <span className="sm dm"><MathText>{d.how}</MathText></span>
               </span>
               <span className="tag">{d.minutes} min</span>
             </div>

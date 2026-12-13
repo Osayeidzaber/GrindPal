@@ -1,6 +1,6 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pal, type PalState } from "./pal";
 
 /**
@@ -99,7 +99,8 @@ export function Tour() {
   const [rect, setRect] = useState<Box | null>(null);
   const [missing, setMissing] = useState(false);
   const [settled, setSettled] = useState(false); // card shows once the page has stopped scrolling to the target
-  const [side, setSide] = useState<Side | null>(null); // chosen once per step, so the card never flips while things move
+  const [side, setSide] = useState<Side | null>(null);
+  const lastPath = useRef<string | null>(null); // chosen once per step, so the card never flips while things move
 
   // Start: first visit to Today, or ?tour=1 (Settings → Show the tour again). Resume mid-tour across pages.
   useEffect(() => {
@@ -119,7 +120,10 @@ export function Tour() {
   useEffect(() => {
     if (!s) return;
     write(AT, String(step));
-    const reset = setTimeout(() => (setSettled(false), setSide(null)), 0);
+    // Same page as the last step: the card stays up and glides to the new spot. New page: hide until it settles.
+    const samePage = lastPath.current === s.path;
+    lastPath.current = s.welcome ? null : s.path;
+    const reset = setTimeout(() => { if (!samePage) { setSettled(false); setSide(null); } }, 0);
     if (s.welcome) {
       const t = setTimeout(() => (setRect(null), setSettled(true)), 0);
       return () => (clearTimeout(reset), clearTimeout(t));
@@ -140,7 +144,7 @@ export function Tour() {
         const r = el.getBoundingClientRect();
         const next = { top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) };
         const same = prev && Math.abs(prev.top - next.top) < 1 && Math.abs(prev.left - next.left) < 1 && prev.width === next.width && prev.height === next.height;
-        if (!same) { setRect(next); still = 0; } else if (++still === 8) { setSettled(true); setSide((cur) => cur ?? pickSide(next)); } // ~8 still frames
+        if (!same) { setRect(next); still = 0; } else if (++still === 5) { setSettled(true); setSide(pickSide(next)); } // ~5 still frames
         prev = next;
       }
       raf = requestAnimationFrame(track);
@@ -154,11 +158,11 @@ export function Tour() {
         const r = el.getBoundingClientRect();
         const y = window.scrollY + r.top - Math.max(80, (window.innerHeight - Math.min(r.height, window.innerHeight * 0.6)) / 2);
         const lenis = (window as unknown as { __lenis?: { scrollTo: (t: number, o?: { duration?: number }) => void } }).__lenis;
-        if (lenis) lenis.scrollTo(Math.max(0, y), { duration: 0.7 });
+        if (lenis) lenis.scrollTo(Math.max(0, y), { duration: 0.55 });
         else window.scrollTo({ top: Math.max(0, y), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
         track();
         // Something on the page may keep moving a little (a bobbing Pal, a live timer): show the card by 0.9 s regardless.
-        cap = setTimeout(() => { if (prev) { setSettled(true); setSide((cur) => cur ?? pickSide(prev!)); } }, 900);
+        cap = setTimeout(() => { if (prev) { setSettled(true); setSide(pickSide(prev!)); } }, 900);
       } else if (tries > 25) {
         clearInterval(poll);
         setRect(null);

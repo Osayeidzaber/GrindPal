@@ -1,4 +1,5 @@
 "use client";
+import { checkSize, shrinkImage } from "@/lib/shrink";
 import Link from "next/link";
 import { Pal } from "@/components/gp/pal";
 import { useState } from "react";
@@ -35,7 +36,9 @@ export default function Diary() {
       for (const [i, f] of files.entries()) {
         setStep(`Uploading page ${i + 1} of ${files.length}`);
         const form = new FormData();
-        form.set("file", f);
+        const small = await shrinkImage(f);
+        checkSize(small, `Page ${i + 1}`);
+        form.set("file", small);
         form.set("kind", "diary");
         ids.push((await api<{ upload: { id: string } }>("/api/uploads", { body: form })).upload.id);
       }
@@ -103,7 +106,7 @@ export default function Diary() {
     <section className="c5 st" style={{ gap: 12 }}>
       <div className="t diary-snap">
         <PhotoBatch label="Snap your diary or add chat screenshots" doneLabel="Read pages" max={18} busy={busy === "read" || !!res} onChange={setPhotos} onDone={(f) => void read(f)} />
-        <span className="sm dm">Diary pages and class-chat screenshots both work. Photos are deleted right after reading. Up to {PAGES} pages per read; more are read in turns.</span>
+        <span className="sm dm">Diary pages and class-chat screenshots both work. Photos are deleted right after reading. Keep names and faces out of the shot: crop or cover them first. Up to {PAGES} pages per read; more are read in turns.</span>
       </div>
       <div className="t">
         <label className="lb" htmlFor="typed">Or type what was set</label>

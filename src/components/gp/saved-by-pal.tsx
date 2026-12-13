@@ -1,4 +1,5 @@
 "use client";
+import { MathText } from "@/components/gp/math-text";
 import { useState } from "react";
 import { api, useApi } from "@/lib/client";
 
@@ -44,14 +45,14 @@ export function SavedByPal({ subjectId, feature, title = "Saved by Pal", limit =
 
 function Body({ s }: { s: Saved }) {
   const r = s.result as Record<string, unknown> | string;
-  if (typeof r === "string") return <p className="sbp-text">{r}</p>;
+  if (typeof r === "string") return <p className="sbp-text"><MathText>{r}</MathText></p>;
   if (s.feature === "teach") {
     const t = r as { score: number; verdict: string; missing: string[]; followUp: string };
-    return <div className="st" style={{ gap: 8 }}><b>{t.score}% · {t.verdict}</b>{t.missing?.length ? <span className="sm">Missing: {t.missing.join("; ")}</span> : null}<span className="sm dm">{t.followUp}</span></div>;
+    return <div className="st" style={{ gap: 8 }}><b>{t.score}% · {t.verdict}</b>{t.missing?.length ? <span className="sm">Missing: <MathText>{t.missing.join("; ")}</MathText></span> : null}<span className="sm dm"><MathText>{t.followUp}</MathText></span></div>;
   }
   if (s.feature === "exam-plan") {
     const p = r as { firstStep: string; days: { day: number; topics: string[]; minutes: number; how: string }[] };
-    return <div className="st" style={{ gap: 8 }}><b>{p.firstStep}</b><ol className="sm" style={{ margin: 0, paddingLeft: 20 }}>{p.days?.slice(0, 7).map((d) => <li key={d.day}>Day {d.day}: {d.topics.join(", ")} · {d.minutes}m</li>)}</ol></div>;
+    return <div className="st" style={{ gap: 8 }}><b><MathText>{p.firstStep}</MathText></b><ol className="sm" style={{ margin: 0, paddingLeft: 20 }}>{p.days?.slice(0, 7).map((d) => <li key={d.day}>Day {d.day}: {d.topics.join(", ")} · {d.minutes}m</li>)}</ol></div>;
   }
   return <p className="sbp-text">{JSON.stringify(r)}</p>;
 }

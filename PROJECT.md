@@ -54,7 +54,7 @@ npm run dev                       # http://localhost:3000 (only one next dev per
 
 **Env vars** are documented line by line in `.env.example`. On Vercel set at least `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `HASH_SALT`, one AI key, `CLAIM_SECRET` (same value as `app_secrets.claim`), `DEMO_EMAIL`, `DEMO_PASSWORD`, `SITE_URL`. The only browser-visible variable is `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
 
-**Demo account:** `supabase/seed/demo.sql` recreates the sample student (subjects, timetable, tasks, a Physics test in 5 days, marks, focus history, past papers). Re-run it before judging; it resets the account. The demo is one-off: "Try the demo" sets a browser-session `gp_demo` cookie, and `src/proxy.ts` signs the demo out (this browser only) when that cookie is gone (browser closed) or the visitor goes to `/`, `/login` or `/signup`, so logging in never lands in the demo. Logout signs out this browser only (`scope: "local"`), and the proxy skips the session for link prefetches so a burst can never reuse a refresh token (which made Supabase end the session).
+**Demo account:** `supabase/seed/demo.sql` recreates the sample student (subjects, timetable, tasks, a Physics test in 5 days, marks, focus history, past papers). Re-run it before judging; it resets the account. The demo is one-off: "Try the demo" sets a browser-session `gp_demo` cookie, and `src/proxy.ts` signs the demo out (this browser only) when that cookie is gone (browser closed) or the visitor goes to `/`, `/login` or `/signup`, so logging in never lands in the demo. In the demo, `forbidDemo()` (`src/lib/api.ts`) refuses changing the password, renaming it (nickname/avatar/companion name) and deleting the account, so one visitor can't lock everyone out. Logout signs out this browser only (`scope: "local"`), and the proxy skips the session for link prefetches so a burst can never reuse a refresh token (which made Supabase end the session).
 
 ---
 
@@ -78,7 +78,9 @@ src/
     api/**                     67 JSON routes (see docs/BACKEND.md)
   lib/
     api.ts                     route(), HttpError, parseBody, requireUser/Student/Guardian, rate limits, Profile
-    client.ts                  BROWSER: api<T>(), useApi() (shared cache: fresh 60 s, kept in sessionStorage for reloads, wiped on sign-in/out; any write marks it stale), preload(), session keep-alive (one /api/auth/session refresh before a burst, ping every 10 min while visible), fmtMin()
+    client.ts                  BROWSER: api<T>(), useApi() (shared cache: fresh 60 s, kept in sessionStorage for reloads, wiped on sign-in/out; any write marks it stale), preload(), session keep-alive (one /api/auth/session refresh before a burst, ping every 10 min while visible), reads retry once on a dropped connection/5xx, time limits (20 s reads, 75 s writes), identical in-flight writes are joined (no double saves), a 401 mid-visit goes to log in and back, fmtMin()
+    shrink.ts                  BROWSER: photos redrawn to ≤2000 px JPEG before upload, batched under 4.2 MB per request (Vercel caps bodies at 4.5 MB); files over 4 MB get a friendly error
+    error-reporter.tsx         BROWSER: uncaught errors, rejections, error pages and >1 s freezes → POST /api/log → Vercel logs ("[client:…]"); max 8 per visit
     supabase/server.ts         server-only Supabase client
     ai/openrouter.ts           provider chain, generateText/generateJson, AI_DISCLAIMER
     ai/guard.ts                withAI(): per-account cache → daily allowance → call → save (cache + Saved by Pal)
@@ -256,3 +258,10 @@ Plan: [docs/PLAN.md](docs/PLAN.md); real student problems and personas: [docs/SC
 - Maths: `MathText` (`src/components/gp/math-text.tsx`, KaTeX) renders $…$, \(…\), \[…\] and bare `\frac{}{}` in quizzes, flashcards, notes, wrong answers and Ask Pal; the splitter is `src/lib/math-split.ts` (self-checked). Every text AI call is told to wrap maths in $…$ (`openrouter.ts`).
 - Flashcards: a deck picker (Due today, or any subject · topic) lets students practise a topic now; reviews still move cards through the Leitner boxes.
 - Pal walker (`pal-walker.tsx`) with 130+ tips (`src/lib/pal-tips.ts`); toggle in Settings.
+
+### Demo copies, parent preview, dates (13 Dec)
+- "Try the demo" signs in anonymously and calls `start_demo(tz)` (migration `20261227000000_demo_copies.sql`): each visitor gets a private copy with sample data, flashcards and the Nova/Rift/Pixel friends; `cleanup_demo_copies()` (pg_cron, daily) deletes copies older than a day. Falls back to the shared DEMO_EMAIL account if anonymous sign-ins are off. `forbidDemo` locks settings only on the shared account (and passwords on copies).
+- "View as parent" (`/parent-view`, account menu, demo strip on Today) uses `my_parent_preview()`, the same `_student_view()` the real parent view uses. The screen lives in `src/app/family/student-view.tsx`.
+- The shell syncs the account time zone to the device's, so server "today" matches the pages. Planner on a Saturday shows Sat to Fri.
+- `stop_focus` discards sessions under a minute. "Type it instead" reads date words (`src/lib/due-words.ts`); with none it's due today. `parseDiary` keeps hyphens like "q1-8" in titles.
+- `MathText` also renders light markdown (bold, italic, code, bullets).

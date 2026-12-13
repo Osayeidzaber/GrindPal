@@ -3,13 +3,13 @@ import { assertOwned, check, HttpError, rateLimit, requireStudent, route } from 
 import { sniffImage } from "@/lib/uploads";
 import { DocInput, DOC_SELECT } from "../route";
 
-const MAX = 15 * 1024 * 1024;
+const MAX = 4_200_000; // Vercel rejects request bodies over 4.5 MB before this code runs
 
-/** Upload a paper file (multipart: `file` + `meta` JSON). PDF, JPG, PNG or WEBP, max 15 MB, stored privately. */
+/** Upload a paper file (multipart: `file` + `meta` JSON). PDF, JPG, PNG or WEBP, max 4 MB, stored privately. */
 export const POST = route(async (request: Request) => {
   const { db, user } = await requireStudent();
   await rateLimit(db, `paper-upload:${user.id}`, 40, 3600);
-  if (Number(request.headers.get("content-length") ?? 0) > MAX + 200_000) throw new HttpError(413, "File is too big (max 15 MB).");
+  if (Number(request.headers.get("content-length") ?? 0) > MAX + 200_000) throw new HttpError(413, "File is too big (max 4 MB).");
   let form: FormData;
   try {
     form = await request.formData();
@@ -18,7 +18,7 @@ export const POST = route(async (request: Request) => {
   }
   const file = form.get("file");
   if (!(file instanceof File)) throw new HttpError(400, "Attach a file.");
-  if (file.size > MAX) throw new HttpError(413, "File is too big (max 15 MB).");
+  if (file.size > MAX) throw new HttpError(413, "File is too big (max 4 MB).");
   let metaRaw: unknown;
   try {
     metaRaw = JSON.parse(String(form.get("meta") ?? "{}"));

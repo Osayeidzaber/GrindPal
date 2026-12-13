@@ -42,7 +42,12 @@ export function parseDiary(text: string, subjects: string[]): DiaryExtraction | 
         return first ? s.toLowerCase().startsWith(first) : false;
       });
     if (!subject) return null;
-    const title = line.replace(/^[^:\-–—]{1,40}[:\-–—]\s*/, "").trim() || line;
+    // Drop the subject label: "Maths: ex 5C" / "Maths - ex 5C", or just a leading subject word ("maths ex 5C").
+    // Only a colon or a SPACED dash separates; a hyphen inside "q1-8" never does.
+    const label = line.match(/^[^:]{1,40}:\s*/) ?? line.match(/^\S{1,40}\s+[-–—]\s+/);
+    const firstWord = line.match(/^([A-Za-z]{3,})\s+/);
+    const stripped = label ? line.slice(label[0].length) : firstWord && subject.toLowerCase().startsWith(firstWord[1].toLowerCase()) ? line.slice(firstWord[0].length) : line;
+    const title = stripped.trim() || line;
     const type = /\b(test|exam|quiz|mock)\b/.test(low) ? "test" : /\bproject\b/.test(low) ? "project" : /\b(revise|revision)\b/.test(low) ? "revision" : "homework";
     const day = low.match(/\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b/)?.[1];
     const iso = line.match(/\b(\d{4}-\d{2}-\d{2})\b/)?.[1];
@@ -61,7 +66,8 @@ export function parseDiary(text: string, subjects: string[]): DiaryExtraction | 
       .replace(/\s*(✓|✔)\s*$/, "")
       .replace(/\s*\b(?:(?:due|by|for|on)\s+)?(?:tomorrow|tmrw|today|tonight|(?:next\s+)?(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*|\d{4}-\d{2}-\d{2})\b[.!]*/gi, "")
       .trim() || title;
-    items.push({ title: clean.slice(0, 200), subject, type, due, est_minutes: type === "test" ? 45 : 30, already_done: done, topics: [] });
+    const nice = clean.charAt(0).toUpperCase() + clean.slice(1);
+    items.push({ title: nice.slice(0, 200), subject, type, due, est_minutes: type === "test" ? 45 : 30, already_done: done, topics: [] });
   }
   return { items, not_understood: [] };
 }

@@ -12,7 +12,7 @@ export function DemoButton({ className = "gp-btn", onError, label = "Try the dem
   const go = async () => {
     setBusy(true);
     try {
-      const r = await api<{ onboarded: boolean }>("/api/auth/demo", { body: {} });
+      const r = await api<{ onboarded: boolean }>("/api/auth/demo", { body: { tz: Intl.DateTimeFormat().resolvedOptions().timeZone } });
       startWipe(() => router.push(r.onboarded ? "/dashboard" : "/setup"));
     } catch (e) {
       const msg = (e as Error).message;

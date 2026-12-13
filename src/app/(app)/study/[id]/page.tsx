@@ -1,4 +1,5 @@
 "use client";
+import { checkSize, shrinkImage } from "@/lib/shrink";
 import { Chapters } from "@/components/gp/chapters";
 import { SelectBar } from "@/components/gp/select-bar";
 import { Crumbs } from "@/components/gp/crumbs";
@@ -244,7 +245,9 @@ function AddDoc({ subject, level, onDone, onError }: { subject: Subj; level: str
     try {
       if (file) {
         const fd = new FormData();
-        fd.set("file", file);
+        const small = await shrinkImage(file);
+        checkSize(small, "That paper");
+        fd.set("file", small);
         fd.set("meta", JSON.stringify(meta));
         await api("/api/study-papers/upload", { body: fd });
       } else {

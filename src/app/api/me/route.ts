@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { check, getProfile, HttpError, parseBody, requireUser, route } from "@/lib/api";
+import { check, forbidDemo, getProfile, HttpError, isDemo, parseBody, requireUser, route } from "@/lib/api";
 import { aiDailyLimit } from "@/lib/env";
 
 /** Current user, profile, settings and today's AI allowance. */
@@ -17,7 +17,8 @@ export const GET = route(async () => {
   const { data: used } = await db.rpc("ai_calls_today");
   return Response.json({
     email: user.email,
-    demo: !!process.env.DEMO_EMAIL && user.email === process.env.DEMO_EMAIL,
+    demo: isDemo(user),
+    demoCopy: !!user.is_anonymous,
     profile,
     ai: { usedToday: Number(used ?? 0), dailyLimit: aiDailyLimit() },
   });
@@ -55,6 +56,8 @@ const Body = z
 export const PATCH = route(async (request: Request) => {
   const { db, user } = await requireUser();
   const body = await parseBody(request, Body);
+  // Display preferences are fine in the demo; its name and picture are what every visitor sees.
+  if ("nickname" in body || "avatar" in body || "companion_name" in body) forbidDemo(user, "renaming the account");
   check(await db.from("profiles").update(body).eq("id", user.id), "save settings");
   const profile = await getProfile(db, user.id);
   if ("avatar" in body) profile.avatar = body.avatar ?? null;
@@ -67,7 +70,8 @@ const Confirm = z.object({ confirm: z.literal("DELETE") });
 
 /** Settings → Delete my account. The student types DELETE; everything they own goes with it. */
 export const DELETE = route(async (request: Request) => {
-  const { db } = await requireUser();
+  const { db, user } = await requireUser();
+  forbidDemo(user, "deleting the account");
   await parseBody(request, Confirm);
   const { error } = await db.rpc("delete_my_account");
   if (error) {

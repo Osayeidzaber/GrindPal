@@ -1,6 +1,7 @@
 "use client";
 import { SetupChecklist } from "@/components/gp/setup-checklist";
 import Link from "next/link";
+import { dueFromText } from "@/lib/due-words";
 import { ExamModeBanner, usePersona } from "@/components/gp/shaped";
 import { NextUpCard, type NextUp } from "@/components/gp/next-up";
 import StatusMark from "@/components/rb/StatusMark";
@@ -41,6 +42,7 @@ const noSub = () => () => {};
 
 export default function Home() {
   const tonight = useApi<Tonight>("/api/tonight");
+  const me = useApi<{ demo?: boolean; demoCopy?: boolean }>("/api/me");
   const game = useApi<Game>("/api/game", "POST");
   const exams = useApi<Exams>("/api/exams");
   const subjects = useApi<Subjects>("/api/subjects");
@@ -143,6 +145,12 @@ export default function Home() {
         <AccountChip />
       </header>
       {/* One calm block: exam mode, the rules shaping Today, what to study next and the day's goal, read top to bottom. */}
+      {me.data?.demo && (
+        <div className="t fx sp db-demo" role="note">
+          <span className="st" style={{ gap: 2 }}><b>{me.data.demoCopy ? "You're in your own demo copy" : "You're in the shared demo"}</b><span className="sm dm">{me.data.demoCopy ? "Add, tick and change anything: nobody else sees it, and it's deleted after a day." : "Other visitors use it too, so account settings are locked. Make a free account to keep your own."}</span></span>
+          <Link href="/parent-view" className="btn">View as parent</Link>
+        </div>
+      )}
       <SetupChecklist />
       <div className="db-top">
         {on.exam_mode && persona.data?.facts.nextExam && <ExamModeBanner exam={persona.data.facts.nextExam} href={next ? `/exam/${next.id}` : undefined} />}
@@ -152,7 +160,7 @@ export default function Home() {
         ) : (
           <section className="t goal-strip" aria-label="Today's goal">
             <div className="st" style={{ gap: 4, flex: "1 1 260px", minWidth: 0 }}>
-              <span className="lb">{allDone ? "Today's goal · done" : `Today's goal · ${nowStep + 1} of 4`}</span>
+              <span className="lb">{allDone ? "Today's goal · done" : `Today's goal · step ${nowStep + 1} of 4 (${nowStep} done)`}</span>
               <b style={{ fontSize: 18 }}>{allDone ? "All four done. Nice work." : cur.label}<span className="sm dm" style={{ fontWeight: 400 }}> · {allDone ? "Rest, or get ahead on tomorrow." : cur.why}</span></b>
               <ol className="goal-bar" aria-label="Your path today">
                 {steps.map((x, i) => (
@@ -302,7 +310,7 @@ export default function Home() {
         <section className="c3 t">
           <h2>Type it instead</h2>
           <span className="sm dm">No diary photo? Add homework here.</span>
-          <QuickAdd subjects={all} onAdded={() => (tonight.reload(), open.reload())} />
+          <QuickAdd subjects={all} today={date} onAdded={() => (tonight.reload(), open.reload())} />
         </section>
       </div>
 
@@ -327,7 +335,7 @@ export default function Home() {
 }
 
 /** Type homework in, with its subject picked from chips, so there's nothing left to fill in later. */
-function QuickAdd({ subjects, onAdded }: { subjects: { id: string; name: string; color: string }[]; onAdded: () => void }) {
+function QuickAdd({ subjects, onAdded, today }: { subjects: { id: string; name: string; color: string }[]; onAdded: () => void; today?: string }) {
   const [title, setTitle] = useState("");
   const [subject, setSubject] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -335,8 +343,12 @@ function QuickAdd({ subjects, onAdded }: { subjects: { id: string; name: string;
     if (!title.trim()) return;
     setBusy(true);
     try {
-      await api("/api/tasks", { method: "POST", body: { tasks: [{ title: title.trim(), ...(subject ? { subject_id: subject } : {}) }] } });
-      toast.success(subject ? "Added to tonight's plan" : "Added. Pick its subject later in Planner.");
+      // "…due tmrw" / "…by Fri" set the date; nothing said means tonight (that's what this box is for).
+      const day = today ?? new Date().toLocaleDateString("en-CA");
+      const t = dueFromText(title.trim(), day);
+      await api("/api/tasks", { method: "POST", body: { tasks: [{ title: t.title, due_date: t.due, ...(subject ? { subject_id: subject } : {}) }] } });
+      const when = t.due === day ? "tonight's plan" : `your work for ${new Date(`${t.due}T12:00:00`).toLocaleDateString("en", { weekday: "long" })}`;
+      toast.success(subject ? `Added to ${when}` : `Added to ${when}. Pick its subject in My work.`);
       setTitle("");
       onAdded();
     } catch (e) {

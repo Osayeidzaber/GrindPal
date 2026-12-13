@@ -20,6 +20,22 @@ export async function requireUser() {
   return { db, user: data.user };
 }
 
+/** The shared "Try the demo" student. Everyone in the demo is signed into this one account. */
+export function isDemo(user: { email?: string | null; is_anonymous?: boolean }) {
+  const demo = process.env.DEMO_EMAIL;
+  return !!user.is_anonymous || (!!demo && user.email === demo);
+}
+/** The one shared fallback demo account (everyone in it sees the same data). */
+const isSharedDemo = (user: { email?: string | null }) => !!process.env.DEMO_EMAIL && user.email === process.env.DEMO_EMAIL;
+/**
+ * Refuse account-level changes in the shared demo: one visitor changing its password or deleting it would lock
+ * out everyone else (judges included); renaming it would show their name to every later visitor.
+ */
+export function forbidDemo(user: { email?: string | null; is_anonymous?: boolean }, what: string) {
+  // A visitor's own demo copy may rename itself freely; a password needs a real account; the shared one is locked.
+  if (isSharedDemo(user) || (user.is_anonymous && what.includes("password"))) throw new HttpError(403, `The demo is shared, so ${what} is switched off here. Make your own free account to try it.`);
+}
+
 export type Role = "student" | "parent" | "teacher";
 
 export type Profile = {

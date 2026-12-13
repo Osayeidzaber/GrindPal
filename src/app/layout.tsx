@@ -1,3 +1,4 @@
+import { ErrorReporter } from "@/components/gp/error-reporter";
 import { SmoothScroll } from "@/components/gp/smooth-scroll";
 import "lenis/dist/lenis.css";
 import type { Metadata } from "next";
@@ -46,7 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col"><SmoothScroll />{children}</body>
+      <body className="min-h-full flex flex-col"><SmoothScroll /><ErrorReporter />{children}</body>
     </html>
   );
 }

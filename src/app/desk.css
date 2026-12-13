@@ -561,3 +561,15 @@ html.gp-reduce .gp .gp-tour2-spot, html.gp-reduce .gp .gp-tour2-card { transitio
 html[data-typing] :is(.pal, .pal *, .pw-pal, .db-pal, .db-pal *, [class*="peek"]) { animation-play-state: paused !important; }
 /* Pal's loops only matter when seen: an off-screen or hidden tab costs nothing. */
 @media (prefers-reduced-motion: reduce) { .pal, .pal * { animation: none !important; } }
+.gp .db-demo { gap: 12px; flex-wrap: wrap; align-items: center; background: var(--raised); }
+@media (max-width: 720px) {
+  .gp-dock { background: oklch(0.2 0.007 285); }
+  html[data-down] .gp-dock { transform: none; }
+  html[data-down] .gp.gp-nav2 .gp-dock a, html[data-down] .gp-dock button { height: 54px; }
+  html[data-down] .gp-dock .gp-tl { opacity: 1; max-height: 14px; }
+  .gp-dock .gp-tl { white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }
+  .pw { left: auto; right: 16px; bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .pw-pal { width: 48px; height: 48px; }
+  .gp-main { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
+}
+.gp-top { position: relative; }

@@ -65,7 +65,7 @@ export function PalWalker() {
     };
     const tryShow = () => {
       if (busy()) return;
-      const today = new Date().toISOString().slice(0, 10);
+      const today = new Date().toLocaleDateString("en-CA"); // local date, not UTC
       const [d, n] = (localStorage.getItem(COUNT) ?? "").split(":");
       const used = d === today ? Number(n) || 0 : 0;
       if (used >= PER_DAY) return;
