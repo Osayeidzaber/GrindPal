@@ -25,6 +25,8 @@ const nunito = Nunito({
   weight: "900",
 });
 
+export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" as const, themeColor: "#0b0b0f" };
+
 export const metadata: Metadata = {
   title: "GrindPal",
   description: "Your smart study space, with an AI pal for the grind.",

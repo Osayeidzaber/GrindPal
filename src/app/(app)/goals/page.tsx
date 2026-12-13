@@ -58,7 +58,7 @@ export default function Goals() {
       <div className="head">
         <div className="st" style={{ gap: 4 }}>
           <h1 className="ta"><span>Goals</span></h1>
-          <span className="dm">{all.length - finished.length} active · progress fills in by itself</span>
+          <span className="dm">{data ? `${all.length - finished.length} active · progress fills in by itself` : "Progress fills in by itself"}</span>
         </div>
         <div className="fx">
           <Segmented label="Show" value={tab} onChange={setTab} options={[{ value: "active", label: "Active" }, { value: "done", label: "Finished" }]} />

@@ -133,8 +133,8 @@ export async function loadGame(db: DB, profile: Profile, { write = false }: { wr
 
   // ── Streak (any study activity on a day), with streak freezes ──
   const activeDays = new Set<string>([
-    ...xpEvents.map((e) => day(e.created_at)),
-    ...focus.map((f) => day(f.started_at)),
+    ...xpEvents.filter((e) => ["task", "focus", "quiz", "card", "study_log"].includes(e.source)).map((e) => day(e.created_at)),
+    ...focus.filter((f) => (f.minutes ?? 0) > 0).map((f) => day(f.started_at)),
     ...logs.map((l) => l.studied_on as string),
   ]);
   let freezeQty = inventory.find((i) => i.item_key === "streak_freeze")?.qty ?? 0;
@@ -218,7 +218,7 @@ export async function loadGame(db: DB, profile: Profile, { write = false }: { wr
   const totalFocusMin = focus.reduce((s, f) => s + (f.minutes ?? 0), 0);
   const subjectsThisWeek = study.filter((s) => s.minutesWeek > 0).length;
   const ACH = [
-    { key: "first_quest", title: "First Blood", desc: "Clear your first quest", ok: done.length >= 1 },
+    { key: "first_quest", title: "First Win", desc: "Clear your first quest", ok: done.length >= 1 },
     { key: "quests_25", title: "Quest Hunter", desc: "Clear 25 quests", ok: done.length >= 25 },
     { key: "quests_100", title: "Homework Slayer", desc: "Clear 100 quests", ok: done.length >= 100 },
     { key: "focus_60", title: "In The Zone", desc: "Focus for 60 minutes in total", ok: totalFocusMin >= 60 },

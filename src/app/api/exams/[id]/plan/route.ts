@@ -74,5 +74,5 @@ Mix topics instead of one topic all day. 20-90 minutes a day. "how" says HOW to 
     { save: { feature: "exam-plan", title: `Revision plan: ${exam.title}`, subjectId: exam.subject_id, examId: exam.id } },
   );
 
-  return Response.json({ exam: { id: exam.id, title: exam.title, daysLeft }, ranked, plan, cached, disclaimer: AI_DISCLAIMER });
+  return Response.json({ exam: { id: exam.id, title: exam.title, daysLeft, subjectId: exam.subject_id }, ranked, plan, cached, disclaimer: AI_DISCLAIMER });
 });

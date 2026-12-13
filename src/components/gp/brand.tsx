@@ -15,6 +15,7 @@ export function BrandLogo({ href, className, size = 36, transitionTypes }: Brand
       href={href}
       className={className ? `gp-logo ${className}` : "gp-logo"}
       transitionTypes={transitionTypes}
+      aria-label="GrindPal home"
     >
       <Image
         src="/pal/png/grind-256.png"

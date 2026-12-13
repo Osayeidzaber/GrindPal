@@ -203,7 +203,7 @@ export default function Diary() {
               <span className="sm dm">{res.disclaimer}</span>
               <div className="fx" style={{ marginTop: 4 }}>
                 <button type="button" className="btn pri spec" style={{ minHeight: 50, padding: "0 24px" }} disabled={busy !== "" || !count} title={!count ? "Tick at least one item to add" : undefined} onClick={save}>{busy === "save" ? "Adding…" : `Add ${count} to my plan`}</button>
-                <button type="button" className="btn" onClick={() => setRes(null)}>Start over</button>
+                <button type="button" className="btn" onClick={() => (setRes(null), setText(""))}>Start over</button>
               </div>
             </>
           )}

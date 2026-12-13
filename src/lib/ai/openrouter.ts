@@ -87,7 +87,7 @@ function friendly(e: unknown): AIError {
  * Never returns unchecked data.
  */
 // Study text is shown through KaTeX: ask every text model to wrap maths the way the renderer reads it.
-const MATH_RULE = "Write any maths in LaTeX inside $...$ (for example $\\frac{3}{4}$, $x^2$, $\\sqrt{2}$). Never write bare LaTeX without the $ signs. In JSON strings escape each backslash.";
+const MATH_RULE = "Reply in the language the student writes in (for example Bangla to a Bangla question), keeping subject terms the student would see in their exam. Write any maths in LaTeX inside $...$ (for example $\\frac{3}{4}$, $x^2$, $\\sqrt{2}$). Never write bare LaTeX without the $ signs. In JSON strings escape each backslash.";
 const withMathRule = (messages: ChatMessage[]): ChatMessage[] => {
   const i = messages.findIndex((m) => m.role === "system" && typeof m.content === "string");
   if (i < 0) return [{ role: "system", content: MATH_RULE }, ...messages];

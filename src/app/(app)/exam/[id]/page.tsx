@@ -11,7 +11,7 @@ import StatusMark from "@/components/rb/StatusMark";
 
 type Ranked = { title: string; status: string; wrong: number; score: number; reason: string };
 type Plan = {
-  exam: { id: string; title: string; daysLeft: number };
+  exam: { id: string; title: string; daysLeft: number; subjectId: string | null };
   ranked: Ranked[];
   plan: { firstStep: string; days: { day: number; topics: string[]; minutes: number; how: string }[] };
   disclaimer: string;
@@ -98,7 +98,7 @@ export default function ExamPlan() {
           <span className="lb">Start here, in the next 10 minutes</span>
           <p style={{ fontSize: 22, fontWeight: 650, lineHeight: 1.25 }}><MathText>{data.plan.firstStep}</MathText></p>
         </div>
-        <div className="star" style={{ minWidth: 240 }}><Link href="/focus" className="btn pri" style={{ minHeight: 50 }}>Start a 10-minute session</Link></div>
+        <div className="star" style={{ minWidth: 240 }}><Link href={data.exam.subjectId ? `/focus?subject=${data.exam.subjectId}` : "/focus"} className="gp-btn gp-primary" style={{ minHeight: 50 }}>Start a 10-minute session</Link></div>
       </section>
 
       <div className="g a">

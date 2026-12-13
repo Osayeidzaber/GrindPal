@@ -573,3 +573,14 @@ html[data-typing] :is(.pal, .pal *, .pw-pal, .db-pal, .db-pal *, [class*="peek"]
   .gp-main { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
 }
 .gp-top { position: relative; }
+.gp-skip { position: fixed; left: 12px; top: -60px; z-index: 400; padding: 10px 16px; border-radius: 999px; background: var(--mint); color: var(--ink); font-weight: 650; }
+.gp-skip:focus { top: 12px; }
+.gp-main:focus { outline: none; }
+.t.solid :focus-visible { outline-color: var(--ink); }
+@media (max-width: 720px) {
+  .gp-nav2 .gp-stage::after { display: none; }
+  .gp-dock { left: 0; right: 0; bottom: 0; border-radius: 22px 22px 0 0; border-width: 1px 0 0; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 24px oklch(0 0 0 / .35); }
+  .gp-dock .gp-pill-bg { top: 6px; height: 54px; }
+  .pw { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .gp-main { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+}

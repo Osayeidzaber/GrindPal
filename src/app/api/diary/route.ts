@@ -169,7 +169,7 @@ export const POST = route(async (request: Request) => {
       found: tasks.length + exams.length,
       notUnderstood: data.not_understood,
       summary: data.not_understood.length
-        ? `Found ${tasks.length + exams.length} ${(tasks.length + exams.length) === 1 ? "item" : "items"}. ${data.not_understood.length} ${(data.not_understood.length) === 1 ? "line" : "lines"} weren't clear: check them below.`
+        ? `Found ${tasks.length + exams.length} ${(tasks.length + exams.length) === 1 ? "item" : "items"}. ${data.not_understood.length} ${(data.not_understood.length) === 1 ? "line wasn't" : "lines weren't"} clear: check them below.`
         : `Found ${tasks.length + exams.length} ${(tasks.length + exams.length) === 1 ? "item" : "items"}.`,
     },
     cached,

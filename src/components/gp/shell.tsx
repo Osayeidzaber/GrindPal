@@ -307,6 +307,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="gp gp-nav2" data-menu={menu || undefined}>
       <Drawer open={menu} path={path} name={me.data?.profile.nickname} avatar={me.data?.profile.avatar} onClose={() => setMenu(false)} />
       <div ref={stage} className="gp-stage">
+      <a href="#main" className="gp-skip">Skip to content</a>
       <div className="gp-top" style={{ viewTransitionName: "gp-header" }}>
         {!isTab && (
           <button type="button" className="gp-back" aria-label="Go back" onClick={goBack}>
@@ -325,7 +326,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </div>
       <ViewTransition key={path} enter={{ "gp-fwd": "gp-fwd", "gp-back": "gp-back", default: "none" }} exit={{ "gp-fwd": "gp-fwd", "gp-back": "gp-back", default: "none" }} default="none">
-        <main className="gp-main">{children}</main>
+        <main className="gp-main" id="main" tabIndex={-1}>{children}</main>
         <footer className="gp-foot">
           <div className="gp-foot-cols">
             <div className="gp-foot-brand">

@@ -78,7 +78,7 @@ export default function StudyHome() {
         <div className="st" style={{ gap: 4 }}>
           <h1 className="ta"><span>Study </span><span>space</span></h1>
           <span className="dm">
-            {subs.loading ? "Loading your subjects…" : <>{level ? `${levelName(level)} · ` : ""}{cards.length} subjects · {done} papers sat{totalDue ? ` · ${totalDue} notes due to revise` : ""}</>}
+            {subs.loading || !atts.data ? "Loading your subjects…" : <>{level ? `${levelName(level)} · ` : ""}{cards.length} subjects · {done} papers sat{totalDue ? ` · ${totalDue} notes due to revise` : ""}</>}
           </span>
         </div>
         <div className="fx">

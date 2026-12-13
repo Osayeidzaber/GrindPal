@@ -127,12 +127,12 @@ export default function PastPapers() {
 
       {adding && <PaperForm timed={adding === "timed"} subjects={subjects} onDone={() => (setAdding(null), papers.reload())} onCancel={() => setAdding(null)} />}
 
-      <div className="g a start pg-stats">
+      {papers.loading && !papers.data ? <Skeleton h={120} /> : <div className="g a start pg-stats">
         <div className="c3 t solid pg-stat" style={{ background: "var(--lav)" }}><span className="big" style={{ fontSize: 34 }}>{list.length}</span><span className="sm dm">papers done</span></div>
         <div className="c3 t solid pg-stat" style={{ background: "var(--orange)" }}><span className="big" style={{ fontSize: 34 }}>{avg === null ? "–" : `${avg}%`}</span><span className="sm dm">average score</span></div>
         <div className="c3 t"><span className="big" style={{ fontSize: 30 }}>{fmtMin(minutes)}</span><span className="sm dm">under exam conditions</span></div>
         <div className="c3 t"><span className="big" style={{ fontSize: 30, color: overTime ? "var(--orange)" : undefined }}>{overTime}</span><span className="sm dm">went over time</span></div>
-      </div>
+      </div>}
 
       <div className="work-layout">
         <section className="st" style={{ gap: 12, minWidth: 0 }}>
