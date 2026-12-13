@@ -129,7 +129,7 @@ function Grades() {
                   <div style={{ display: "flex", gap: 28, flexWrap: "wrap", alignItems: "flex-end" }}>
                     <div>
                       <div className="gp-big" style={{ fontSize: 52 }}>{s.currentGrade}</div>
-                      <div className="gp-dim" style={{ fontSize: 13 }}>now · {s.currentPercent}%</div>
+                      <div className="gp-dim" style={{ fontSize: 13 }}>from test marks · {s.currentPercent}%</div>
                     </div>
                     <div>
                       <div className="gp-big" style={{ fontSize: 52, color: "var(--dim)" }}>{s.predictedGrade ?? "–"}</div>

@@ -71,3 +71,17 @@ export function parseDiary(text: string, subjects: string[]): DiaryExtraction | 
   }
   return { items, not_understood: [] };
 }
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const MAX_DAY = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+/** A written date that doesn't exist ("31st feb", "april 31"), so it's flagged instead of silently moved. */
+export function impossibleDate(text: string): string | null {
+  const mo = "(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*";
+  const re = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${mo}\\b|\\b${mo}\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b`, "gi");
+  for (const m of text.matchAll(re)) {
+    const mon = MONTHS.indexOf((m[2] ?? m[3]).toLowerCase());
+    const day = Number(m[1] ?? m[4]);
+    if (mon >= 0 && (day < 1 || day > MAX_DAY[mon])) return m[0];
+  }
+  return null;
+}

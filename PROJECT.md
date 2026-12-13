@@ -265,3 +265,4 @@ Plan: [docs/PLAN.md](docs/PLAN.md); real student problems and personas: [docs/SC
 - The shell syncs the account time zone to the device's, so server "today" matches the pages. Planner on a Saturday shows Sat to Fri.
 - `stop_focus` discards sessions under a minute. "Type it instead" reads date words (`src/lib/due-words.ts`); with none it's due today. `parseDiary` keeps hyphens like "q1-8" in titles.
 - `MathText` also renders light markdown (bold, italic, code, bullets).
+- Plan it (`/api/coach`): no time or a tired note gets a rule-made 10-minute/rest reply (no AI); plans stay within the minutes given. Diary rejects dates that don't exist (`impossibleDate`). Exam plan orders topics with `chaptersToRevise`, the same as Tonight. Streak and leaderboard count study only.

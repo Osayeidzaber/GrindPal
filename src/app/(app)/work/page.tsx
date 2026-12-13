@@ -243,7 +243,7 @@ function AddTask({ subjects, onAdded }: { subjects: Subj[]; onAdded: () => void 
     try {
       await api("/api/tasks", { body: { tasks: [{ title: f.title.trim(), type: f.type, subject_id: f.subject_id || null, due_date: f.due_date || null }] } });
       toast.success("Added");
-      setF({ ...f, title: "" });
+      setF({ ...f, title: "", due_date: "" });
       onAdded();
     } catch (e) {
       toast.error((e as Error).message);
@@ -257,7 +257,7 @@ function AddTask({ subjects, onAdded }: { subjects: Subj[]; onAdded: () => void 
       {/* Subject, date and type stay tucked away until there's something to add. */}
       <div className="work-add-opts" data-open={f.title.trim() ? "" : undefined} inert={!f.title.trim()}>
         <div style={{ minWidth: 150 }}><Select label="Subject" placeholder="Subject" value={f.subject_id} onChange={(subject_id) => setF({ ...f, subject_id })} options={subjects.map((s) => ({ value: s.id, label: s.name }))} /></div>
-        <input className="in" type="date" aria-label="Due date" style={{ width: "auto", minHeight: 44 }} value={f.due_date} onChange={(e) => setF({ ...f, due_date: e.target.value })} />
+        <input className="in" type="date" aria-label="Due date" min="2024-01-01" max="2035-12-31" style={{ width: "auto", minHeight: 44 }} value={f.due_date} onChange={(e) => setF({ ...f, due_date: e.target.value })} />
         <div style={{ minWidth: 130 }}><Select label="Type" value={f.type} onChange={(type) => setF({ ...f, type })} options={[{ value: "homework", label: "Homework" }, { value: "test", label: "Test" }, { value: "project", label: "Project" }, { value: "revision", label: "Revision" }]} /></div>
         <button className="btn pri" style={{ minHeight: 44 }} disabled={busy || !f.title.trim()}>{busy ? "Adding…" : "Add"}</button>
       </div>

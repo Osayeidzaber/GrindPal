@@ -18,7 +18,7 @@ const FEATURES: { name: string; kind: "AI" | "Rules" | "Rules first, then AI"; w
   { name: "Note summariser", kind: "AI", where: "Study → Notes", how: "Turns your own note into key points and key terms.", limits: "Can leave things out. It only uses what's in your note." },
   { name: "Flashcard maker", kind: "Rules first, then AI", where: "Study → Notes", how: "Lines written as \"term: meaning\" become cards with no AI. Otherwise an AI model makes cards for the subject and topic you pick. You choose which cards to keep.", limits: "Check each card before keeping it." },
   { name: "Ask Pal (study buddy)", kind: "Rules first, then AI", where: "Ask Pal, top bar", how: "Greetings and thanks are answered by rules. Real questions go to an AI model that explains and guides; it won't do your homework for you.", limits: "Can be wrong or out of date. Every answer says so." },
-  { name: "Teach Pal", kind: "Rules first, then AI", where: "Study → Teach Pal", how: "If you have notes or cards on the topic, your explanation is marked by matching it against them (no AI). Otherwise an AI model marks it and lists what you missed.", limits: "Word matching can miss an answer said in different words." },
+  { name: "Teach Pal", kind: "Rules first, then AI", where: "Study → Teach Pal", how: "Your explanation is always marked first by plain rules (no AI): matched against your notes and flashcards on that topic, or against the topic's key words if you have none. Only if you press \"Second opinion from AI\" does an AI model read it and list what you missed.", limits: "Word matching can miss an answer said in different words." },
   { name: "Say it out loud (speech to text)", kind: "Rules first, then AI", where: "Teach Pal, Ask Pal", how: "Your voice is recorded, sent to our server and turned into text by OpenAI Whisper (free on Groq), with Google Gemini as a backup; if both fail, your browser's own speech recognition is used. The recording is not kept. Nothing is sent until you press Check or Send; then Teach Pal marks how much of the topic you remembered.", limits: "Needs a microphone and a quiet room; uses one AI call from your daily allowance; names and formulas can be misheard, so read the text before checking." },
   { name: "Multi-page diary scan", kind: "AI", where: "Diary", how: "Take several photos in a row; up to 6 pages go to the AI in one request, more go in turns, and everything comes back as one list for you to confirm.", limits: "Blurry or cut-off pages are listed as not read. Nothing is added until you confirm." },
   { name: "Pal's tips", kind: "Rules", where: "Every app page (Pal in the bottom-left corner)", how: "Picked from 130+ tips we wrote and checked, matched to the page you're on and the time of day. At most 4 a day, never while you type or scroll; tap Pal for one any time.", limits: "General study tips, not medical advice." },
@@ -85,7 +85,8 @@ export default function About() {
 
           </div>
           <div className="c4 t">
-          <h2>Credits</h2>
+          <h2 id="credits">Credits</h2>
+          <p className="sm">Made by <a href="https://zaber.tech" target="_blank" rel="noopener noreferrer">zaber.tech</a></p>
           <p className="sm dm">Parts of GrindPal we didn&apos;t make ourselves (several adapted from their free, open-source versions):</p>
           <ul className="about-list">
             <li>UI components adapted from <a href="https://reactbits.dev" target="_blank" rel="noopener noreferrer">React Bits</a>, <a href="https://www.cult-ui.com" target="_blank" rel="noopener noreferrer">Cult UI</a> and <a href="https://magicui.design" target="_blank" rel="noopener noreferrer">Magic UI</a>.</li>

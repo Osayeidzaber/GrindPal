@@ -183,7 +183,7 @@ export default function Home() {
               <div className="st" style={{ gap: 4, minWidth: 0 }}>
                 <h2>Tonight</h2>
                 {!tonight.loading && items.length > 0 && (
-                  <span className="sm dm">{left.length ? <><b>{left.length} thing{left.length > 1 ? "s" : ""}</b> · about <b>{fmtMin(minutesLeft)}</b> · start with just 10 minutes</> : "All done tonight. Anything new from school today?"}</span>
+                  <span className="sm dm">{left.length ? <><b>{left.length} thing{left.length > 1 ? "s" : ""}</b> · about <b>{fmtMin(minutesLeft)}</b> · start with just 10 minutes{minutesLeft > 90 && <> · <Link href="/schedule" style={{ color: "var(--orange)" }}>over a 1h 30m night: spread it out</Link></>}</> : "All done tonight. Anything new from school today?"}</span>
                 )}
               </div>
               {left.length >= 2 && <Calm first={left[0] ? { title: left[0].title, minutes: left[0].minutes } : undefined} minutes={minutesLeft} />}

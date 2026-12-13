@@ -7,7 +7,7 @@ import { AI_DISCLAIMER, generateJson, type ChatMessage } from "@/lib/ai/openrout
 import { diaryExtraction, type DiaryExtraction } from "@/lib/ai/schemas";
 import { addDays, dayIndex, dayName, isoDateInTz, nextClass, nextWeekday, type Slot } from "@/lib/schedule";
 import { questXp } from "@/lib/game/levels";
-import { normalise, parseDiary, tooThin } from "@/lib/ai/precheck";
+import { impossibleDate, normalise, parseDiary, tooThin } from "@/lib/ai/precheck";
 import { HttpError } from "@/lib/api";
 
 export const maxDuration = 60;
@@ -74,6 +74,8 @@ export const POST = route(async (request: Request) => {
   // Logic first: typed lines we can read ourselves ("Physics: worksheet by Fri") never reach the AI.
   const subjectNames = subjectList.map((s) => s.name);
   if (!photo && tooThin(body.content)) throw new HttpError(400, "That's too short to read. Write what was set, e.g. \"Maths: ex 4B by Fri\".");
+  const bad = photo ? null : impossibleDate(body.content);
+  if (bad) throw new HttpError(400, `"${bad}" isn't a real date. Fix it and read again.`);
   const local = photo ? null : parseDiary(body.content, subjectNames);
   // Same diary (ignoring spacing and case) for the same day → the saved answer, never a second AI call.
   const { result: data, cached } = local

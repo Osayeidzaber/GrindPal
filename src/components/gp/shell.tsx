@@ -335,7 +335,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </div>
             <nav aria-label="Product"><b>Product</b><Link href="/dashboard">Today</Link><Link href="/tonight">Tonight</Link><Link href="/learn">Study</Link><Link href="/papers">Past papers</Link><Link href="/schedule">Timetable</Link></nav>
             <nav aria-label="People"><b>People</b><Link href="/friends">Friends</Link><Link href="/settings">Parents &amp; teachers</Link></nav>
-            <nav aria-label="Trust"><b>Trust</b><Link href="/about">How AI is used</Link><Link href="/settings">Your data</Link><Link href="/about">Credits</Link></nav>
+            <nav aria-label="Trust"><b>Trust</b><Link href="/about">How AI is used</Link><Link href="/settings">Your data</Link><Link href="/about#credits">Credits</Link></nav>
           </div>
           <div className="gp-foot-wrap" aria-hidden>
             <div className="gp-foot-word">Grind<b>Pal</b></div>

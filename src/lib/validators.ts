@@ -10,7 +10,7 @@ export const TaskInput = z.object({
   parent_task_id: z.uuid().nullable().optional(),
   type: z.enum(["homework", "test", "project", "revision", "other"]).default("homework"),
   status: z.enum(["todo", "in_progress", "done"]).default("todo"),
-  due_date: isoDate.nullable().optional(),
+  due_date: isoDate.refine((d) => d >= "2024-01-01" && d <= "2035-12-31", "Pick a date between 2024 and 2035.").nullable().optional(),
   planned_for: isoDate.nullable().optional(),
   est_minutes: z.number().int().min(1).max(600).nullable().optional(),
   priority: z.number().int().min(1).max(3).optional(),

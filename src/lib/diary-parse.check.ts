@@ -27,3 +27,10 @@ assert.equal(dueFromText("Essay plan", "2026-12-13").due, "2026-12-13");
 assert.equal(dueFromText("Essay plan", "2026-12-13").said, false);
 assert.equal(dueFromText("Quiz on Sunday", "2026-12-13").due, "2026-12-20");
 console.log("due-words ok");
+
+import { impossibleDate } from "./ai/precheck.ts";
+assert.equal(impossibleDate("maths test 31st feb"), "31st feb");
+assert.equal(impossibleDate("essay due April 31"), "April 31");
+assert.equal(impossibleDate("test on 28 feb"), null);
+assert.equal(impossibleDate("read ch 4 by wednesday"), null);
+console.log("impossible-date ok");

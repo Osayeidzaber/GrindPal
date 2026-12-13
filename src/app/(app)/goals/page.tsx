@@ -106,7 +106,7 @@ export default function Goals() {
             <label className="c8 lb st" style={{ gap: 4 }}>Goal<input className="in" required maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Finish all homework this week" /></label>
             <label className="c4 lb st" style={{ gap: 4 }}>Target ({unit})<input type="number" className="in" min={1} max={form.kind === "quiz_score" ? 100 : 100000} value={form.target} onChange={(e) => setForm({ ...form, target: Number(e.target.value) })} /></label>
           </div>
-          <div className="fx"><button className="btn pri" disabled={!form.title.trim()} title={!form.title.trim() ? "Name your goal first" : undefined}>Create goal</button><span className="sm dm">Progress fills in from what you already do.</span></div>
+          <div className="fx"><button className="btn pri" disabled={form.title.trim().length < 3 || !(Number(form.target) >= 1)} title={form.title.trim().length < 3 ? "Name your goal first" : !(Number(form.target) >= 1) ? "Set a target of 1 or more" : undefined}>Create goal</button><span className="sm dm">Progress fills in from what you already do.</span></div>
         </form>}
         <section className="c5 t">
           <div className="fx sp"><h2>Finished</h2><span className="sm dm">{finished.length} so far</span></div>

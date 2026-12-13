@@ -17,10 +17,10 @@ export const GET = route(async () => {
 
 const Body = z
   .object({
-    title: z.string().trim().min(1).max(120),
+    title: z.string().trim().min(3, "Give the goal a name (at least 3 letters).").max(120),
     /** tasks = finish N tasks · study_minutes = study N minutes (Focus) · quiz_score = reach N% · custom = count it yourself */
     kind: z.enum(["tasks", "study_minutes", "quiz_score", "custom"]),
-    target: z.number().positive().max(100000),
+    target: z.number().min(1, "The target must be at least 1.").max(100000),
     subject_id: z.uuid().nullable().optional(),
     period_start: isoDate.optional(),
     period_end: isoDate.optional(),

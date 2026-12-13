@@ -233,14 +233,14 @@ function AvatarPicker({ value, name, onPick }: { value: string | null; name: str
       </div>
       <div className="av-grid" role="radiogroup" aria-label="Pal's mood">
         {AVATAR_MOODS.map((m) => (
-          <button key={m} type="button" role="radio" aria-checked={!!cur && mood === m} aria-label={m} className="av-opt" onClick={() => onPick(`${m}:${colour}`)}>
+          <button key={m} type="button" role="radio" aria-checked={!!cur && mood === m} aria-label={`Pal ${m}`.replace(/ (\w)/, (_, c) => ` ${c.toUpperCase()}`)} className="av-opt" onClick={() => onPick(`${m}:${colour}`)}>
             <Avatar value={`${m}:${colour}`} size={48} />
           </button>
         ))}
       </div>
       <div className="fx" style={{ gap: 8 }} role="radiogroup" aria-label="Colour">
         {Object.entries(AVATAR_COLOURS).map(([k, c]) => (
-          <button key={k} type="button" role="radio" aria-checked={!!cur && colour === k} aria-label={`Colour ${k}`} className="av-swatch" style={{ background: c }} onClick={() => onPick(`${mood}:${k}`)} />
+          <button key={k} type="button" role="radio" aria-checked={!!cur && colour === k} aria-label={({ mint: "Mint", lav: "Lavender", pink: "Pink", orange: "Orange", sky: "Sky blue", lime: "Lime" } as Record<string, string>)[k] ?? k} className="av-swatch" style={{ background: c }} onClick={() => onPick(`${mood}:${k}`)} />
         ))}
       </div>
     </div>

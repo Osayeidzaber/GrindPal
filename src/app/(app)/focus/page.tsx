@@ -407,17 +407,17 @@ export default function FocusPage() {
                 }}>Use</button>
               </div>
             )}
-            {plan ? (
+            {plan && (
               <>
                 <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.5, fontSize: 15, margin: 0 }}>{plan}</p>
                 <span className="gp-note">{fresh ? "AI wrote this plan from your tasks and goals." : "Today's plan, saved on your account (no new AI call)."} AI can make mistakes, so check it against your diary.</span>
               </>
-            ) : (
+            )}
               <form className="fx" style={{ gap: 8, flexWrap: "nowrap" }} onSubmit={(e) => (e.preventDefault(), askPal())}>
                 <input className="gp-input" style={{ flex: 1, minWidth: 0, minHeight: 44 }} maxLength={200} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="I have 40 min, tired…" aria-label="Tell Pal about this session" />
-                <button className="gp-btn" style={{ minHeight: 44, flex: "none" }} disabled={busy}>{busy ? "…" : "Plan it"}</button>
+                <button className="gp-btn" style={{ minHeight: 44, flex: "none" }} disabled={busy}>{busy ? "…" : plan ? "Plan again" : "Plan it"}</button>
               </form>
-            )}
+
           </section>
         ) : null}
 
