@@ -25,7 +25,9 @@ function keepSession(force = false): Promise<boolean> {
   return refreshing;
 }
 if (typeof window !== "undefined") {
-  setInterval(() => { if (document.visibilityState === "visible") void keepSession(true); }, 4 * 60_000);
+  // Not forced: the server refreshes only near expiry. Forcing every 4 min made each open tab rotate the refresh
+  // token, and two tabs doing it together reused one token, which Supabase treats as theft (sign-out).
+  setInterval(() => { if (document.visibilityState === "visible") void keepSession(); }, 4 * 60_000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void keepSession(); });
 }
 
@@ -92,7 +94,7 @@ async function send<T>(path: string, init?: { method?: string; body?: unknown; r
   }
   const data = await res.json().catch(() => ({}));
   if (path.startsWith("/api/auth/")) clearAll();
-  else if (res.ok && !init?.read && init?.method !== "GET" && (init?.method || body !== undefined)) store.forEach((e) => (e.at = 0)); // a write: next mounts refetch
+  else if (res.ok && !init?.read && init?.method !== "GET" && (init?.method || body !== undefined)) afterWrite(); // a write: on-screen data refetches, the rest refetches on its next mount
   if (!res.ok) throw new Error((data as { error?: string }).error ?? "Something went wrong. Try again.");
   return data as T;
 }
@@ -105,7 +107,7 @@ async function send<T>(path: string, init?: { method?: string; body?: unknown; r
 const FRESH = 60_000;
 const KEEP = 30 * 60_000; // a saved copy older than this isn't shown after a reload
 const SAVE_KEY = "gp_api_cache_v1";
-type Entry = { data: unknown; error: string | null; inflight: Promise<void> | null; at: number; subs: Set<() => void> };
+type Entry = { data: unknown; error: string | null; inflight: Promise<void> | null; at: number; seq?: number; subs: Set<() => void> };
 const store = new Map<string, Entry>();
 const entry = (key: string) => {
   let e = store.get(key);
@@ -140,11 +142,25 @@ function clearAll() {
 }
 function load(key: string, path: string, method: "GET" | "POST", force = false) {
   const e = entry(key);
-  if (e.inflight || (!force && e.at && Date.now() - e.at < FRESH)) return;
-  e.inflight = api(path, { method, read: true }).then(
-    (d) => { e.data = d; e.error = null; },
-    (err: Error) => { e.error = err.message; },
-  ).finally(() => { e.inflight = null; e.at = Date.now(); notify(e); persist(); });
+  // A forced load never joins an older in-flight request: that one may predate a write and would land stale.
+  if ((e.inflight && !force) || (!force && e.at && Date.now() - e.at < FRESH)) return;
+  const seq = (e.seq = (e.seq ?? 0) + 1);
+  const p: Promise<void> = api(path, { method, read: true }).then(
+    (d) => { if (seq === e.seq) { e.data = d; e.error = null; } },
+    (err: Error) => { if (seq === e.seq) e.error = err.message; },
+  ).finally(() => {
+    if (seq !== e.seq) return; // a newer load owns this entry
+    e.inflight = null; e.at = Date.now(); notify(e); persist();
+  });
+  e.inflight = p;
+}
+// Debounced so a batch of writes (e.g. Promise.all of PATCHes) refreshes the screen once. GETs never call AI.
+let writeTimer: ReturnType<typeof setTimeout> | undefined;
+function afterWrite() {
+  store.forEach((e) => (e.at = 0));
+  persist();
+  clearTimeout(writeTimer);
+  writeTimer = setTimeout(refreshAll, 300);
 }
 /** Mark everything stale and re-load whatever is on screen now (e.g. after the account's time zone changed). */
 export function refreshAll() {

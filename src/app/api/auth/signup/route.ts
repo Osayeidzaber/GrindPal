@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { z } from "zod";
 import { clientIp, hashed, HttpError, parseBody, rateLimit, route } from "@/lib/api";
 import { emailConfigured, sendConfirmEmail, sendWelcomeEmail } from "@/lib/email";
@@ -32,6 +33,14 @@ export const POST = route(async (request: Request) => {
       console.error("[auth] signup admin", error.message);
       if (/password/i.test(error.message)) throw new HttpError(400, "Please choose a stronger password.");
       if (/already|registered|exists/i.test(error.message)) {
+        // Signed up before but never confirmed (e.g. the first email failed, or "Resend email"): send a fresh
+        // link, which confirms the address when opened. Confirmed accounts get nothing. Same answer either way.
+        const { data: again } = await admin.auth.admin.generateLink({ type: "magiclink", email: body.email });
+        const hash = again?.properties?.hashed_token;
+        if (hash && again.user && !again.user.email_confirmed_at) {
+          const link = `${siteUrl()}/auth/confirm?token_hash=${encodeURIComponent(hash)}&type=email&next=${encodeURIComponent(again.user.user_metadata?.role === "student" ? "/setup" : "/family")}`;
+          await sendConfirmEmail(body.email, again.user.user_metadata?.nickname ?? body.nickname, link);
+        }
         return Response.json({ ok: true, needsEmailConfirmation: true }, { status: 201 });
       }
       throw new HttpError(400, "Could not create the account. Please check your details.");
@@ -58,6 +67,6 @@ export const POST = route(async (request: Request) => {
     if (/password/i.test(error.message)) throw new HttpError(400, "Please choose a stronger password.");
     throw new HttpError(400, "Could not create the account. Please check your details.");
   }
-  if (data.session && emailConfigured()) void sendWelcomeEmail(body.email, body.nickname);
+  if (data.session && emailConfigured()) after(() => sendWelcomeEmail(body.email, body.nickname)); // void would be cut off once the response is sent
   return Response.json({ ok: true, needsEmailConfirmation: !data.session }, { status: 201 });
 });

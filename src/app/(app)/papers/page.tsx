@@ -298,7 +298,8 @@ function PaperForm({ timed, subjects, onDone, onCancel }: { timed: boolean; subj
     }
   };
 
-  const ready = f.paper.trim() && Number(f.max_score) > 0 && Number(f.year) >= 2000;
+  const over = f.score !== "" && Number(f.score) > Number(f.max_score);
+  const ready = f.paper.trim() && Number(f.max_score) > 0 && Number(f.year) >= 2000 && !over;
   return (
     <form className="t pp-form" onSubmit={(e) => (e.preventDefault(), save())}>
       <div className="fx sp"><h2>{timed ? "Sit a timed paper" : "Log a paper"}</h2><button type="button" className="copy" onClick={onCancel}>Cancel</button></div>
@@ -354,7 +355,7 @@ function PaperForm({ timed, subjects, onDone, onCancel }: { timed: boolean; subj
       {!run && (
         <>
           <div className="pp-fields">
-            <label className="lb st">Your score<input className="in" type="number" min={0} max={1000} step="0.5" value={f.score} onChange={(e) => set("score", e.target.value)} placeholder="Mark it first" /></label>
+            <label className="lb st">Your score<input className="in" type="number" min={0} max={1000} step="0.5" value={f.score} onChange={(e) => set("score", e.target.value)} placeholder="Mark it first" aria-invalid={over || undefined} />{over && <span className="sm" role="alert" style={{ color: "var(--orange)" }}>Score can&apos;t be more than the total marks.</span>}</label>
             <label className="lb st">Minutes taken<input className="in" type="number" min={1} max={600} value={f.minutes} onChange={(e) => set("minutes", e.target.value)} /></label>
           </div>
           <details className="gp-details">

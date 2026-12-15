@@ -4,6 +4,7 @@ import { useReducedMotion } from "@/components/gp/reduce-motion";
 // Our tokens; locks page scroll, Escape closes, focus moves in and back.
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { createPortal } from "react-dom";
 import { Sheet, usePhone } from "@/components/gp/sheet";
 
 export function ExpandableScreen({ open, onOpenChange, trigger, title, children }: {
@@ -41,7 +42,8 @@ export function ExpandableScreen({ open, onOpenChange, trigger, title, children 
           </motion.button>
         )}
       </AnimatePresence>
-      <AnimatePresence>
+      {/* Portalled into the app root (where the colour tokens live): a transformed or clipped card around the trigger would otherwise trap the fixed panel inside it. */}
+      {open && createPortal(<AnimatePresence>
         {open && (
           <motion.div layoutId={`xs-${id}`} ref={panel} role="dialog" aria-modal aria-label={title} className="xs-panel" style={{ borderRadius: 24 }} transition={t}>
             <motion.div className="xs-inner" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0, transition: { delay: reduce ? 0 : 0.15 } }} exit={{ opacity: 0 }}>
@@ -53,7 +55,7 @@ export function ExpandableScreen({ open, onOpenChange, trigger, title, children 
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>, document.querySelector(".gp") ?? document.body)}
     </>
   );
 }

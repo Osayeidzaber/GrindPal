@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   const type = searchParams.get("type") as EmailOtpType | null;
   const nextParam = searchParams.get("next") ?? "/dashboard";
   // "/\evil.com" parses as an off-site host in WHATWG URLs, so reject it too.
-  const next = nextParam.startsWith("/") && !/^[/\\]/.test(nextParam) ? nextParam : "/dashboard";
+  const next = nextParam.startsWith("/") && !/^\/[/\\]/.test(nextParam) ? nextParam : "/dashboard"; // same-site only: no "//x" or "/\x"
 
   if (tokenHash && type && TYPES.includes(type)) {
     const db = await createClient();

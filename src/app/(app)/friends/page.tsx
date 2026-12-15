@@ -105,13 +105,13 @@ export default function FriendsPage() {
           ) : (
             <div className="st alist" ref={boardList}>
               {rows.map((r) => (
-                <div key={r.isMe ? "me" : r.nickname} className="row" style={{ outline: r.isMe ? "1px solid var(--mint)" : undefined }}>
+                <div key={r.isMe ? "me" : r.nickname} className="row" style={{ outline: r.isMe ? "1px solid var(--mint)" : undefined, outlineOffset: -1 }}>
                   <b className="num" style={{ width: 24, color: r.rank === 1 ? "var(--orange)" : "var(--dim)" }}>{r.rank}</b>
                   <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
                     <b>{r.isMe ? "You" : r.nickname}</b>
                     <span className="gp-sub">{r.homeworkDone} homework · {fmtMin(r.studyMinutes)}</span>
                   </span>
-                  <span className="num" style={{ minWidth: 56 }}><b>{r.points}</b><div className="gp-sub">pts</div></span>
+                  <span className="num" style={{ minWidth: 56, paddingRight: 4, textAlign: "right" }}><b>{r.points}</b><div className="gp-sub">pts</div></span>
                 </div>
               ))}
             </div>

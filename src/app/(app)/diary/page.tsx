@@ -105,7 +105,7 @@ export default function Diary() {
   const input = (
     <section className="c5 st" style={{ gap: 12 }}>
       <div className="t diary-snap">
-        <PhotoBatch label="Snap your diary or add chat screenshots" doneLabel="Read pages" max={18} busy={busy === "read" || !!res} onChange={setPhotos} onDone={(f) => void read(f)} />
+        <PhotoBatch label="Snap your diary or add chat screenshots" doneLabel="Read pages" max={18} busy={busy === "read"} locked={!!res} onChange={setPhotos} onDone={(f) => void read(f)} />
         <span className="sm dm">Diary pages and class-chat screenshots both work. Photos are deleted right after reading. Keep names and faces out of the shot: crop or cover them first. Up to {PAGES} pages per read; more are read in turns.</span>
       </div>
       <div className="t">

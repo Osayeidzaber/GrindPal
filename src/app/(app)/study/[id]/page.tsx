@@ -96,7 +96,7 @@ export default function SubjectSpace({ params }: { params: Promise<{ id: string 
         </div>
         <div className="ss-stats" style={{ minWidth: 260 }}>
           <div className="ss-stat"><b>{avg === null ? "–" : `${avg}%`}</b><span className="sm dm">average</span></div>
-          <div className="ss-stat"><b>{avg === null ? "–" : gradeOf(avg, level).grade}</b><span className="sm dm">{isNational(level) ? "grade" : "rough grade"}</span></div>
+          <div className="ss-stat"><b>{avg === null ? "–" : scored.length === 1 ? gradeOf(pct(scored[0]), level, scored[0].thresholds, scored[0].max_score).grade : gradeOf(avg, level).grade}</b><span className="sm dm">{isNational(level) ? "grade" : "rough grade"}</span></div>
           <div className="ss-stat"><b style={{ color: trend === null ? undefined : trend >= 0 ? "var(--mint)" : "var(--orange)" }}>{trend === null ? "–" : `${trend > 0 ? "+" : ""}${trend}`}</b><span className="sm dm">trend</span></div>
         </div>
       </section>

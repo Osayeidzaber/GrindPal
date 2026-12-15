@@ -1,7 +1,7 @@
 "use client";
 import { useConfirm } from "@/components/gp/confirm";
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { api, fmtMin, useApi } from "@/lib/client";
 import { Bar, Dot, ErrorNote, Skeleton } from "@/components/gp/ui";
 import { Empty } from "@/components/gp/empty";
@@ -48,6 +48,15 @@ export default function Subjects() {
       await api(`/api/topics/${t.id}`, { method: "PATCH", body: { status: next } });
     } catch (e) {
       topics.setData(before);
+      setErr((e as Error).message);
+    }
+  };
+  const [confirmTopic, confirmTopicUi] = useConfirm();
+  const removeTopic = async (t: Topic) => {
+    if (!(await confirmTopic({ title: `Delete ${t.title}?`, detail: "Its progress goes too.", action: "Delete topic" }))) return;
+    try {
+      await api(`/api/topics/${t.id}`, { method: "DELETE" });
+    } catch (e) {
       setErr((e as Error).message);
     }
   };
@@ -116,9 +125,12 @@ export default function Subjects() {
                 <span className="sr-only">Study time this week</span>
                 <div className="fx" style={{ gap: 8 }}>
                   {list.map((t) => (
-                    <button key={t.id} type="button" onClick={() => cycle(s.subject.id, t)} className="tag" title={`${RAG[t.status].label}: tap to change`} style={{ border: 0, cursor: "pointer", minHeight: 30, background: t.status === "covered" ? "oklch(0.88 0.08 180 / .2)" : t.status === "in_progress" ? "oklch(0.82 0.12 65 / .25)" : "var(--raised)", color: t.status === "covered" ? "var(--mint)" : t.status === "in_progress" ? "var(--orange)" : "var(--text)", transition: "background .25s, color .25s, transform .15s" }}>
+                    <Fragment key={t.id}>
+                    <button type="button" onClick={() => cycle(s.subject.id, t)} className="tag" title={`${RAG[t.status].label}: tap to change`} style={{ border: 0, cursor: "pointer", minHeight: 30, background: t.status === "covered" ? "oklch(0.88 0.08 180 / .2)" : t.status === "in_progress" ? "oklch(0.82 0.12 65 / .25)" : "var(--raised)", color: t.status === "covered" ? "var(--mint)" : t.status === "in_progress" ? "var(--orange)" : "var(--text)", transition: "background .25s, color .25s, transform .15s" }}>
                       {t.title}
                     </button>
+                    <button type="button" className="tag" aria-label={`Delete topic ${t.title}`} title="Delete topic" onClick={() => void removeTopic(t)} style={{ border: 0, cursor: "pointer", minHeight: 30, marginLeft: -6, background: "var(--raised)", color: "var(--dim)" }}>×</button>
+                    </Fragment>
                   ))}
                   {!list.length && <span className="sm dm">No topics yet. Add them as your class reaches them.</span>}
                 </div>
@@ -163,6 +175,7 @@ export default function Subjects() {
           {msg && <span role="status" className="gp-dim">{msg}</span>}
         </section>
       )}
+      {confirmTopicUi}
     </div>
   );
 }

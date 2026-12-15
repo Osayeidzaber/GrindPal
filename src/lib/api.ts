@@ -108,9 +108,12 @@ export async function parseBody<T>(request: Request, schema: z.ZodType<T>): Prom
   if (!parsed.success) {
     // Our own schema messages ("date as YYYY-MM-DD") read fine; zod's defaults ("Invalid input: expected…") don't.
     const i = parsed.error.issues[0];
-    const field = String(i.path.at(-1) ?? "request").replace(/_/g, " ");
+    // Array indexes ("0") aren't field names: use the nearest named key.
+    const field = String(i.path.findLast((p) => typeof p === "string") ?? "request").replace(/_/g, " ");
     const own = !/^(Invalid|Too (small|big)|Unrecognized|Expected)/.test(i.message);
-    throw new HttpError(400, own ? `${field}: ${i.message}` : `Check the ${field} field.`);
+    const max = i.code === "too_big" && "maximum" in i && i.origin === "string" ? ` It can be at most ${i.maximum} characters.` : "";
+    // A whole-body rule (no field) reads fine on its own; "request: …" leaked to students.
+    throw new HttpError(400, own ? (i.path.length ? `${field}: ${i.message}` : i.message) : `Check the ${field} field.${max}`);
   }
   return parsed.data;
 }

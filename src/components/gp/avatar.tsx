@@ -22,7 +22,7 @@ export function parseAvatar(v: string | null | undefined) {
 export function Avatar({ value, name, size = 44 }: { value?: string | null; name?: string; size?: number }) {
   const a = parseAvatar(value);
   return (
-    <span className="gp-av" style={{ width: size, height: size, background: a ? AVATAR_COLOURS[a.colour] : "var(--lav)" }} aria-hidden>
+    <span className="gp-av" style={{ width: size, height: size, flexShrink: 0, background: a ? AVATAR_COLOURS[a.colour] : "var(--lav)" }} aria-hidden>
       {a ? <Pal state={a.mood} size={Math.round(size * 0.92)} /> : <b style={{ fontSize: size * 0.42 }}>{(name ?? "?").trim().charAt(0).toUpperCase() || "?"}</b>}
     </span>
   );

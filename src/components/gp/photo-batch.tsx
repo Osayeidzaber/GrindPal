@@ -6,10 +6,12 @@ import { useEffect, useRef, useState } from "react";
  * then "Take another" or "Done". "Choose photos" picks many from the gallery at once.
  * Nothing is sent until Done; the caller decides how many go to the AI per request.
  */
-export function PhotoBatch({ max = 12, accept = "image/jpeg,image/png,image/webp", busy, doneLabel = "Done", onDone, onChange, label = "Snap the page" }: {
+export function PhotoBatch({ max = 12, accept = "image/jpeg,image/png,image/webp", busy, locked, doneLabel = "Done", onDone, onChange, label = "Snap the page" }: {
   max?: number;
   accept?: string;
   busy?: boolean;
+  /** Disabled without the "Reading…" label (e.g. while the result is being reviewed). */
+  locked?: boolean;
   doneLabel?: string;
   label?: string;
   onDone: (files: File[]) => void;
@@ -64,7 +66,7 @@ export function PhotoBatch({ max = 12, accept = "image/jpeg,image/png,image/webp
       )}
       <div className="pb-acts">
         <button type="button" className="btn" disabled={busy || full} onClick={() => pick.current?.click()}>Choose photos</button>
-        {files.length > 0 && <button type="button" className="btn pri" disabled={busy} onClick={() => onDone(files)}>{busy ? "Reading…" : `${doneLabel} (${files.length})`}</button>}
+        {files.length > 0 && <button type="button" className="btn pri" disabled={busy || locked} onClick={() => onDone(files)}>{busy ? "Reading…" : `${doneLabel} (${files.length})`}</button>}
       </div>
       <input ref={cam} type="file" accept={accept} capture="environment" hidden onChange={(e) => (add(e.target.files), (e.target.value = ""))} />
       <input ref={pick} type="file" accept={accept} multiple hidden onChange={(e) => (add(e.target.files), (e.target.value = ""))} />

@@ -350,7 +350,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <CommandPalette />
       <WipeReveal />
       <MotionKit />
-      <Toaster position="top-center" theme="dark" offset={16} mobileOffset={{ top: 12 }} toastOptions={{ className: "gp-sonner", duration: 2600 }} />
+      <Toaster position="top-center" theme="dark" offset={{ top: 92 }} /* clears the desktop top bar (86px) and its nav pill */ mobileOffset={{ top: 12 }} toastOptions={{ className: "gp-sonner", duration: 2600 }} />
     </div>
     </MotionConfig>
   );

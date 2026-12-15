@@ -102,7 +102,8 @@ export default function FocusPage() {
     setBusy(true);
     try {
       const r = await api<{ minutes: number }>(`/api/focus/${open.id}/stop`, { method: "POST" });
-      setResult({ id: open.id, minutes: r.minutes + chain, taskId: open.task_id, subjectId: open.subject_id });
+      // Under a minute the server drops the session, so there's nothing to attach a note to.
+      setResult({ id: open.id, minutes: r.minutes + chain, taskId: open.task_id, subjectId: open.subject_id, ...(r.minutes === 0 && { noted: false }) });
       setChain(0);
       setResumeTotal(0);
       setNote("");
@@ -302,9 +303,9 @@ export default function FocusPage() {
         </div>
         {mode === "custom" && !open && !breakAt && !paused && (
           <div className="gp-stepper" aria-label="How long">
-            <button type="button" aria-label="5 minutes less" onClick={() => setCustom((m) => Math.max(5, m - 5))}>−</button>
+            <button type="button" aria-label="5 minutes less" disabled={custom <= 5} onClick={() => setCustom((m) => Math.max(5, m - 5))}>−</button>
             <output aria-live="polite">{custom} min</output>
-            <button type="button" aria-label="5 minutes more" onClick={() => setCustom((m) => Math.min(240, m + 5))}>+</button>
+            <button type="button" aria-label="5 minutes more" disabled={custom >= 240} onClick={() => setCustom((m) => Math.min(240, m + 5))}>+</button>
           </div>
         )}
         <div className="fc-actions">
@@ -340,6 +341,7 @@ export default function FocusPage() {
         {result ? (
           <section className="t" aria-label="Session saved">
             <h2>+{fmtMin(result.minutes)} for {name(result.subjectId)}{chapterName && result.subjectId === subject ? ` · ${chapterName}` : ""}</h2>
+            {result.minutes === 0 && <p className="gp-sub">Under a minute, so this one wasn&apos;t saved.</p>}
             {chapterName && result.subjectId === subject && <QuickCheck subjectId={subject} chapter={chapterName} />}
             {result.noted === undefined && (
               <>

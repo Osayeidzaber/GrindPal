@@ -445,6 +445,7 @@ html.gp-reduce .gp-sheet-scrim { backdrop-filter: none; }
 .wl-track i[data-today] { background: var(--mint); }
 .wl-track i[data-over] { background: var(--orange); }
 .wl-day { font-size: 12px; color: var(--dim); }
+@media (max-width: 720px) { .wl-min { white-space: normal; text-align: center; } } /* "1h 05m" wraps to two lines instead of touching its neighbour */
 .wl-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .wl-moves { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
 .wl-moves li:not(.gp-note) { display: flex; justify-content: space-between; gap: 12px; padding: 12px 12px; border-radius: 12px; background: var(--raised); font-size: 14px; }
@@ -688,9 +689,11 @@ html.gp-reduce .rv-bars i[data-state="run"] { animation-duration: 0s !important;
 /* Push-over drawer v2: the page is pinned at your scroll position while it slides aside, like the reference. */
 .gp-nav2[data-menu] .gp-stage { position: fixed; inset: 0; height: 100dvh; min-height: 0; overflow: hidden; }
 html[data-menu] { overflow: hidden; }
-.gp-drawer-me { display: flex; align-items: center; gap: 12px; padding: 8px 12px 16px; color: var(--text) !important; text-decoration: none; }
-.gp-drawer-me b { display: block; font-size: 16px; }
-.gp-drawer-me small { display: block; color: var(--dim); font-size: 12px; }
+.gp-drawer-me { display: flex; align-items: center; gap: 12px; padding: 8px 60px 16px 12px; /* right: clears the absolute close button */ color: var(--text) !important; text-decoration: none; }
+.gp-drawer-me b { display: block; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gp-drawer-me small { display: block; color: var(--dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gp-drawer-me > span { min-width: 0; }
+.gp.gp-nav2 .gp-drawer a.gp-drawer-me { padding-right: 60px; } /* beats the generic drawer-link padding; clears the close button */
 .gp-drawer a { transform: translateX(-12px); opacity: 0; transition: transform .45s var(--ease), opacity .3s, background .2s, color .2s; }
 .gp-nav2[data-menu] .gp-drawer a { transform: none; opacity: 1; }
 .gp-nav2[data-menu] .gp-drawer-grp:nth-child(3) a { transition-delay: .04s; } .gp-nav2[data-menu] .gp-drawer-grp:nth-child(4) a { transition-delay: .08s; } .gp-nav2[data-menu] .gp-drawer-grp:nth-child(5) a { transition-delay: .12s; }

@@ -84,7 +84,8 @@ export function GoogleButton({ onError }: { onError: (msg: string) => void }) {
         </div>
         <div
           ref={box}
-          style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", opacity: 0.001, overflow: "hidden", borderRadius: 999 }}
+          // colorScheme: a cross-origin iframe in a dark-scheme page gets an opaque dark backdrop (the "blue box" over our pill).
+          style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", opacity: 0.001, overflow: "hidden", borderRadius: 999, colorScheme: "light" }}
         />
       </div>
     </>

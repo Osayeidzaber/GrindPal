@@ -55,7 +55,15 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     return (
       <div className="gp-stack" style={{ maxWidth: 420, gap: 12 }}>
         <h1 style={{ fontSize: 30 }}>Check your email</h1>
-        <p className="gp-dim">We sent a link to {f.email}. Open it to finish setting up.</p>
+        <p className="gp-dim">We sent a link to {f.email}. Open it to finish setting up. Check your spam folder too.</p>
+        {/* The server answers the same for an address that already has an account, so nobody can probe who's signed up. */}
+        <p className="gp-dim sm">No email after a few minutes? The address may already have an account: try logging in or resetting your password.</p>
+        <ErrorNote>{err}</ErrorNote>
+        <div className="fx" style={{ gap: 8, flexWrap: "wrap" }}>
+          <button type="button" className="gp-btn" disabled={busy} onClick={() => void submit()}>{busy ? "One moment…" : "Resend email"}</button>
+          <button type="button" className="gp-btn" onClick={() => setSent(false)}>Change email</button>
+          <Link className="gp-btn" href="/login">Back to log in</Link>
+        </div>
       </div>
     );
 

@@ -47,3 +47,12 @@
 .gp .ss-flash{padding:20px;border-radius:16px;background:var(--bg);border:1px solid var(--ln);white-space:pre-wrap;max-height:320px;overflow:auto;line-height:1.6}
 .gp .ss-empty{align-items:center;text-align:center;padding:28px}
 .gp .ss-form .ss-field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--dm)}
+/* Phones: the five tabs don't fit, so they scroll. A right-edge fade shows there's more; it clears at the end. */
+@media (max-width: 720px){
+  .gp .ss-tabs button{padding:0 12px}
+  .gp .ss-tabs{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}
+  @supports (animation-timeline: scroll()){
+    .gp .ss-tabs{animation:ss-tabs-end linear both;animation-timeline:scroll(self inline)}
+    @keyframes ss-tabs-end{90%{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}to{-webkit-mask-image:none;mask-image:none}}
+  }
+}

@@ -16,7 +16,11 @@ const spring = { type: "spring", stiffness: 360, damping: 32 } as const;
  */
 export function WeekLoad({ onChanged }: { onChanged?: () => void }) {
   const tasks = useApi<{ tasks: BTask[] }>("/api/tasks?status=open");
-  const [cap, setCap] = useState<"60" | "90" | "120">("90");
+  // shortcut: kept per device in localStorage; move to the profile if it should follow the student across devices.
+  const [cap, setCap] = useState<"60" | "90" | "120">(() => {
+    try { const v = localStorage.getItem("gp_night_cap"); if (v === "60" || v === "90" || v === "120") return v; } catch {}
+    return "90";
+  }); // the component renders nothing until tasks load, so the server/client first render can't mismatch
   const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -53,7 +57,7 @@ export function WeekLoad({ onChanged }: { onChanged?: () => void }) {
             {crunch ? <> · <span style={{ color: "var(--orange)" }}>orange</span> = {crunch} night{crunch > 1 ? "s" : ""} over your limit</> : weekLoad(tasks.data!.tasks, today).some((n) => n.minutes) ? " · every night is under your limit." : " · nothing planned this week yet."}
           </p>
         </div>
-        <Segmented label="Nightly limit" value={cap} onChange={(v) => { setCap(v); setPreview(false); }} options={[{ value: "60", label: "1h" }, { value: "90", label: "1½h" }, { value: "120", label: "2h" }]} />
+        <Segmented label="Nightly limit" value={cap} onChange={(v) => { setCap(v); setPreview(false); try { localStorage.setItem("gp_night_cap", v); } catch {} }} options={[{ value: "60", label: "1h" }, { value: "90", label: "1½h" }, { value: "120", label: "2h" }]} />
       </div>
 
       <div className="wl-bars" role="img" aria-label={shown.map((n) => `${wd(n.date)} ${n.minutes} minutes`).join(", ")}>

@@ -2,7 +2,7 @@
 import { checkSize, shrinkImage } from "@/lib/shrink";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api, useApi } from "@/lib/client";
 import { TimetableEditor, type Klass } from "@/components/gp/timetable-editor";
 import { ErrorNote, Pending } from "@/components/gp/ui";
@@ -78,7 +78,7 @@ function ScanStep<T>({ kind, title, hint, onDone }: { kind: "timetable"; title: 
                   {[...per].map(([n, k]) => (
                     <div key={n} className="c4 row" style={{ minHeight: 42 }}>
                       <span className={`mk ${flagged(n) ? "warn" : "ok"}`}>{flagged(n) ? "!" : "✓"}</span>
-                      <span className="sm" style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{n}</span>
+                      <span className="sm" style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{n}</span>
                       <span className="sm dm">{k}/wk</span>
                     </div>
                   ))}
@@ -144,7 +144,7 @@ function TypeSubjects() {
     setSaving(true);
     try {
       await api("/api/setup", { body: { mode: "merge", subjects: names.map((name) => ({ name })), profile: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } } });
-      router.push("/dashboard");
+      router.push("/diary"); // step 3 of the stepper: first diary
     } catch (e) {
       setErr((e as Error).message);
       setSaving(false);
@@ -187,9 +187,11 @@ function TypeSubjects() {
 /** Optional: which curriculum. Saves on tap; never blocks setup (skippable, and a failed save is not an error). */
 function CurriculumPick() {
   const [pick, setPick] = useState<Curriculum | null>(null);
+  // Saves run one after another so quick taps can't land out of order and save an earlier choice.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
   const choose = (c: Curriculum) => {
     setPick(c);
-    api("/api/me", { method: "PATCH", body: { curriculum: c } }).catch(() => {}); // can be set again in Settings
+    queue.current = queue.current.then(() => api("/api/me", { method: "PATCH", body: { curriculum: c } }).catch(() => {})); // can be set again in Settings
   };
   return (
     <section className="t" style={{ gap: 12, padding: 24 }} aria-labelledby="cur-h">
@@ -231,7 +233,7 @@ export default function Setup() {
           profile: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
         },
       });
-      router.push(saved.length ? "/schedule" : "/dashboard"); // came to edit: back to the Planner
+      router.push(saved.length ? "/schedule" : "/diary"); // came to edit: back to the Planner; new: step 3, first diary
     } catch (e) {
       setErr((e as Error).message);
       setSaving(false);
@@ -240,7 +242,7 @@ export default function Setup() {
 
   return (
     <div className="gp-stack" style={{ maxWidth: 760, width: "100%", margin: "0 auto", gap: 20 }}>
-      <div className="fx sp">
+      <div className="fx sp" style={{ gap: 24, flexWrap: "wrap" }}>
         <ol className="gp-steps" aria-label="Setup steps" style={{ flex: "1 1 320px", maxWidth: 420 }}>
           {[["Account", "done"], ["Timetable", "now"], ["First diary", "next"]].map(([l, st], i) => (
             <li key={l} data-state={st} aria-current={st === "now" ? "step" : undefined}><b>{st === "done" ? "✓" : i + 1}</b><span className="gp-steps-l">{l}</span></li>

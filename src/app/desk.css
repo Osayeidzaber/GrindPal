@@ -12,7 +12,7 @@
   --float: 0 24px 48px -12px oklch(0 0 0 / .5), 0 2px 4px oklch(0 0 0 / .3), var(--hl);
   --float-sm: 0 12px 28px -8px oklch(0 0 0 / .45), 0 1px 2px oklch(0 0 0 / .3), var(--hl);
 }
-html { accent-color: oklch(0.88 0.08 180); hanging-punctuation: first last allow-end; overflow-x: clip; scrollbar-gutter: stable; }
+html { accent-color: oklch(0.88 0.08 180); overflow-x: clip; scrollbar-gutter: stable; }
 body { overflow-x: clip; }
 
 .gp {
@@ -262,7 +262,7 @@ html.gp-contrast .gp .au-float-l { color: oklch(0.95 0 0); }
 
 /* My work: add-form details unfold once you type; swipe hint only where swiping works */
 .gp .work-add-opts { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; overflow: hidden; max-height: 0; opacity: 0; margin-top: calc(var(--s2) * -1); transition: max-height .35s var(--ease), opacity .25s, margin-top .35s var(--ease); }
-.gp .work-add-opts[data-open] { max-height: 240px; opacity: 1; margin-top: 0; }
+.gp .work-add-opts[data-open] { max-height: 240px; opacity: 1; margin-top: 0; overflow: visible; } /* visible: the Subject dropdown hangs below the row */
 .gp .work-swipe-hint { display: none; }
 @media (max-width: 720px) and (pointer: coarse) { .gp .work-swipe-hint { display: block; } }
 @media (prefers-reduced-motion: reduce) { .gp .work-add-opts { transition: none; } }
@@ -568,6 +568,8 @@ html[data-typing] :is(.pal, .pal *, .pw-pal, .db-pal, .db-pal *, [class*="peek"]
 @media (max-width: 1280px) {
   .pw { display: none; }
 }
+/* Where Pal's corner shows, keep a side gutter it fits in (60px + 20px inset), so it never sits on content. */
+@media (min-width: 1281px) { .gp .gp-main { padding-inline: 96px; } }
 @media (max-width: 720px) {
   .gp-dock { background: oklch(0.2 0.007 285); }
   html[data-down] .gp-dock { transform: none; }

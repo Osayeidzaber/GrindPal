@@ -22,24 +22,33 @@ type Step = "start" | "run" | "recall" | "break" | "done";
 
 const recallTitle = (subject: string, date: string) => `Recall · ${subject} · ${date}`;
 
+// Tonight's mode and tally survive a reload for the evening (12h), per tab.
+type Saved = { calm: boolean; stats: { minutes: number; done: number }; at: number };
+const SAVE = "gp_tonight";
+function readSaved(): Saved | null {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(SAVE) ?? "null") as Saved | null;
+    return v && Date.now() - v.at < 12 * 3600_000 ? v : null;
+  } catch {
+    return null; // server render or private mode
+  }
+}
+
 export default function TonightMode() {
-  const { data, error, setData } = useApi<Tonight>("/api/tonight");
+  const [saved] = useState(readSaved);
+  const [calm, setCalm] = useState(saved?.calm ?? false);
+  // "I'm overwhelmed": the same plan cut to the 2 most urgent things (rules, /api/tonight?light=1). Nothing is deleted.
+  const { data, error, setData } = useApi<Tonight>(calm ? "/api/tonight?light=1" : "/api/tonight");
   const [step, setStepRaw] = useState<Step>("start");
   const [i, setI] = useState(0);
   const order = useTonightOrder(data?.date);
-  const [stats, setStats] = useState({ minutes: 0, done: 0 });
+  const [stats, setStats] = useState(saved?.stats ?? { minutes: 0, done: 0 });
   const [err, setErr] = useState<string | null>(null);
   const [moved, setMoved] = useState<string[]>([]);
-  const [calm, setCalm] = useState(false);
-  // "I'm overwhelmed": the same plan cut to the 2 most urgent things (rules, /api/tonight?light=1). Nothing is deleted.
-  const overwhelmed = async () => {
-    try {
-      setData(await api<Tonight>("/api/tonight?light=1"));
-      setCalm(true);
-    } catch (e) {
-      setErr((e as Error).message);
-    }
-  };
+  useEffect(() => {
+    try { sessionStorage.setItem(SAVE, JSON.stringify({ calm, stats, at: Date.now() })); } catch {}
+  }, [calm, stats]);
+  const overwhelmed = () => setCalm(true);
   // Steps change inside a transition so the card slides like a deck.
   const setStep = (s: Step) => startTransition(() => setStepRaw(s));
 

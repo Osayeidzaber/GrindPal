@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { assertOwned, check, parseBody, requireStudent, route } from "@/lib/api";
+import { assertOwned, check, HttpError, parseBody, requireStudent, route } from "@/lib/api";
 import { isoDate } from "@/lib/validators";
 
 const SELECT = "id, subject_id, doc_id, board, code, year, session, paper, score, max_score, minutes, limit_minutes, thresholds, mistakes, done_on, created_at, subjects(name, color)";
@@ -31,6 +31,7 @@ export const PaperInput = z.object({
 export const POST = route(async (request: Request) => {
   const { db, user } = await requireStudent();
   const body = await parseBody(request, PaperInput);
+  if (body.score != null && body.score > body.max_score) throw new HttpError(400, "Your score can't be more than the total marks.");
   await assertOwned(db, "subjects", user.id, [body.subject_id]);
   await assertOwned(db, "study_papers", user.id, [body.doc_id]);
   const paper = check(await db.from("past_papers").insert({ ...body, user_id: user.id }).select(SELECT).single(), "save the paper");
