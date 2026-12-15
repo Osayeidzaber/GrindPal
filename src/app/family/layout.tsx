@@ -2,7 +2,7 @@ import "./family.css";
 import { Suspense } from "react";
 import { FamilyTop } from "./top";
 
-export const metadata = { title: "Students · GrindPal", robots: { index: false } };
+export const metadata = { title: "Students", robots: { index: false } };
 
 export default function FamilyLayout({ children }: { children: React.ReactNode }) {
   return (

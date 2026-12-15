@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Legal } from "@/components/gp/legal";
 
-export const metadata = { title: "Terms · GrindPal", description: "The simple rules for using GrindPal." };
+export const metadata = { title: "Terms", description: "The simple rules for using GrindPal." };
 
 export default function Terms() {
   return (

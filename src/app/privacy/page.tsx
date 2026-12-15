@@ -1,6 +1,6 @@
 import { Legal } from "@/components/gp/legal";
 
-export const metadata = { title: "Privacy · GrindPal", description: "What GrindPal stores, why, who can see it, and how to download or delete it." };
+export const metadata = { title: "Privacy", description: "What GrindPal stores, why, who can see it, and how to download or delete it." };
 
 export default function Privacy() {
   return (

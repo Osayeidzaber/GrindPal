@@ -3,7 +3,7 @@ import "../landing2.css";
 import Link from "next/link";
 import { BrandLogo } from "@/components/gp/brand";
 
-export const metadata = { title: "How GrindPal works · GrindPal", description: "Where GrindPal uses AI, where it uses plain rules, what it can get wrong, and who made the parts we didn't." };
+export const metadata = { title: "How GrindPal works", description: "Where GrindPal uses AI, where it uses plain rules, what it can get wrong, and who made the parts we didn't." };
 
 /**
  * Honest AI disclosure and credits (hackathon guide: "every team member must be able to explain where the AI part is

@@ -72,7 +72,7 @@ export default function Play() {
           <section className="c8 t hero stack-sm" aria-label="Your level" style={{ flexDirection: "row", alignItems: "center", gap: 20, padding: 24 }}>
             <Pal state={g.companion.mood} size={120} />
             <div className="st" style={{ flex: 1, minWidth: 0, gap: 8 }}>
-              <span className="dm sm">{g.companion.nickname} · {g.companion.species}: &ldquo;{g.companion.line}&rdquo;</span>
+              <span className="dm sm">{g.companion.nickname}: &ldquo;{g.companion.line}&rdquo;</span>
               <div className="fx"><h1>Level {p.level}</h1><span className="tag">{p.rank}</span>{p.title && <span className="tag">{shop.data?.items.find((i) => i.key === p.title)?.name}</span>}</div>
               <Bar percent={p.progress} color="var(--pink)" />
               <div className="fx sp sm dm"><span>{p.xpIntoLevel > 0 ? <><CountUp value={p.xpIntoLevel} /> / {p.xpForNext} XP to Level {p.level + 1}</> : <>{p.xpForNext} XP to Level {p.level + 1}</>}</span><span>XP comes from real study</span></div>
