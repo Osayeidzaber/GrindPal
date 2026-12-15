@@ -45,7 +45,7 @@ export const POST = route(async (request: Request) => {
     note,
   };
 
-  const { result: plan, cached } = await withAI(db, user.id, "coach", ctx, () =>
+  const { result: plan, cached } = await withAI(db, user.id, "coach", { ctx, p: Object.keys(persona.on).sort().join(",") }, () =>
     generateText(
       personalise([
         {

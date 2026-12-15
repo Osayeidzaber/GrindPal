@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { fmtMin, useApi } from "@/lib/client";
+import { downloadWrappedPng, getWrappedVariant, type WrappedData } from "@/lib/wrapped-card";
 import { Pal, type PalState } from "./pal";
 
 type Progress = {
@@ -16,12 +17,53 @@ type Progress = {
 type Slide = { key: string; bg: string; pal: PalState; kicker: string; big: string; line: string; board?: Row[] };
 type Row = { nickname: string; isMe: boolean; points: number; homeworkDone: number; studyMinutes: number };
 type Board = { board: Row[] };
+type GameSummary = { player: { nickname: string; level: number; rank: string; coins: number; streak: number } };
 
 const wd = (s: string) => new Date(`${s}T12:00:00`).toLocaleDateString("en", { weekday: "long" });
 const SLIDE_MS = 5000;
 
 /** Builds the story from the last 14 days. Plain rules: every line is a real number from your data. */
-function slidesFrom(p: Progress, friends?: Board | null): Slide[] {
+function buildWrappedData(p: Progress, friends?: Board | null, game?: GameSummary | null): WrappedData {
+  const week = p.daily.slice(-7);
+  const prev = p.daily.slice(-14, -7);
+  const minsThisWeek = week.reduce((s, d) => s + d.studyMinutes, 0);
+  const minsLastWeek = prev.reduce((s, d) => s + d.studyMinutes, 0);
+  const best = [...week].sort((a, b) => b.studyMinutes - a.studyMinutes)[0];
+  const top = [...p.bySubject].sort((a, b) => b.studyMinutes - a.studyMinutes)[0];
+  const quiet = p.bySubject.find((s) => s.studyMinutes === 0);
+  const quizzes = p.quizScores.filter((q) => week.some((d) => d.date === q.date));
+  const quizAvg = quizzes.length ? Math.round(quizzes.reduce((s, q) => s + q.percent, 0) / quizzes.length) : null;
+  const tasksDone = week.reduce((s, d) => s + d.tasksDone, 0);
+  const activeDays = week.filter((d) => d.studyMinutes || d.tasksDone).length;
+  const board = friends?.board ?? [];
+  const others = board.filter((r) => !r.isMe);
+  const friendRank = others.length ? board.findIndex((r) => r.isMe) + 1 : null;
+  const weekLabel = week[0]
+    ? `${new Date(`${week[0].date}T12:00:00`).toLocaleDateString("en", { day: "numeric", month: "short" })} – ${new Date(`${week[week.length - 1].date}T12:00:00`).toLocaleDateString("en", { day: "numeric", month: "short" })}`
+    : "This week";
+  return {
+    nickname: game?.player.nickname ?? "Student",
+    weekLabel,
+    minsThisWeek,
+    minsLastWeek,
+    tasksDone,
+    activeDays,
+    streak: game?.player.streak ?? p.totals.streakDays,
+    level: game?.player.level ?? 1,
+    rank: game?.player.rank ?? "Rookie",
+    coins: game?.player.coins ?? 0,
+    bestDay: best && best.studyMinutes ? { name: wd(best.date), minutes: best.studyMinutes } : null,
+    topSubject: top && top.studyMinutes ? { name: top.subject.name, minutes: top.studyMinutes, color: top.subject.color } : null,
+    quietSubject: quiet?.subject.name ?? null,
+    quizAvg,
+    quizCount: quizzes.length,
+    friendRank,
+    friendCount: others.length,
+    dailyMinutes: week.map((d) => d.studyMinutes),
+  };
+}
+
+function slidesFrom(p: Progress, friends?: Board | null, wrapped?: WrappedData | null, seed = 0): Slide[] {
   const week = p.daily.slice(-7);
   const prev = p.daily.slice(-14, -7);
   const mins = week.reduce((s, d) => s + d.studyMinutes, 0);
@@ -46,6 +88,17 @@ function slidesFrom(p: Progress, friends?: Board | null): Slide[] {
   out.push({ key: "done", bg: "oklch(0.5 0.1 170)", pal: done ? "done" : "sleepy", kicker: "Homework done", big: String(done), line: `${active} active day${active === 1 ? "" : "s"} out of 7 · ${p.totals.streakDays}-day streak.` });
   if (avg !== null) out.push({ key: "quiz", bg: "oklch(0.5 0.15 350)", pal: avg >= 70 ? "celebrate" : "thinking", kicker: "Practice quizzes", big: `${avg}%`, line: `Average across ${quizzes.length} quiz${quizzes.length > 1 ? "zes" : ""} this week.` });
   if (friends) out.push(...friendSlides(friends.board, mins));
+  if (wrapped) {
+    const v = getWrappedVariant(wrapped, seed);
+    out.push({
+      key: `archetype-${v.edition}`,
+      bg: v.theme.bg2,
+      pal: "celebrate",
+      kicker: `Your study persona · #${v.edition.toLocaleString()} of ${v.total.toLocaleString()}`,
+      big: v.archetype.title,
+      line: `${v.headline} ${v.comparison}`,
+    });
+  }
   out.push({
     key: "end", bg: "oklch(0.3 0.08 300)", pal: "love", kicker: "Next week",
     big: quiet[0] ? `Start with ${quiet[0].subject.name}` : mins < 120 ? "Aim for 20 a day" : "Keep the rhythm",
@@ -115,10 +168,14 @@ export function WeekReview() {
 function Story({ onClose }: { onClose: () => void }) {
   const { data, error } = useApi<Progress>("/api/progress?days=14");
   const friends = useApi<Board>("/api/leaderboard?days=7");
+  const game = useApi<GameSummary>("/api/game", "POST");
   const [i, setI] = useState(0);
+  const [seed, setSeed] = useState(0);
   const [paused, setPaused] = useState(false);
   const reduce = useReducedMotion();
-  const slides = data && (friends.data || friends.error) ? slidesFrom(data, friends.data) : [];
+  const wrapped = data ? buildWrappedData(data, friends.data, game.data) : null;
+  const variant = wrapped ? getWrappedVariant(wrapped, seed) : null;
+  const slides = data && (friends.data || friends.error) ? slidesFrom(data, friends.data, wrapped, seed) : [];
   const n = slides.length;
 
   const next = useCallback(() => (!n ? undefined : i < n - 1 ? setI(i + 1) : onClose()), [i, n, onClose]);
@@ -177,12 +234,17 @@ function Story({ onClose }: { onClose: () => void }) {
         <p className="rv-load">{error ?? "Adding up your week…"}</p>
       ) : (
         <AnimatePresence mode="wait">
-          <motion.div key={s.key} className="rv-slide" style={{ "--rv": s.bg } as React.CSSProperties}
+          <motion.div key={`${s.key}-${seed}`} className="rv-slide" style={{ "--rv": variant ? variant.theme.bg2 : s.bg } as React.CSSProperties}
             initial={{ opacity: 0, y: reduce ? 0 : 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduce ? 0 : -16 }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}>
-            <Pal state={s.pal} size={120} />
+            {variant && (
+              <span className="tag" style={{ background: "oklch(0 0 0 / .28)", color: variant.theme.accent }}>
+                #{variant.edition.toLocaleString()} of {variant.total.toLocaleString()} · {variant.theme.name} · {variant.pattern}
+              </span>
+            )}
+            <Pal state={s.pal} size={116} />
             <span className="rv-kicker">{s.kicker}</span>
-            <motion.b className="rv-big" initial={{ scale: reduce ? 1 : 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 32, delay: 0.08 }}>{s.big}</motion.b>
+            <motion.b className="rv-big" style={variant ? { color: variant.theme.accent } : undefined} initial={{ scale: reduce ? 1 : 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 32, delay: 0.08 }}>{s.big}</motion.b>
             <p className="rv-line">{s.line}</p>
             {s.board && (
               <ol className="rv-board">
@@ -204,6 +266,22 @@ function Story({ onClose }: { onClose: () => void }) {
         onPointerDown={() => setPaused(true)} onPointerUp={() => setPaused(false)} onPointerLeave={() => setPaused(false)} />
       <button type="button" className="rv-zone rv-right" aria-label="Next" onClick={next}
         onPointerDown={() => setPaused(true)} onPointerUp={() => setPaused(false)} onPointerLeave={() => setPaused(false)} />
+
+      {wrapped && variant && (
+        <div
+          className="fx"
+          style={{ position: "fixed", bottom: "calc(24px + env(safe-area-inset-bottom))", left: "50%", transform: "translateX(-50%)", zIndex: 12, gap: 10, flexWrap: "nowrap" }}
+          onPointerDown={() => setPaused(true)}
+          onPointerUp={() => setPaused(false)}
+        >
+          <button type="button" className="btn" style={{ background: "oklch(0.18 0.01 285 / .88)", backdropFilter: "blur(12px)" }} onClick={() => setSeed((x) => x + 1)}>
+            Shuffle vibe ({variant.theme.name})
+          </button>
+          <button type="button" className="btn pri" onClick={() => downloadWrappedPng(wrapped, seed)}>
+            Download PNG
+          </button>
+        </div>
+      )}
     </motion.div>
   );
 }

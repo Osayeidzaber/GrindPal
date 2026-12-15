@@ -16,14 +16,19 @@ export const POST = route(async (request: Request) => {
   await rateLimit(db, `demo-ip:${hashed(clientIp(request))}`, 12, 3600);
 
   let userId: string | null = null;
-  const anon = await db.auth.signInAnonymously({ options: { data: { role: "student", nickname: "Demo" } } });
-  if (!anon.error && anon.data.user) {
-    const filled = await db.rpc("start_demo", { p_tz: tz ?? "UTC" });
-    if (filled.error) {
-      console.error("[demo] fill", filled.error.message);
-      await db.auth.signOut({ scope: "local" });
-    } else userId = anon.data.user.id;
-  } else console.error("[demo] anonymous sign-in", anon.error?.message);
+  const existing = await db.auth.getUser();
+  if (!existing.error && existing.data.user?.is_anonymous) {
+    userId = existing.data.user.id;
+  } else {
+    const anon = await db.auth.signInAnonymously({ options: { data: { role: "student", nickname: "Demo" } } });
+    if (!anon.error && anon.data.user) {
+      const filled = await db.rpc("start_demo", { p_tz: tz ?? "UTC" });
+      if (filled.error) {
+        console.error("[demo] fill", filled.error.message);
+        await db.auth.signOut({ scope: "local" });
+      } else userId = anon.data.user.id;
+    } else console.error("[demo] anonymous sign-in", anon.error?.message);
+  }
 
   if (!userId) {
     const email = process.env.DEMO_EMAIL;
@@ -35,9 +40,7 @@ export const POST = route(async (request: Request) => {
   }
 
   const profile = await getProfile(db, userId);
-  // Marks this browser's session as a demo (no maxAge, so it ends when the browser closes). The proxy signs the
-  // demo out when it's missing, or when the visitor goes to the start page, log in or sign up.
   const res = Response.json({ ok: true, onboarded: profile.onboarded });
-  res.headers.append("Set-Cookie", `gp_demo=1; Path=/; HttpOnly; SameSite=Lax${process.env.NODE_ENV === "production" ? "; Secure" : ""}`);
+  res.headers.append("Set-Cookie", `gp_demo=1; Path=/; Max-Age=86400; HttpOnly; SameSite=Lax${process.env.NODE_ENV === "production" ? "; Secure" : ""}`);
   return res;
 });

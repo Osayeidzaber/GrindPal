@@ -1,6 +1,6 @@
 import { check, requireStudent, route } from "@/lib/api";
 
-type Q = { question: string; options: string[]; answer_index: number; explanation?: string; topic?: string };
+type Q = { question: string; options: string[]; answer_index: number; explanation?: string; wrong_reasons?: string[]; topic?: string };
 
 /**
  * Wrong answers (like Seneca's "wrong answers" list): every question the student got wrong in their last 40
@@ -17,7 +17,7 @@ export const GET = route(async () => {
 
   const key = (q: string) => q.toLowerCase().replace(/\s+/g, " ").trim();
   const settled = new Set<string>(); // newest result per question wins
-  const wrong: { question: string; options: string[]; chosen: number | null; answer: number; explanation: string; topic: string | null; subject: { id: string; name: string; color: string | null } | null; at: string }[] = [];
+  const wrong: { question: string; options: string[]; chosen: number | null; answer: number; explanation: string; whyWrong: string | null; topic: string | null; subject: { id: string; name: string; color: string | null } | null; at: string }[] = [];
   for (const a of rows) {
     (a.questions ?? []).forEach((q, i) => {
       const k = key(q.question);
@@ -27,6 +27,7 @@ export const GET = route(async () => {
       if (chosen === q.answer_index) return;
       wrong.push({
         question: q.question, options: q.options, chosen, answer: q.answer_index, explanation: q.explanation ?? "",
+        whyWrong: chosen !== null ? (q.wrong_reasons?.[chosen] ?? null) : null,
         topic: q.topic ?? null, subject: a.subject_id ? subjectById.get(a.subject_id) ?? null : null, at: a.attempted_at,
       });
     });

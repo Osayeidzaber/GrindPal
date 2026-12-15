@@ -83,13 +83,14 @@ export const POST = route(async (request: Request) => {
     () =>
       generateJson({
         schema: quizSchema,
-        maxTokens: 3500,
+        maxTokens: 4200,
         messages: personalise([
           {
             role: "system",
             content: `You write accurate multiple-choice quiz questions for a ${level} student.
-Return JSON: {"questions":[{"question":"...","options":["...","...","...","..."],"answer_index":0,"explanation":"why it's right, 1-2 sentences","topic":"..."}]}
+Return JSON: {"questions":[{"question":"...","options":["...","...","...","..."],"answer_index":0,"explanation":"why the right answer works, 1-2 sentences","wrong_reasons":["short reason option 0 is right or wrong","short reason option 1 is right or wrong","short reason option 2 is right or wrong","short reason option 3 is right or wrong"],"topic":"..."}]}
 Rules: exactly ${body.count} questions; exactly 4 options; one correct answer; vary where the correct answer is;
+include wrong_reasons (4 concise 1-sentence strings matching the 4 options) so we never need a second AI call to explain a wrong choice;
 only use facts you are sure about; check any calculation twice. ${difficulty} Reply with JSON only.`,
           },
           {

@@ -1,9 +1,9 @@
 "use client";
 import { useConfirm } from "@/components/gp/confirm";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, fmtMin, useApi } from "@/lib/client";
-import { ErrorNote, Skeleton } from "@/components/gp/ui";
+import { Bar, ErrorNote, Skeleton } from "@/components/gp/ui";
 import { Empty } from "@/components/gp/empty";
 import { Select } from "@/components/gp/select";
 
@@ -214,6 +214,9 @@ function PaperForm({ timed, subjects, onDone, onCancel }: { timed: boolean; subj
   const [run, setRun] = useState<{ sessionId: string | null; started: number } | null>(null);
   const [now, setNow] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [hall, setHall] = useState(false);
+  const warned10 = useRef(false);
+  const warned5 = useRef(false);
   const set = (k: keyof typeof f, v: string) => setF({ ...f, [k]: v });
 
   useEffect(() => {
@@ -221,25 +224,56 @@ function PaperForm({ timed, subjects, onDone, onCancel }: { timed: boolean; subj
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, [run]);
+
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-focusing", Boolean(run && hall));
+    return () => document.documentElement.removeAttribute("data-focusing");
+  }, [run, hall]);
+
   const elapsed = run ? Math.floor((now - run.started) / 1000) : 0;
   const limitS = Number(f.limit || 0) * 60;
   const left = limitS - elapsed;
+  const maxMarks = Number(f.max_score || 0);
+  const limitMin = Number(f.limit || 0);
+  const minPerMark = maxMarks > 0 && limitMin > 0 ? limitMin / maxMarks : null;
+  const targetMarksNow = minPerMark && run ? Math.min(maxMarks, Math.round(elapsed / 60 / minPerMark)) : null;
+  const pctElapsed = limitS > 0 ? Math.min(100, Math.round((100 * elapsed) / limitS)) : 0;
+
+  useEffect(() => {
+    if (!run || limitS <= 0) return;
+    if (left <= 600 && left > 300 && !warned10.current && limitS > 900) {
+      warned10.current = true;
+      toast("10 minutes left — start wrapping up and checking units.");
+    }
+    if (left <= 300 && left > 0 && !warned5.current && limitS > 360) {
+      warned5.current = true;
+      toast("5 minutes left — check every question has an answer.");
+    }
+  }, [run, left, limitS]);
+
+  const toggleHall = () => {
+    const next = !hall;
+    setHall(next);
+    if (next) void document.documentElement.requestFullscreen?.().catch(() => {});
+    else if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => {});
+  };
 
   const start = async () => {
     setBusy(true);
+    warned10.current = false;
+    warned5.current = false;
     let sessionId: string | null = null;
     try {
-      // Counts as focus time, so parents and Progress see exam practice too.
       sessionId = (await api<{ sessionId: string }>("/api/focus", { body: { taskId: null, subjectId: f.subject_id || null } })).sessionId;
-    } catch {
-      /* the timer still works without a focus session */
-    }
+    } catch {}
     setRun({ sessionId, started: Date.now() });
     setNow(Date.now());
     setBusy(false);
   };
   const stop = async () => {
     if (run?.sessionId) await api(`/api/focus/${run.sessionId}/stop`, { method: "POST" }).catch(() => {});
+    if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => {});
+    setHall(false);
     set("minutes", String(Math.max(1, Math.round(elapsed / 60))));
     setRun(null);
   };
@@ -287,11 +321,32 @@ function PaperForm({ timed, subjects, onDone, onCancel }: { timed: boolean; subj
               <button type="button" className="btn pri" disabled={busy || !f.limit} onClick={start}>Start {f.limit} min</button>
             </>
           ) : (
-            <>
-              <span className="big" role="timer" style={{ fontSize: 40 }}>{left < 0 ? "+" : ""}{String(Math.floor(Math.abs(left) / 60)).padStart(2, "0")}:{String(Math.abs(left) % 60).padStart(2, "0")}</span>
-              <span className="sm dm" style={{ flex: 1 }}>{left < 0 ? "Time's up. In the real exam you'd stop now. Note how far over you went." : "Exam conditions. Pal is keeping time."}</span>
-              <button type="button" className="btn pri" onClick={stop}>I&apos;ve finished</button>
-            </>
+            <div className="st" style={{ flex: 1, gap: 12, width: "100%" }}>
+              <div className="fx sp" style={{ gap: 12 }}>
+                <span className="big" role="timer" style={{ fontSize: hall ? 56 : 40 }}>{left < 0 ? "+" : ""}{String(Math.floor(Math.abs(left) / 60)).padStart(2, "0")}:{String(Math.abs(left) % 60).padStart(2, "0")}</span>
+                <div className="fx" style={{ gap: 8 }}>
+                  <button type="button" className="btn" onClick={toggleHall}>{hall ? "Exit Exam Hall" : "Exam Hall fullscreen"}</button>
+                  <button type="button" className="btn pri" onClick={stop}>I&apos;ve finished</button>
+                </div>
+              </div>
+              <Bar percent={pctElapsed} color={left < 0 ? "var(--danger)" : left <= 300 ? "var(--orange)" : "var(--mint)"} />
+              <div className="fx sp sm dm">
+                <span>
+                  {left < 0
+                    ? "Time's up. In the real exam you'd stop now. Note how far over you went."
+                    : left <= 300
+                      ? "5-minute warning: finish up and check unanswered questions."
+                      : left <= 600
+                        ? "10-minute warning: check units and working."
+                        : "Exam conditions. Pal is keeping time."}
+                </span>
+                {minPerMark !== null && (
+                  <span className="tag" style={{ color: left <= 300 ? "var(--orange)" : "var(--mint)" }}>
+                    {minPerMark.toFixed(1)} min/mark · pace: ~{targetMarksNow}/{maxMarks} marks
+                  </span>
+                )}
+              </div>
+            </div>
           )}
         </div>
       )}

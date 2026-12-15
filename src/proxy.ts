@@ -7,10 +7,8 @@ const AUTH_PAGES = ["/login", "/signup"];
 // Parent/teacher area. Students are sent away from it; adults are kept inside it.
 const FAMILY = "/family";
 const SESSION_COOKIE = "gp_session";
-// Set only by "Try the demo" (/api/auth/demo), with no expiry: it dies when the browser closes.
 const DEMO_COOKIE = "gp_demo";
-// Pages where arriving means "I want my own account (or the start page)": a demo session ends here.
-const DEMO_EXIT = ["/", "/login", "/signup"];
+const DEMO_EXIT = ["/login", "/signup"];
 
 /** Block cross-site form/fetch posts to the API (CSRF). Browsers always send Origin on these. */
 function crossSite(request: NextRequest): boolean {

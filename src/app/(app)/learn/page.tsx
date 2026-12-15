@@ -1,4 +1,6 @@
 "use client";
+import { ReadAloud } from "@/components/gp/read-aloud";
+import { FlashcardMaker } from "@/components/gp/flashcard-maker";
 import { MathText } from "@/components/gp/math-text";
 import { Empty } from "@/components/gp/empty";
 import Link from "next/link";
@@ -18,7 +20,7 @@ import StatusMark from "@/components/rb/StatusMark";
 
 type Subjects = { subjects: { id: string; name: string; color: string; topics: { title: string }[] }[] };
 type Quiz = { quizId: string; mode: string; secondsPerQuestion: number; questions: { question: string; options: string[]; topic?: string }[]; disclaimer: string };
-type Result = { score: number; total: number; percent: number; weakTopics: string[]; addedTopics?: string[]; review: { question: string; options: string[]; answer_index: number; explanation: string; chosen: number | null; correct: boolean }[] };
+type Result = { score: number; total: number; percent: number; weakTopics: string[]; addedTopics?: string[]; review: { question: string; options: string[]; answer_index: number; explanation: string; whyWrong?: string | null; chosen: number | null; correct: boolean }[] };
 type Cards = { cards: { id: string; front: string; back: string }[] };
 
 
@@ -143,6 +145,24 @@ function Test() {
                 {!r.correct && r.chosen !== null && <span className="gp-dim"> · you chose <MathText>{r.options[r.chosen]}</MathText></span>}
               </p>
               <p className="gp-dim" style={{ marginTop: 8, fontSize: 14 }}><MathText>{r.explanation}</MathText></p>
+              {!r.correct && (
+                <div className="st" style={{ gap: 8, marginTop: 10 }}>
+                  {r.whyWrong && (
+                    <div className="row" style={{ flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
+                      <span className="tag">Why your choice was wrong · no extra AI</span>
+                      <span className="sm"><MathText>{r.whyWrong}</MathText></span>
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    className="copy"
+                    style={{ alignSelf: "flex-start" }}
+                    onClick={() => window.dispatchEvent(new CustomEvent("gp-ask", { detail: `Why is "${r.options[r.answer_index]}" right${r.chosen !== null ? ` instead of "${r.options[r.chosen]}"` : ""} for: ${r.question}` }))}
+                  >
+                    Ask Pal why (live)
+                  </button>
+                </div>
+              )}
             </details>
           ))}
         </div>
@@ -267,6 +287,7 @@ function Flashcards() {
   const [deck, setDeck] = useState("due"); // "due" or "<subject id>|<topic>"
   const [done, setDone] = useState<Set<string>>(() => new Set()); // reviewed in this sitting
   const [flip, setFlip] = useState(false);
+  const [making, setMaking] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   const names = Object.fromEntries((subs.data?.subjects ?? []).map((x) => [x.id, x.name]));
@@ -312,15 +333,31 @@ function Flashcards() {
           <h2 style={{ margin: 0 }}>Flashcards</h2>
           <span className="sm dm">Review what&apos;s due, or pick a topic to practise now.</span>
         </div>
-        <div style={{ minWidth: 220, flex: "0 1 300px" }}>
-          <Select
-            label="Cards to review"
-            value={deck}
-            onChange={pick}
-            options={[{ value: "due", label: `Due today (${due.data?.cards.length ?? 0})` }, ...decks.map((d) => ({ value: d.key, label: `${d.label} (${d.n})` }))]}
-          />
+        <div className="fx" style={{ gap: 8, alignItems: "center" }}>
+          <div style={{ minWidth: 200, flex: "0 1 260px" }}>
+            <Select
+              label="Cards to review"
+              value={deck}
+              onChange={pick}
+              options={[{ value: "due", label: `Due today (${due.data?.cards.length ?? 0})` }, ...decks.map((d) => ({ value: d.key, label: `${d.label} (${d.n})` }))]}
+            />
+          </div>
+          <button type="button" className={making ? "btn" : "btn pri"} onClick={() => setMaking(!making)} aria-expanded={making}>
+            {making ? "Close" : "Make flashcards"}
+          </button>
         </div>
       </div>
+      {making && (
+        <FlashcardMaker
+          subjects={subs.data?.subjects ?? []}
+          onClose={() => setMaking(false)}
+          onSaved={() => {
+            due.reload();
+            all.reload();
+            setMaking(false);
+          }}
+        />
+      )}
       {deck === "due" && <MemoryForecast onRescue={rescue} />}
       <ErrorNote>{error || err}</ErrorNote>
       {loading ? (
@@ -344,7 +381,10 @@ function Flashcards() {
         )
       ) : (
         <>
-          <span className="gp-dim">{queue.length} left{deck === "due" ? " due today" : " in this topic"}{card.topic ? ` · ${card.topic}` : ""}</span>
+          <div className="fx sp">
+            <span className="gp-dim">{queue.length} left{deck === "due" ? " due today" : " in this topic"}{card.topic ? ` · ${card.topic}` : ""}</span>
+            <ReadAloud text={flip ? `${card.front}. Answer: ${card.back}` : card.front} label={flip ? "Read answer" : "Read card"} />
+          </div>
           <div id="fc-card">
             <FlipCard
               key={card.id}

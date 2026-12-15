@@ -75,7 +75,7 @@ export default function Play() {
               <span className="dm sm">{g.companion.nickname} · {g.companion.species}: &ldquo;{g.companion.line}&rdquo;</span>
               <div className="fx"><h1>Level {p.level}</h1><span className="tag">{p.rank}</span>{p.title && <span className="tag">{shop.data?.items.find((i) => i.key === p.title)?.name}</span>}</div>
               <Bar percent={p.progress} color="var(--pink)" />
-              <div className="fx sp sm dm"><span><CountUp value={p.xpIntoLevel} /> / {p.xpForNext} XP</span><span>XP comes from real study</span></div>
+              <div className="fx sp sm dm"><span>{p.xpIntoLevel > 0 ? <><CountUp value={p.xpIntoLevel} /> / {p.xpForNext} XP to Level {p.level + 1}</> : <>{p.xpForNext} XP to Level {p.level + 1}</>}</span><span>XP comes from real study</span></div>
             </div>
           </section>
           <section className="c4 g" style={{ gap: 12 }} aria-label="Totals">

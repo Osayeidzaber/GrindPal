@@ -438,9 +438,9 @@ html.gp-reduce .gp-sheet-scrim { backdrop-filter: none; }
 .wl-bars { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; height: 170px; }
 .wl-cap { position: absolute; left: -6px; right: -6px; height: 0; border-top: 1.5px dashed oklch(1 0 0 / .3); pointer-events: none; }
 .wl-key { display: inline-block; width: 16px; vertical-align: middle; border-top: 1.5px dashed oklch(1 0 0 / .4); margin-right: 4px; }
-.wl-col { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
-.wl-min { height: 16px; font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.wl-track { position: relative; flex: 1; width: 100%; max-width: 36px; display: flex; align-items: flex-end; }
+.wl-col { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.wl-min { font-size: 11px; line-height: 1; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wl-track { position: relative; flex: 1; width: 100%; max-width: 36px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
 .wl-track i { display: block; width: 100%; border-radius: 8px 8px 3px 3px; background: oklch(0.88 0.08 180 / .5); }
 .wl-track i[data-today] { background: var(--mint); }
 .wl-track i[data-over] { background: var(--orange); }
@@ -576,7 +576,8 @@ html.gp-reduce .rv-bars i[data-state="run"] { animation-duration: 0s !important;
 
 /* Magic UI avatar stack (friends) */
 .av-row { display: flex; padding-left: 12px; }
-.av { width: 36px; height: 36px; margin-left: -12px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--bg, oklch(0.14 0.006 285)); color: var(--ink); font-weight: 700; font-size: 14px; }
+.av-row .av { margin-left: -12px; }
+.av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--bg, oklch(0.14 0.006 285)); color: var(--ink); font-weight: 700; font-size: 14px; }
 .av-more { background: var(--raised); color: var(--text); font-size: 12px; }
 .gp-anim > * > * { display: flex; align-items: center; gap: 12px; width: 100%; }
 /* Cult UI MorphSurface */
@@ -652,11 +653,9 @@ html.gp-reduce .rv-bars i[data-state="run"] { animation-duration: 0s !important;
 .gp-dock button[aria-expanded="true"] { color: var(--text); }
 .gp-dock-sep { width: 1px; height: 24px; background: var(--line); margin: 0 4px; }
 
-/* Tablet widths: the labelled pill doesn't fit beside the logo and Ask Pal, so show icons only (labels stay for screen readers). */
 @media (min-width: 721px) and (max-width: 980px) {
-  .gp-top { flex-wrap: nowrap; }
-  .gp.gp-nav2 .gp-dock a, .gp-dock button { padding: 0 16px; }
-  .gp-dock .gp-tl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .gp-top { flex-wrap: nowrap; gap: 8px; }
+  .gp.gp-nav2 .gp-dock a, .gp-dock button { padding: 0 10px; gap: 6px; font-size: 12.5px; }
 }
 @media (max-width: 720px) {
   .gp-dock { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 150; justify-content: space-between; padding: 8px; background: oklch(0.2 0.007 285 / .97); backdrop-filter: blur(20px) saturate(1.3); -webkit-backdrop-filter: blur(20px) saturate(1.3); border-color: oklch(1 0 0 / .1); box-shadow: 0 12px 32px oklch(0 0 0 / .45); transition: transform .3s var(--ease); }

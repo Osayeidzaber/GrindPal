@@ -85,9 +85,10 @@ export default function TonightMode() {
       </div>
       {items.length > 0 && (
         <div className="tn-prog" aria-label={`Task ${Math.min(i + 1, items.length)} of ${items.length}`}>
-          {items.map((_, k) => (
-            <div key={k} className="bar" style={{ height: 6 }}><i style={{ width: k < i || step === "done" ? "100%" : k === i && step !== "start" ? "45%" : "0%", background: "var(--mint)", transition: "width .5s var(--ease)" }} /></div>
-          ))}
+          {items.map((_, k) => {
+            const pct = k < i || step === "done" ? "100%" : k === i ? (step === "recall" ? "90%" : step === "run" ? "60%" : "25%") : "0%";
+            return <div key={k} className="bar" style={{ height: 6 }}><i style={{ width: pct, background: "var(--mint)", transition: "width .5s var(--ease)" }} /></div>;
+          })}
           <span className="sm dm">{Math.min(i + 1, items.length)} of {items.length}</span>
         </div>
       )}
@@ -154,29 +155,27 @@ export default function TonightMode() {
         </section>
       </ViewTransition>
       </div>
-      <aside className="c4 st tn-side merge" style={{ gap: 12 }}>
+      <aside className="c4 st tn-side" style={{ gap: 12 }}>
         <section className="t">
           <h2>Up next</h2>
-          <ReorderList
-            className="st"
-            items={items}
-            keyOf={itemKey}
-            locked={(_, idx) => step === "done" || idx < i || (idx === i && step !== "start")}
-            onReorder={order.save}
-            render={(x, grip, idx) => {
-              const isDone = idx < i || step === "done";
-              const now = idx === i && step !== "done";
-              return (
-                <div className="row" style={now ? { outline: "1px solid var(--mint)" } : undefined}>
-                  {grip ?? <StatusMark status={isDone ? "done" : now && step !== "start" ? "running" : "pending"} size={20} color="var(--mint)" />}
-                  <span className={`clip${isDone ? " done" : ""}`} title={x.title} style={{ flex: 1 }}>{x.title}</span>
-                  <span className="sm dm num" style={{ minWidth: 32 }}>{now && step === "run" ? "now" : `${x.minutes}m`}</span>
+          {step !== "done" && items.slice(i + 1).length > 0 ? (
+            <ReorderList
+              className="st"
+              items={items.slice(i + 1)}
+              keyOf={itemKey}
+              onReorder={(nextRest) => order.save([...items.slice(0, i + 1), ...nextRest])}
+              render={(x, grip) => (
+                <div className="row">
+                  {grip ?? <StatusMark status="pending" size={20} color="var(--mint)" />}
+                  <span style={{ flex: 1, minWidth: 0 }}>{x.title}</span>
+                  <span className="sm dm num" style={{ flex: "none", minWidth: 32 }}>{x.minutes}m</span>
                 </div>
-              );
-            }}
-          />
-          {items.length > 1 && step !== "done" && <span className="sm dm">Drag the handle to change the order.</span>}
-          {!items.length && <span className="sm dm">Nothing yet. Snap today&apos;s diary to fill this in.</span>}
+              )}
+            />
+          ) : (
+            <span className="sm dm">{!items.length ? "Nothing yet. Snap today's diary to fill this in." : step === "done" ? "All finished for tonight." : "This is the last item tonight."}</span>
+          )}
+          {items.slice(i + 1).length > 1 && step !== "done" && <span className="sm dm">Drag the handle to change the order.</span>}
         </section>
         <section className="t">
           <div className="fx sp"><h2>Too much tonight?</h2><span className="tag">rules, no AI</span></div>

@@ -23,9 +23,12 @@ export const POST = route(async (request: NextRequest, ctx: RouteContext<"/api/q
     attempt_id: string;
     score: number;
     total: number;
-    questions: { question: string; options: string[]; answer_index: number; explanation: string; topic?: string }[];
+    questions: { question: string; options: string[]; answer_index: number; explanation: string; wrong_reasons?: string[]; topic?: string }[];
   };
-  const review = result.questions.map((q, i) => ({ ...q, chosen: body.answers[i] ?? null, correct: body.answers[i] === q.answer_index }));
+  const review = result.questions.map((q, i) => {
+    const chosen = body.answers[i] ?? null;
+    return { ...q, chosen, correct: chosen === q.answer_index, whyWrong: chosen !== null && chosen !== q.answer_index ? (q.wrong_reasons?.[chosen] ?? null) : null };
+  });
   // Topics with mistakes → what to revise next
   const weakTopics = [...new Set(review.filter((r) => !r.correct && r.topic).map((r) => r.topic as string))];
   // Mistakes feed the subject's Study space: each weak topic becomes a topic there (skipped if it already exists).

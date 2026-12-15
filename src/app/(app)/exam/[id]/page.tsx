@@ -13,7 +13,7 @@ type Ranked = { title: string; status: string; wrong: number; score: number; rea
 type Plan = {
   exam: { id: string; title: string; daysLeft: number; subjectId: string | null };
   ranked: Ranked[];
-  plan: { firstStep: string; days: { day: number; topics: string[]; minutes: number; how: string }[] };
+  plan: { firstStep: string; cram_tips?: string[]; days: { day: number; topics: string[]; minutes: number; how: string }[] };
   disclaimer: string;
 };
 
@@ -37,6 +37,7 @@ export default function ExamPlan() {
   const { id } = useParams<{ id: string }>();
   const [data, setData] = useState<Plan | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [allDays, setAllDays] = useState(false);
 
   // One cached AI call: the same topic state returns the saved plan without a new call.
   useEffect(() => {
@@ -119,8 +120,15 @@ export default function ExamPlan() {
           {!n && <span className="sm dm">Add topics to this subject to rank them.</span>}
         </section>
         <section className="c7 t">
-          <h2>Day by day</h2>
-          {data.plan.days.map((d) => (
+          <div className="fx sp">
+            <h2>Day by day</h2>
+            {data.plan.days.length > 5 && (
+              <button type="button" className="copy" onClick={() => setAllDays(!allDays)}>
+                {allDays ? "First 5 days" : `All ${data.plan.days.length} days`}
+              </button>
+            )}
+          </div>
+          {(allDays ? data.plan.days : data.plan.days.slice(0, 5)).map((d) => (
             <div key={d.day} className="row" style={{ alignItems: "flex-start", padding: 16, outline: d.day === 1 ? "1px solid var(--mint)" : undefined }}>
               <span className="big" style={{ fontSize: 20, width: 64, flex: "none" }}>{d.day === 1 ? "Today" : `Day ${d.day}`}</span>
               <span className="st" style={{ gap: 4, flex: 1 }}>
@@ -130,6 +138,14 @@ export default function ExamPlan() {
               <span className="tag">{d.minutes} min</span>
             </div>
           ))}
+          {!!data.plan.cram_tips?.length && (
+            <div className="row" style={{ flexDirection: "column", alignItems: "flex-start", gap: 6, padding: 14 }}>
+              <span className="tag">High-yield exam tips · bundled, no extra AI</span>
+              <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
+                {data.plan.cram_tips.map((tip, idx) => <li key={idx}><MathText>{tip}</MathText></li>)}
+              </ul>
+            </div>
+          )}
           <span className="sm dm">The order comes from your quiz results and topics; the AI wrote the daily plan. {data.disclaimer}</span>
         </section>
       </div>

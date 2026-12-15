@@ -1,5 +1,6 @@
 "use client";
 import { checkSize, shrinkImage } from "@/lib/shrink";
+import { ReadAloud } from "@/components/gp/read-aloud";
 import { Chapters } from "@/components/gp/chapters";
 import { SelectBar } from "@/components/gp/select-bar";
 import { Crumbs } from "@/components/gp/crumbs";
@@ -359,6 +360,59 @@ function Notes({ subject, docs, notes, open, setOpen, onChanged, onError }: { su
   const d = draft && draft.id === current?.id ? draft : current ? { id: current.id, title: current.title, content: current.content, topic: current.topic ?? "", paper_id: current.paper_id ?? "" } : null;
   const dirty = !!(d && current && (d.title !== current.title || d.content !== current.content || d.topic !== (current.topic ?? "") || d.paper_id !== (current.paper_id ?? "")));
 
+  const [scanning, setScanning] = useState(false);
+  const [scanNote, setScanNote] = useState<string | null>(null);
+  const [scanExtras, setScanExtras] = useState<{ points: string[]; cards: { front: string; back: string }[]; topic: string | null } | null>(null);
+  const [savingCards, setSavingCards] = useState(false);
+  const camInput = useRef<HTMLInputElement>(null);
+
+  const scanNotebook = async (file: File | undefined) => {
+    if (!file) return;
+    setScanning(true);
+    setScanNote(null);
+    setScanExtras(null);
+    try {
+      const small = await shrinkImage(file);
+      checkSize(small, "That photo");
+      const fd = new FormData();
+      fd.append("file", small);
+      fd.append("subjectId", subject.id);
+      fd.append("subjectName", subject.name);
+      const scanned = await api<{ title: string; topic?: string | null; content: string; key_points?: string[]; cards?: { front: string; back: string }[]; unclear?: string[]; disclaimer: string }>("/api/notes/scan", { method: "POST", body: fd });
+      const created = await api<{ note: Note }>("/api/notes", {
+        body: { title: scanned.title, content: scanned.content, topic: scanned.topic || null, subject_id: subject.id },
+      });
+      onChanged();
+      setOpen(created.note.id);
+      setScanNote(scanned.unclear?.length ? `Check unclear lines: ${scanned.unclear.join(" · ")} · ${scanned.disclaimer}` : scanned.disclaimer);
+      if (scanned.key_points?.length || scanned.cards?.length) {
+        setScanExtras({ points: scanned.key_points ?? [], cards: scanned.cards ?? [], topic: scanned.topic ?? null });
+      }
+      toast.success("Notebook page turned into clean notes + starter cards.");
+    } catch (e) {
+      onError((e as Error).message);
+    } finally {
+      setScanning(false);
+      if (camInput.current) camInput.current.value = "";
+    }
+  };
+
+  const saveScannedCards = async () => {
+    if (!scanExtras?.cards.length || !d) return;
+    setSavingCards(true);
+    try {
+      await api("/api/flashcards", {
+        body: { cards: scanExtras.cards.map((c) => ({ ...c, note_id: d.id, subject_id: subject.id, topic: scanExtras.topic || d.topic || null, source: "ai" })) },
+      });
+      toast.success(`${scanExtras.cards.length} flashcards saved (0 extra AI calls).`);
+      setScanExtras((x) => (x ? { ...x, cards: [] } : null));
+    } catch (e) {
+      onError((e as Error).message);
+    } finally {
+      setSavingCards(false);
+    }
+  };
+
   const create = async (parent: string | null) => {
     try {
       const r = await api<{ note: Note }>("/api/notes", { body: { title: parent ? "New sub-page" : "Untitled page", content: "", subject_id: subject.id, parent_id: parent } });
@@ -411,14 +465,37 @@ function Notes({ subject, docs, notes, open, setOpen, onChanged, onError }: { su
   return (
     <div className="ss-notes">
       {confirmUi}
+      <input ref={camInput} type="file" accept="image/*" capture="environment" style={{ display: "none" }} onChange={(e) => void scanNotebook(e.target.files?.[0])} />
       <aside className="t" style={{ gap: 8 }}>
-        <div className="fx sp"><b className="sm">Pages</b><button type="button" className="copy" onClick={() => create(null)}>+ New</button></div>
-        <nav className="ss-tree" aria-label="Notes">{notes.length ? tree(null, 0) : <p className="sm dm">No notes yet. Make a page per topic, then add sub-pages for definitions, worked examples and mistakes to remember.</p>}</nav>
+        <div className="fx sp">
+          <b className="sm">Pages</b>
+          <span className="fx" style={{ gap: 6 }}>
+            <button type="button" className="copy" disabled={scanning} onClick={() => camInput.current?.click()}>{scanning ? "Reading…" : "Scan page"}</button>
+            <button type="button" className="copy" onClick={() => create(null)}>+ New</button>
+          </span>
+        </div>
+        <nav className="ss-tree" aria-label="Notes">{notes.length ? tree(null, 0) : <p className="sm dm">No notes yet. Snap a handwritten notebook page or make a page per topic.</p>}</nav>
       </aside>
       <section className="t ss-editor">
         {d ? (
           <>
             <input className="ss-title" aria-label="Title" maxLength={120} value={d.title} onChange={(e) => setDraft({ ...d, title: e.target.value })} />
+            {scanNote && <span className="sm dm" role="status">{scanNote}</span>}
+            {scanExtras && (scanExtras.points.length > 0 || scanExtras.cards.length > 0) && (
+              <div className="row" style={{ flexDirection: "column", alignItems: "flex-start", gap: 8, padding: 12 }}>
+                <span className="tag">From this scan · 1 AI call</span>
+                {scanExtras.points.length > 0 && (
+                  <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
+                    {scanExtras.points.map((pt, idx) => <li key={idx}>{pt}</li>)}
+                  </ul>
+                )}
+                {scanExtras.cards.length > 0 && (
+                  <button type="button" className="btn pri" style={{ minHeight: 38 }} disabled={savingCards} onClick={() => void saveScannedCards()}>
+                    {savingCards ? "Saving…" : `Save ${scanExtras.cards.length} starter flashcards (no extra AI)`}
+                  </button>
+                )}
+              </div>
+            )}
             <div className="ss-form">
               <label>Topic<input className="in" list="ss-note-topics" maxLength={80} placeholder="e.g. Moments" value={d.topic} onChange={(e) => setDraft({ ...d, topic: e.target.value })} /></label>
               <datalist id="ss-note-topics">{subject.topics.map((t) => <option key={t.id} value={t.title} />)}</datalist>
@@ -431,6 +508,8 @@ function Notes({ subject, docs, notes, open, setOpen, onChanged, onError }: { su
             <div className="fx sp">
               <div className="fx">
                 <button type="button" className="btn pri" disabled={!dirty} onClick={save}>{dirty ? "Save" : "Saved"}</button>
+                <ReadAloud text={`${d.title}. ${d.content}`} />
+                <button type="button" className="btn" disabled={scanning} onClick={() => camInput.current?.click()}>{scanning ? "Scanning…" : "Scan notebook"}</button>
                 <button type="button" className="btn" onClick={() => create(d.id)}>Add sub-page</button>
                 {current && current.review_box === 0 && <button type="button" className="btn" onClick={startReview}>Add to revision</button>}
                 {current && current.review_box > 0 && <span className="tag">Box {current.review_box} · next {current.next_review}</span>}
@@ -439,7 +518,14 @@ function Notes({ subject, docs, notes, open, setOpen, onChanged, onError }: { su
             </div>
           </>
         ) : (
-          <div className="ss-empty st" style={{ margin: "auto" }}><Pal state="idle" size={64} /><p className="dm">Pick a page on the left, or make a new one.</p><button type="button" className="btn pri" onClick={() => create(null)}>New page</button></div>
+          <div className="ss-empty st" style={{ margin: "auto" }}>
+            <Pal state="idle" size={64} />
+            <p className="dm">Pick a page on the left, snap a handwritten notebook page, or start a new one.</p>
+            <div className="fx">
+              <button type="button" className="btn pri" disabled={scanning} onClick={() => camInput.current?.click()}>{scanning ? "Reading page…" : "Scan notebook page"}</button>
+              <button type="button" className="btn" onClick={() => create(null)}>New blank page</button>
+            </div>
+          </div>
         )}
       </section>
     </div>

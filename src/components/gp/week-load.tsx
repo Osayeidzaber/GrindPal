@@ -49,8 +49,8 @@ export function WeekLoad({ onChanged }: { onChanged?: () => void }) {
         <div>
           <h2 id="wl-h" className="gp-title">Your week of homework</h2>
           <p className="gp-dim wl-sub">
-            <span className="wl-key" aria-hidden /> dashed line = your nightly limit.{" "}
-            {crunch ? `${crunch} night${crunch > 1 ? "s" : ""} over your limit.` : weekLoad(tasks.data!.tasks, today).some((n) => n.minutes) ? "Every night is under your limit." : "Nothing planned this week yet."}
+            <span className="wl-key" aria-hidden /> dashed line = your nightly limit
+            {crunch ? <> · <span style={{ color: "var(--orange)" }}>orange</span> = {crunch} night{crunch > 1 ? "s" : ""} over your limit</> : weekLoad(tasks.data!.tasks, today).some((n) => n.minutes) ? " · every night is under your limit." : " · nothing planned this week yet."}
           </p>
         </div>
         <Segmented label="Nightly limit" value={cap} onChange={(v) => { setCap(v); setPreview(false); }} options={[{ value: "60", label: "1h" }, { value: "90", label: "1½h" }, { value: "120", label: "2h" }]} />
@@ -61,11 +61,11 @@ export function WeekLoad({ onChanged }: { onChanged?: () => void }) {
           const over = n.minutes > Number(cap);
           return (
             <div key={n.date} className="wl-col">
-              <span className="wl-min">{n.minutes ? fmtMin(n.minutes) : ""}</span>
               <div className="wl-track">
                 <span className="wl-cap" style={{ bottom: `${(100 * Number(cap)) / max}%` }} aria-hidden />
+                {n.minutes > 0 && <span className="wl-min">{fmtMin(n.minutes)}</span>}
                 <motion.i data-over={over || undefined} data-today={n.date === today || undefined}
-                  animate={{ height: `${Math.max(n.minutes ? 4 : 0, (100 * n.minutes) / max)}%` }} transition={spring} />
+                  animate={{ height: `${Math.max(n.minutes ? 6 : 0, (100 * n.minutes) / max)}%` }} transition={spring} />
               </div>
               <span className="wl-day">{n.date === today ? "Tonight" : wd(n.date)}</span>
             </div>

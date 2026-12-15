@@ -68,7 +68,7 @@ export default function Goals() {
       <ErrorNote>{error || err}</ErrorNote>
 
       <Swap k={tab}>{loading ? (
-        <div className="g" aria-busy="true" aria-label="Loading goals">{[0, 1, 2].map((i) => <div key={i} className="c4"><Skeleton h={220} /></div>)}</div>
+        <div className="g" aria-busy="true" aria-label="Loading goals">{[0, 1].map((i) => <div key={i} className="c4"><Skeleton h={160} /></div>)}</div>
       ) : goals.length === 0 ? (
         <section className="t">
           <Empty mood={tab === "active" ? "grind" : "sleepy"} text={tab === "active" ? "No active goals. Set one: it tracks itself from your homework, focus time and quizzes." : "No finished goals yet. Finish one and it lands here."} />

@@ -29,7 +29,7 @@ export const POST = route(async (request: NextRequest, ctx: RouteContext<"/api/n
   const persona = await loadPersona(db, profile);
   const { count, subject_id, topic } = await parseBody(request, Body);
   await assertOwned(db, "subjects", user.id, [subject_id]);
-  const note = check(await db.from("notes").select("id, title, content").eq("id", id).eq("user_id", user.id).maybeSingle(), "load the note");
+  const note = check(await db.from("notes").select("id, title, content, summary, summary_hash").eq("id", id).eq("user_id", user.id).maybeSingle(), "load the note");
   if (!note) throw new HttpError(404, "Note not found.");
   const subject = check(await db.from("subjects").select("name").eq("id", subject_id).maybeSingle(), "load the subject");
 
@@ -40,6 +40,16 @@ export const POST = route(async (request: NextRequest, ctx: RouteContext<"/api/n
   const pairs = cardsFromPairs(note.content, count);
   if (pairs.length >= 3) {
     return Response.json({ cards: pairs.map((c) => ({ ...c, ...meta, source: "manual" })), cached: true, ai: false, disclaimer: "Made from the term: meaning lines in your note. No AI used." });
+  }
+
+  const bundled = (note.summary as { cards?: { front: string; back: string }[] } | null)?.cards;
+  if (bundled && bundled.length >= 3 && note.summary_hash === sha256(note.content)) {
+    return Response.json({
+      cards: bundled.slice(0, count).map((c) => ({ ...c, ...meta, source: "ai" })),
+      cached: true,
+      ai: false,
+      disclaimer: `Reused from your note summary (0 extra AI calls). ${AI_DISCLAIMER}`,
+    });
   }
 
   const text = note.content.trim();

@@ -71,7 +71,7 @@ export function Rows({ n = 3, h = 56 }: { n?: number; h?: number }) {
   );
 }
 
-export const ErrorNote = ({ children }: { children: ReactNode }) => (children ? <p role="alert" className="gp-error">{children}</p> : null);
+export const ErrorNote = ({ children }: { children: ReactNode }) => (children ? <p role="alert" className="gp-error"><b>Needs attention:</b> {children}</p> : null);
 
 export function Ring({ percent, size = 120, stroke = 12, color = "var(--mint)", children }: { percent: number; size?: number; stroke?: number; color?: string; children?: ReactNode }) {
   const p = Math.max(0, Math.min(100, percent));

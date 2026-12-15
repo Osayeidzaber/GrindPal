@@ -9,10 +9,11 @@ import { api, useApi } from "@/lib/client";
 import { ErrorNote, Rows, Pending } from "./ui";
 import { Select } from "./select";
 import { MicButton } from "./mic";
+import { ReadAloud } from "./read-aloud";
 
 type Note = { id: string; title: string; content: string; summary: Summary | null; subject_id: string | null; topic: string | null; updated_at: string };
 type Subjects = { subjects: { id: string; name: string; color: string; topics: { title: string }[] }[] };
-type Summary = { key_points: string[]; key_terms: { term: string; meaning: string }[] };
+type Summary = { key_points: string[]; key_terms: { term: string; meaning: string }[]; cards?: { front: string; back: string }[]; self_check?: string[] };
 type Draft = { front: string; back: string; note_id: string; subject_id: string | null; topic: string | null; source: "ai" | "manual"; keep: boolean };
 
 /** Study → Notes: write notes, then AI summary and AI flashcards (both cached; drafts are checked before saving). */
@@ -152,7 +153,10 @@ export function Notes() {
 
         {summary && (
           <div className="gp-stack" aria-label="Summary">
-            <h3 className="gp-title">Key points</h3>
+            <div className="fx sp">
+              <h3 className="gp-title">Key points</h3>
+              <ReadAloud text={summary.s.key_points.join(". ")} label="Read summary" />
+            </div>
             <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6 }}>{summary.s.key_points.map((k, i) => <li key={i}><MathText>{k}</MathText></li>)}</ul>
             {summary.s.key_terms.length > 0 && (
               <div className="gp-list">
@@ -160,6 +164,29 @@ export function Notes() {
                   <div key={i} style={{ display: "block" }}><b><MathText>{t.term}</MathText></b> <span className="gp-dim">— <MathText>{t.meaning}</MathText></span></div>
                 ))}
               </div>
+            )}
+            {!!summary.s.self_check?.length && (
+              <div className="st" style={{ gap: 4 }}>
+                <span className="lb">Quick self-check (bundled, no extra AI)</span>
+                <ol style={{ margin: 0, paddingLeft: 20, lineHeight: 1.55 }}>
+                  {summary.s.self_check.map((q, i) => <li key={i} className="sm"><MathText>{q}</MathText></li>)}
+                </ol>
+              </div>
+            )}
+            {!!summary.s.cards?.length && !drafts && note && (
+              <button
+                type="button"
+                className="btn"
+                style={{ alignSelf: "flex-start" }}
+                onClick={() =>
+                  setDrafts({
+                    cards: summary.s.cards!.map((c) => ({ ...c, note_id: note.id, subject_id: about.subject_id || null, topic: about.topic.trim() || null, source: "ai", keep: true })),
+                    disclaimer: `Included in your summary (0 extra AI calls). ${summary.disclaimer}`,
+                  })
+                }
+              >
+                Review {summary.s.cards.length} bundled flashcards (no extra AI)
+              </button>
             )}
             <span className="gp-note">{summary.disclaimer}</span>
           </div>

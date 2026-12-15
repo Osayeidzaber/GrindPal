@@ -23,7 +23,7 @@ const LINES: Lines = {
   },
   hyped: {
     formal: ["{n}-day streak. Consistency is working, {name}.", "Excellent momentum: {n} days in a row."],
-    fun: ["{n}-DAY STREAK! You're on fire, {name}!", "{n} days straight. Unstoppable."],
+    fun: ["{n}-DAY STREAK! You're on fire, {name}!", "{n} days straight. Keep it rolling!"],
     brainrot: ["{n}-day streak?? {name} is NOT the side character.", "{n} days in a row. Aura +{n}000. Absolute sigma behaviour."],
   },
   proud: {
@@ -94,6 +94,13 @@ export function companionSay(opts: {
   return { mood, line: fill(pick(LINES[mood][opts.vibe], opts.date + mood), vars) };
 }
 
+const BOSS_TAUNTS_FRESH: Record<Vibe, string[]> = {
+  formal: ["{boss} awaits at full strength. Every quiz answer and focus minute weakens it.", "{boss} is untouched. Start a focus session or quiz to deal the first hit."],
+  fun: ["{boss} is at full strength! Hit it with a focus session or quiz combo.", "{boss} hasn't taken a scratch yet. Deal the first hit!"],
+  brainrot: ["{boss} is sitting at full HP. Time to lock in and deal the first hit.", "{boss} thinks it's safe at 100% HP. Prove it wrong."],
+};
+
 export function bossTaunt(vibe: Vibe, boss: string, hpPercent: number, seed: string) {
-  return fill(pick(BOSS_TAUNTS[vibe], seed), { boss, n: hpPercent });
+  const pool = hpPercent >= 95 ? BOSS_TAUNTS_FRESH[vibe] : BOSS_TAUNTS[vibe];
+  return fill(pick(pool, seed), { boss, n: hpPercent });
 }

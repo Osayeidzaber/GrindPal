@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   title: "GrindPal · Turn your school diary into tonight's study plan",
   description: "Snap the homework in your paper school diary. GrindPal reads it, shows what it couldn't read, and builds tonight's plan by due date. Free for students aged 12–18.",
   alternates: { canonical: "/" },
-  openGraph: { title: "GrindPal · Messy diary, calm night.", description: "One photo of your school diary becomes tonight's study plan.", type: "website", images: [{ url: "/pal/png/icon-1024.png", width: 1024, height: 1024, alt: "Pal, the GrindPal mascot" }] },
+  openGraph: { title: "GrindPal · Messy diary, calm night.", description: "One photo of your school diary becomes tonight's study plan.", type: "website" },
   twitter: { card: "summary", title: "GrindPal", description: "One photo of your school diary becomes tonight's study plan." },
 };
 
@@ -156,7 +156,7 @@ export default function Landing() {
             <BrandLogo href="/" />
             <p>A calm study space for school nights. Built for the GlenTech Summit AI Hackathon.</p>
           </div>
-          <nav aria-label="Product"><b>Product</b><a href="#how">How it works</a><a href="#features">Features</a><DemoButton className="lp3-foot-link" /></nav>
+          <nav aria-label="Product"><b>Product</b><a href="#how">How it works</a><a href="#features">Features</a><DemoButton className="lp3-foot-link" label="Try the demo" /></nav>
           <nav aria-label="Account"><b>Account</b><WipeLink href="/signup">Sign up</WipeLink><WipeLink href="/login">Log in</WipeLink><Link href="/signup?role=parent">Parent or teacher</Link></nav>
           <nav aria-label="Trust"><b>Trust</b><Link href="/about">How AI is used</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/about#credits">Credits</Link></nav>
         </div>

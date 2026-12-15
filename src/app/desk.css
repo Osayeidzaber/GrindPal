@@ -12,7 +12,8 @@
   --float: 0 24px 48px -12px oklch(0 0 0 / .5), 0 2px 4px oklch(0 0 0 / .3), var(--hl);
   --float-sm: 0 12px 28px -8px oklch(0 0 0 / .45), 0 1px 2px oklch(0 0 0 / .3), var(--hl);
 }
-html { accent-color: oklch(0.88 0.08 180); hanging-punctuation: first allow-end; }
+html { accent-color: oklch(0.88 0.08 180); hanging-punctuation: first last allow-end; overflow-x: clip; scrollbar-gutter: stable; }
+body { overflow-x: clip; }
 
 .gp {
   /* 4-point spacing scale */
@@ -303,10 +304,12 @@ html.gp-contrast .gp .lr-opts { outline: 2px solid oklch(0.75 0 0); }
    side column stretches its last tile to meet the bottom of its neighbour.
    ───────────────────────────────────────────────────────────────────────────── */
 .gp-main { max-width: 1288px; gap: var(--s6); }
-.gp :is(.g, .gp-grid) { gap: var(--s4); align-items: stretch; }
-.gp :is(.g, .gp-grid) > *, .gp .g.start > *, .gp .g > .t, .gp .gp-grid > .gp-tile { align-self: stretch; }
-.gp .g.start { align-items: stretch; }
-.gp :is(.fc-grid, .work-layout) { align-items: stretch; }
+.gp :is(.g, .gp-grid) { gap: var(--s4); align-items: start; }
+.gp :is(.g, .gp-grid) > *, .gp .g.start > *, .gp .g > .t, .gp .gp-grid > .gp-tile { align-self: start; }
+.gp .g.start { align-items: start; }
+.gp .g.eq { align-items: stretch; }
+.gp .g.eq > * { align-self: stretch; }
+.gp :is(.fc-grid, .work-layout) { align-items: start; }
 /* A column of tiles beside a taller neighbour: the column fills the row, its last tile takes the slack. */
 .gp :is(.g, .gp-grid, .fc-grid, .work-layout) > :is(.st, aside, .fc-side, div:not(.t, .gp-tile, .row)) { display: flex; flex-direction: column; }
 .gp :is(.g, .gp-grid, .fc-grid, .work-layout) > :is(.st, aside, .fc-side) > :is(.t, .gp-tile, section):last-child { flex: 1 1 auto; }
@@ -561,16 +564,17 @@ html.gp-reduce .gp .gp-tour2-spot, html.gp-reduce .gp .gp-tour2-card { transitio
 html[data-typing] :is(.pal, .pal *, .pw-pal, .db-pal, .db-pal *, [class*="peek"]) { animation-play-state: paused !important; }
 /* Pal's loops only matter when seen: an off-screen or hidden tab costs nothing. */
 @media (prefers-reduced-motion: reduce) { .pal, .pal * { animation: none !important; } }
-.gp .db-demo { gap: 12px; flex-wrap: wrap; align-items: center; background: var(--raised); }
+.gp .db-demo { flex-direction: row; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; background: var(--raised); }
+@media (max-width: 1280px) {
+  .pw { display: none; }
+}
 @media (max-width: 720px) {
   .gp-dock { background: oklch(0.2 0.007 285); }
   html[data-down] .gp-dock { transform: none; }
   html[data-down] .gp.gp-nav2 .gp-dock a, html[data-down] .gp-dock button { height: 54px; }
   html[data-down] .gp-dock .gp-tl { opacity: 1; max-height: 14px; }
   .gp-dock .gp-tl { white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }
-  .pw { left: auto; right: 16px; bottom: calc(96px + env(safe-area-inset-bottom)); }
-  .pw-pal { width: 48px; height: 48px; }
-  .gp-main { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
+  .gp-main { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
 }
 .gp-top { position: relative; }
 .gp-skip { position: fixed; left: 12px; top: -60px; z-index: 400; padding: 10px 16px; border-radius: 999px; background: var(--mint); color: var(--ink); font-weight: 650; }
@@ -581,7 +585,74 @@ html[data-typing] :is(.pal, .pal *, .pw-pal, .db-pal, .db-pal *, [class*="peek"]
   .gp-nav2 .gp-stage::after { display: none; }
   .gp-dock { left: 0; right: 0; bottom: 0; border-radius: 22px 22px 0 0; border-width: 1px 0 0; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 24px oklch(0 0 0 / .35); }
   .gp-dock .gp-pill-bg { top: 6px; height: 54px; }
-  .pw { bottom: calc(84px + env(safe-area-inset-bottom)); }
-  .gp-main { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+  .gp-main { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
 }
 .gp .st-index { position: static; box-shadow: none; }
+
+/* ── Global typography, wrapping, and craft rules (all pages) ── */
+.gp, .gp-stage, .gp-main { overflow-x: clip; max-width: 100%; }
+.gp :is(h1, h2, h3, h4) { text-wrap: balance; overflow-wrap: break-word; }
+.gp :is(p, li, dd, dt, blockquote, figcaption) { text-wrap: pretty; overflow-wrap: break-word; }
+.gp :is(.btn, .gp-btn, button.tag, a.tag, .lp2-btn) { white-space: nowrap; flex-shrink: 0; }
+.gp :is(.sm, .dm, .gp-sub, .gp-note, small, .lb, label, .tag) { font-weight: 500; }
+.gp :is(code, pre, kbd, .gp-code, .gp-mono), code, pre, kbd { font-variant-numeric: slashed-zero tabular-nums; font-feature-settings: "zero" 1; }
+blockquote, q { hanging-punctuation: first last; }
+.gp :is(mark, .hl) { padding: 0.08em 0.35em; margin-inline: -0.18em; border-radius: 6px; box-decoration-break: clone; -webkit-box-decoration-break: clone; background: oklch(0.88 0.08 180 / .22); color: inherit; }
+
+/* Never remove focus rings */
+.gp :focus-visible, :focus-visible { outline: 2px solid var(--mint) !important; outline-offset: 2px; }
+.gp .t.solid :focus-visible { outline-color: var(--ink) !important; }
+
+/* Fade overlapping layers as one group */
+.gp-sheet, .gp-buddy, .gp-cmd-box, .gp-shortcuts, .gp-tour2-card, .gp-sonner, .gp .t, .gp .gp-tile { isolation: isolate; }
+
+/* Hue-tinted shadows on coloured surfaces */
+.gp :is(.btn.pri, .gp-btn.gp-primary) { box-shadow: 0 6px 20px -6px oklch(0.55 0.12 180 / .45), 0 1px 2px oklch(0.2 0.06 180 / .35); }
+.gp .exam-mode { box-shadow: 0 12px 28px -10px oklch(0.5 0.14 65 / .38), var(--hl); }
+.gp .t.solid { box-shadow: 0 10px 24px -10px oklch(0.25 0.08 285 / .45); }
+
+/* Multi-stop eased OKLCH gradients (no harsh 2-stop bands) */
+.gp .t.hero { background: radial-gradient(90% 70% at 50% -12%, oklch(0.45 0.13 285 / .30) 0%, oklch(0.36 0.09 285 / .14) 42%, oklch(0.26 0.04 285 / .04) 72%, transparent 100%), radial-gradient(70% 55% at 0% 105%, oklch(0.88 0.08 180 / .08) 0%, oklch(0.88 0.08 180 / .03) 50%, transparent 100%), linear-gradient(in oklch 180deg, oklch(0.215 0.02 285) 0%, oklch(0.198 0.012 285) 38%, oklch(0.188 0.008 285) 70%, var(--sf) 100%); }
+.gp-skel { background: linear-gradient(in oklch 90deg, var(--raised) 0%, oklch(0.238 0.008 285) 25%, oklch(0.26 0.01 285) 50%, oklch(0.238 0.008 285) 75%, var(--raised) 100%); background-size: 200% 100%; }
+
+/* ── Interaction craft: pulse success, blur-morph icons, mask reveals, expand-in-place, frequency-of-use ── */
+@keyframes gp-pulse-ok {
+  0% { box-shadow: 0 0 0 0 oklch(0.88 0.08 180 / .55); transform: scale(1); }
+  40% { box-shadow: 0 0 0 10px oklch(0.88 0.08 180 / 0); transform: scale(1.02); }
+  100% { box-shadow: 0 0 0 0 oklch(0.88 0.08 180 / 0); transform: scale(1); }
+}
+.gp [data-saved], .gp .gp-saved, .gp-sonner[data-type="success"] { animation: gp-pulse-ok 520ms var(--ease) both; }
+
+@keyframes gp-morph-in {
+  from { opacity: 0; filter: blur(4px); transform: scale(.86); }
+  to { opacity: 1; filter: blur(0); transform: scale(1); }
+}
+.gp-morph { display: inline-flex; align-items: center; justify-content: center; animation: gp-morph-in 220ms var(--ease) both; }
+
+@keyframes gp-mask-reveal {
+  from { opacity: 0; clip-path: inset(0 0 6% 0 round 20px); transform: translateY(6px); }
+  to { opacity: 1; clip-path: inset(0 0 0 0 round 20px); transform: none; }
+}
+.gp .gp-reveal { animation: gp-mask-reveal calc(320ms * var(--anim-scale, 1)) var(--ease) both; }
+.gp .a > * { animation: gp-mask-reveal calc(300ms * var(--anim-scale, 1)) var(--ease) both; }
+
+@keyframes gp-expand {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+.gp details[open] > :not(summary) { animation: gp-expand calc(240ms * var(--anim-scale, 1)) var(--ease) both; }
+
+/* Stage the focus: dim background surfaces while a menu or modal owns the stage */
+.gp-nav2[data-menu] .gp-main { opacity: .55; transition: opacity 260ms var(--ease); }
+
+/* Frequency of use: once familiar with a page in this session, animate faster */
+html[data-familiar] { --anim-scale: 0.45; }
+
+/* Rubber-band touch feel on mobile scroll containers & stable chunked list rendering */
+.gp-stage, .gp-drawer { -webkit-overflow-scrolling: touch; }
+.gp :is(.gp-list > *, .wa-list > li) { content-visibility: auto; contain-intrinsic-size: auto 72px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gp [data-saved], .gp .gp-saved, .gp-sonner[data-type="success"], .gp-morph, .gp .gp-reveal, .gp .a > *, .gp details[open] > :not(summary) { animation: none !important; }
+}
+html.gp-reduce :is([data-saved], .gp-saved, .gp-morph, .gp-reveal, .a > *, details[open] > :not(summary)) { animation: none !important; }

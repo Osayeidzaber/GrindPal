@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import autoAnimate from "@formkit/auto-animate";
 
 /**
@@ -13,6 +14,16 @@ const TILE = ".t, .gp-tile, .gp-hero, .lp2-tile, .gp-list";
 const LISTS = ".gp-list, .alist, [data-animate], .goal-path, .gp-drawer-grp";
 
 export function MotionKit() {
+  const path = usePathname();
+  useEffect(() => {
+    try {
+      const k = `gp_v:${path}`;
+      const n = Number(sessionStorage.getItem(k) ?? "0") + 1;
+      sessionStorage.setItem(k, String(n));
+      document.documentElement.toggleAttribute("data-familiar", n >= 3);
+    } catch {}
+  }, [path]);
+
   useEffect(() => {
     const reduce = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("gp-reduce");
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;

@@ -5,9 +5,9 @@ import { useConfirm } from "@/components/gp/confirm";
 import { AnimatedList } from "@/components/magic/animated-list";
 import { AvatarCircles } from "@/components/magic/avatar-circles";
 import { CopyButton } from "@/components/cult/copy-button";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, fmtMin, useApi } from "@/lib/client";
-import { ErrorNote, Rows, Segmented } from "@/components/gp/ui";
+import { ErrorNote, Ring, Rows, Segmented } from "@/components/gp/ui";
 
 type Friends = { myCode: string; friends: { user_id: string; nickname: string; status: string; incoming: boolean }[] };
 type Board = { board: { rank: number; nickname: string; isMe: boolean; points: number; homeworkDone: number; studyMinutes: number }[]; subjects: Record<string, { nickname: string; isMe: boolean; homeworkDone: number }[]> };
@@ -17,9 +17,26 @@ export default function FriendsPage() {
   const [days, setDays] = useState<"1" | "7" | "30">("7");
   const friends = useApi<Friends>("/api/friends");
   const board = useApi<Board>(`/api/leaderboard?days=${days}`, "GET", { keep: true });
+  const weekBoard = useApi<Board>("/api/leaderboard?days=7");
   const [code, setCode] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [pact, setPact] = useState<{ partner: string; target: number } | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("gp_friend_pact_v1") ?? "null") as { partner: string; target: number } | null;
+      if (saved?.partner && saved?.target) setTimeout(() => setPact(saved), 0);
+    } catch {}
+  }, []);
+
+  const savePact = (next: { partner: string; target: number } | null) => {
+    setPact(next);
+    try {
+      if (next) localStorage.setItem("gp_friend_pact_v1", JSON.stringify(next));
+      else localStorage.removeItem("gp_friend_pact_v1");
+    } catch {}
+  };
 
   const add = async () => {
     setErr(null);
@@ -59,6 +76,14 @@ export default function FriendsPage() {
 
   const incoming = friends.data?.friends.filter((f) => f.status === "pending" && f.incoming) ?? [];
   const mine = friends.data?.friends.filter((f) => f.status === "accepted" || (f.status === "pending" && !f.incoming)) ?? [];
+  const acceptedNames = mine.filter((f) => f.status === "accepted").map((f) => f.nickname);
+  const weekRows = weekBoard.data?.board ?? [];
+  const meWeek = weekRows.find((r) => r.isMe)?.studyMinutes ?? 0;
+  const activePartner = pact && acceptedNames.includes(pact.partner) ? pact.partner : acceptedNames[0] ?? null;
+  const pactTarget = pact?.target ?? 200;
+  const partnerWeek = activePartner ? (weekRows.find((r) => !r.isMe && r.nickname === activePartner)?.studyMinutes ?? 0) : 0;
+  const combinedWeek = meWeek + partnerWeek;
+  const pactPct = Math.min(100, Math.round((100 * combinedWeek) / Math.max(1, pactTarget)));
   const rows = board.data?.board ?? [];
   const [boardList] = useAutoAnimate<HTMLDivElement>({ duration: 280, easing: "cubic-bezier(.32,.72,0,1)" }); // rank changes slide, so they're noticed
 
@@ -108,6 +133,38 @@ export default function FriendsPage() {
           )}
         </section>
         <div className="gp-stack" style={{ gridColumn: "span 5", gap: 12 }}>
+          {acceptedNames.length > 0 && activePartner && (
+            <section className="t" aria-label="Weekly co-op pact">
+              <div className="fx sp">
+                <h2>Weekly co-op pact</h2>
+                <span className="tag">{pactPct >= 100 ? "Target hit" : `${pactPct}%`}</span>
+              </div>
+              <div className="fx" style={{ gap: 16 }}>
+                <Ring percent={pactPct} size={84} stroke={9} color={pactPct >= 100 ? "var(--mint)" : "var(--lav)"}>
+                  <b className="num" style={{ fontSize: 16 }}>{pactPct}%</b>
+                </Ring>
+                <div className="st" style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                  <b>You + {activePartner}</b>
+                  <span className="sm dm">{fmtMin(combinedWeek)} of {fmtMin(pactTarget)} combined this week</span>
+                  <span className="sm dm">You {fmtMin(meWeek)} · {activePartner} {fmtMin(partnerWeek)}</span>
+                </div>
+              </div>
+              <div className="fx" style={{ gap: 8 }}>
+                {acceptedNames.map((n) => (
+                  <button key={n} type="button" className="tag" style={{ border: 0, cursor: "pointer", minHeight: 34, background: activePartner === n ? "var(--text)" : "var(--raised)", color: activePartner === n ? "var(--ink)" : "var(--text)" }} onClick={() => savePact({ partner: n, target: pactTarget })}>
+                    {n}
+                  </button>
+                ))}
+              </div>
+              <div className="fx" style={{ gap: 8 }}>
+                {([120, 200, 360] as const).map((t) => (
+                  <button key={t} type="button" className="copy" style={{ borderColor: pactTarget === t ? "var(--mint)" : undefined, color: pactTarget === t ? "var(--mint)" : undefined }} onClick={() => savePact({ partner: activePartner, target: t })}>
+                    {fmtMin(t)} goal
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
           <section className="t">
           <h2>Add friends</h2>
           <div className="st">

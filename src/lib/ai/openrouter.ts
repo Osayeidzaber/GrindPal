@@ -140,9 +140,9 @@ export async function generateJson<T>(opts: {
 }
 
 /** Plain-text reply (study buddy). Falls through the provider chain on any provider error. */
-export async function generateText(messages: ChatMessage[], maxTokens = 600): Promise<string> {
+export async function generateText(messages: ChatMessage[], maxTokens = 600, vision = false): Promise<string> {
   messages = withMathRule(messages);
-  const models = targets(false);
+  const models = targets(vision);
   const signal = AbortSignal.timeout(45_000);
   let lastError: unknown;
   for (const model of models.slice(0, MAX_CALLS)) {

@@ -117,7 +117,7 @@ export default function Schedule() {
       </div>
       <div className="g a">
         <section className="c6 t">
-          <div className="fx sp"><h2>{selDate.toLocaleDateString("en", { weekday: "long", day: "numeric", month: "short" })}</h2><span className="tag">{slots.length} classes · {due.length + ex.length} due</span></div>
+          <div className="fx sp"><h2>{selDate.toLocaleDateString("en", { weekday: "long", day: "numeric", month: "short" })}</h2><span className="tag">{slots.length} {slots.length === 1 ? "class" : "classes"} · {due.length + ex.length} due</span></div>
       <div ref={ref} role="tablist" aria-label="Day" className="gp-seg gp-days pl-phone-days">
         {pill}
         {days.map((d) => {
@@ -171,16 +171,14 @@ export default function Schedule() {
               ))}
             </div>
           ) : (
-            <div className="gp-tile">
-              <Empty mood="sleepy" text={all.length ? "No classes this day. A free day: get ahead on homework or take a breather." : "No classes to show until your timetable is in."} />
-            </div>
+            <Empty mood="sleepy" text={all.length ? "No classes this day. A free day: get ahead on homework or take a breather." : "No classes to show until your timetable is in."} />
           )}
         </div>
       </Swap>
         </section>
-        <section className="c6 t">
+        <div className="c6">
           <WeekLoad onChanged={tasks.reload} />
-        </section>
+        </div>
       </div>
     </div>
   );

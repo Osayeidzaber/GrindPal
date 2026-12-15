@@ -6,21 +6,26 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 // expired (back from sleep, or simply an hour in), each would refresh it with the same refresh token and Supabase
 // ends the session for reuse. So: refresh in ONE request before others go out when the last one is old, and ping
 // quietly every 10 minutes while the tab is visible.
-const STALE_SESSION = 40 * 60_000;
-let lastSession = Date.now(); // the page load itself just went through the proxy
-let refreshing: Promise<void> | null = null;
+const STALE_SESSION = 4 * 60_000;
+let lastRefresh = Date.now();
+let refreshing: Promise<boolean> | null = null;
 let leaving = false;
-const APP_PAGE = /^\/(dashboard|work|papers|diary|schedule|subjects|tonight|goals|exam|focus|learn|grades|progress|friends|play|settings|study|about)(\/|$)/;
-function keepSession(force = false): Promise<void> {
-  if (!force && Date.now() - lastSession < STALE_SESSION) return Promise.resolve();
-  refreshing ??= fetch("/api/auth/session", { cache: "no-store" })
-    .then(() => { lastSession = Date.now(); })
-    .catch(() => {})
+const APP_PAGE = /^\/(dashboard|work|papers|diary|schedule|subjects|tonight|goals|exam|focus|learn|grades|progress|friends|play|settings|study|about|parent-view|family)(\/|$)/;
+function keepSession(force = false): Promise<boolean> {
+  if (!force && Date.now() - lastRefresh < STALE_SESSION) return Promise.resolve(true);
+  refreshing ??= fetch(force ? "/api/auth/session?refresh=1" : "/api/auth/session", { cache: "no-store" })
+    .then(async (r) => {
+      if (!r.ok) return false;
+      const body = (await r.json().catch(() => ({}))) as { signedIn?: boolean };
+      if (body.signedIn) lastRefresh = Date.now();
+      return Boolean(body.signedIn);
+    })
+    .catch(() => false)
     .finally(() => { refreshing = null; });
   return refreshing;
 }
 if (typeof window !== "undefined") {
-  setInterval(() => { if (document.visibilityState === "visible") void keepSession(true); }, 10 * 60_000);
+  setInterval(() => { if (document.visibilityState === "visible") void keepSession(true); }, 4 * 60_000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void keepSession(); });
 }
 
@@ -68,13 +73,20 @@ async function send<T>(path: string, init?: { method?: string; body?: unknown; r
     }
   }
   if (!res) throw new Error("Couldn't reach GrindPal. Check your connection and try again.");
-  if (res.ok) lastSession = Date.now();
-  // Signed out mid-visit (session ended on the server): go to log in and come back here, instead of leaving a
-  // page full of half-loaded cards. Public pages (landing, log in) expect 401s and stay put.
+  if (res.status === 401 && !path.startsWith("/api/auth/")) {
+    const recovered = await keepSession(true);
+    if (recovered) {
+      res = await fetch(path, {
+        method,
+        headers: body === undefined || body instanceof FormData ? undefined : { "content-type": "application/json" },
+        body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
+        signal: AbortSignal.timeout(limit),
+      }).catch(() => res!);
+    }
+  }
   if (res.status === 401 && !path.startsWith("/api/auth/") && typeof window !== "undefined" && !leaving && APP_PAGE.test(location.pathname)) {
     leaving = true;
     clearAll();
-    // A full load on purpose: it drops every signed-out component and cache in one go.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     location.assign(`/login?next=${encodeURIComponent(location.pathname + location.hash)}`);
   }

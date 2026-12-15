@@ -186,7 +186,6 @@ background:var(--bg);color:var(--tx);font:500 14px/1.45 var(--font-geist-sans),s
   .gp .stack-sm .big{font-size:64px!important}
   .gp h1.ta{font-size:30px}
   .gp .head .gp-seg{max-width:100%;overflow-x:auto;scrollbar-width:none}
-  .gp .db-hero .row span.tag{display:none}
   .gp .t{padding:16px}
   .gp .g .g>.c8{grid-column:1/-1!important}
   .gp .g>.c3{grid-column:1/-1}
@@ -366,7 +365,7 @@ html.gp-reduce .gp :is(.btn,.gp-btn)::before{transition:none;transform:none}
 .gp .db-row .bag-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}
 .gp .db-row .bag-list>li{border-top:1px solid var(--line)}
 .gp .db-row .bag-list>li:nth-child(-n+2){border-top:0}
-.gp .db-more>.t:first-child{flex:1}
+.gp .db-more>.nu{flex:1}
 @media(max-width:560px){.gp .db-row .bag-list{grid-template-columns:1fr}.gp .db-row .bag-list>li:nth-child(2){border-top:1px solid var(--line)}}
 /* Dashboard greeting: centred, large, with a two-line summary under it. */
 .gp .db-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:8px 0 4px}

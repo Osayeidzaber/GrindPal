@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { useApi } from "@/lib/client";
 
@@ -32,15 +33,15 @@ export function ShapedForYou({ rules }: { rules: PersonaRule[] }) {
 }
 
 /** Exam mode banner: only while a test is 7 days away or less. */
-export function ExamModeBanner({ exam, href }: { exam: { title: string; days: number }; href?: string }) {
+export function ExamModeBanner({ exam, href, examId }: { exam: { title: string; days: number }; href?: string; examId?: string }) {
   return (
-    <section className="exam-mode">
+    <section className="exam-mode" style={examId ? { viewTransitionName: `exam-${examId}` } : undefined}>
       <b className="exam-mode-n">{exam.days === 0 ? "Today" : exam.days}</b>
       <span className="st" style={{ gap: 0, flex: 1, minWidth: 0 }}>
         <span className="sm">Exam mode{exam.days > 0 ? (exam.days === 1 ? " · 1 day to go" : ` · ${exam.days} days to go`) : ""}</span>
         <b>{exam.title}</b>
       </span>
-      {href && <a className="btn" href={href}>Revision plan</a>}
+      {href && <Link className="btn" href={href} transitionTypes={["gp-fwd"]}>Revision plan</Link>}
     </section>
   );
 }

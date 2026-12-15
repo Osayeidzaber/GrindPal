@@ -51,6 +51,9 @@ export function StudentView({ preview = false }: { preview?: boolean }) {
 
   const s = v.summary;
   const name = v.student.nickname;
+  const periodMinutes = v.daily.reduce((sum, d) => sum + d.studyMinutes, 0);
+  const periodDone = v.daily.reduce((sum, d) => sum + d.tasksDone, 0);
+  const periodActive = v.daily.filter((d) => d.studyMinutes > 0 || d.tasksDone > 0).length;
   const maxMin = Math.max(30, ...v.daily.map((d) => d.studyMinutes));
   const top = Math.max(1, ...v.subjects.map((x) => x.studyMinutes));
   const graded = v.grades.filter((g) => g.currentPercent !== null);
@@ -58,7 +61,7 @@ export function StudentView({ preview = false }: { preview?: boolean }) {
   return (
     <>
       {preview ? (
-        <div className="t fx sp" role="note" style={{ gap: 12, flexWrap: "wrap", background: "var(--raised)" }}>
+        <div className="t fx sp" role="note" style={{ flexDirection: "row", gap: 12, flexWrap: "wrap", background: "var(--raised)" }}>
           <span className="st" style={{ gap: 2 }}><b>This is what a parent sees</b><span className="sm dm">Totals only: no diary photos, notes, chats or quiz answers. A parent links with a code from your Settings.</span></span>
           <Link href="/dashboard" className="btn">Back to my view</Link>
         </div>
@@ -66,8 +69,8 @@ export function StudentView({ preview = false }: { preview?: boolean }) {
         <Crumbs items={[{ href: "/family", label: "All students" }, { label: name }]} />
       )}
       <div className="head">
-        <div className="fx">
-          <i className="av"><i style={{ background: "var(--lav)", width: 48, height: 48, fontSize: 16 }}>{name.slice(0, 2).toUpperCase()}</i></i>
+        <div className="fx" style={{ gap: 12 }}>
+          <i className="av" style={{ width: 48, height: 48, border: 0 }}><i style={{ background: "var(--lav)", width: 48, height: 48, fontSize: 16, border: 0 }}>{name.slice(0, 2).toUpperCase()}</i></i>
           <div className="st" style={{ gap: 4 }}>
             <h1 className="ta"><span>{name}</span></h1>
             <span className="dm">{v.student.grade ? `Grade ${v.student.grade} · ` : ""}{preview ? "parent preview" : `linked as their ${v.viewer.role}`} · totals only</span>
@@ -77,12 +80,12 @@ export function StudentView({ preview = false }: { preview?: boolean }) {
       </div>
       <ErrorNote>{err}</ErrorNote>
 
-      <section className="g a" aria-label="Last 7 days">
-        <div className="c3 t solid" style={{ background: "var(--lav)" }}><span className="sm dm">Focus time, 7 days</span><b className="big roll" style={{ fontSize: 30 }}>{fmtMin(s.weekMinutes)}</b>
-          <small className={s.weekMinutes >= s.prevWeekMinutes ? "fm-up" : "fm-warn"}>{s.weekMinutes >= s.prevWeekMinutes ? "▲" : "▼"} {fmtMin(Math.abs(s.weekMinutes - s.prevWeekMinutes))} vs week before</small></div>
-        <div className="c3 t solid" style={{ background: "var(--orange)" }}><span className="sm dm">Homework done</span><b className="big roll" style={{ fontSize: 30 }}>{s.weekDone}</b><small className="dm">{v.tasks.dueThisWeek} more due this week</small></div>
-        <div className="c3 t" style={{ background: "var(--raised)" }}><span className="sm dm">Active days</span><b className="big roll" style={{ fontSize: 30 }}>{s.activeDays}/7</b><small className="dm">studied or finished work</small></div>
-        <div className="c3 t"><span className="sm dm">Overdue</span><b className="big roll" style={{ fontSize: 30 }}>{v.tasks.overdue}</b><small className="dm">{v.tasks.open} tasks open</small></div>
+      <section className="g a" aria-label={`Last ${days} days`}>
+        <div className="c3 t solid" style={{ background: "var(--lav)" }}><span className="sm dm">Focus time, {days} days</span><b className="big roll" style={{ fontSize: 30 }}>{fmtMin(periodMinutes)}</b>
+          <small className={s.weekMinutes >= s.prevWeekMinutes ? "fm-up" : "fm-warn"}>{s.weekMinutes >= s.prevWeekMinutes ? "▲" : "▼"} {fmtMin(Math.abs(s.weekMinutes - s.prevWeekMinutes))} this week vs last</small></div>
+        <div className="c3 t solid" style={{ background: "var(--orange)" }}><span className="sm dm">Homework done, {days} days</span><b className="big roll" style={{ fontSize: 30 }}>{periodDone}</b><small className="dm">{v.tasks.dueThisWeek} more due this week</small></div>
+        <div className="c3 t" style={{ background: "var(--raised)" }}><span className="sm dm">Active days</span><b className="big roll" style={{ fontSize: 30 }}>{periodActive}/{v.daily.length}</b><small className="dm">studied or finished work</small></div>
+        <div className="c3 t"><span className="sm dm">Overdue</span><b className="big roll" style={{ fontSize: 30 }}>{v.tasks.overdue}</b><small className="dm">{v.tasks.open} {v.tasks.open === 1 ? "task" : "tasks"} open</small></div>
       </section>
 
       <section className="t a">
@@ -124,7 +127,7 @@ export function StudentView({ preview = false }: { preview?: boolean }) {
                 <li key={i}>
                   <span className="fm-dot" style={{ background: e.color ?? "var(--lav)" }} />
                   <span className="fm-grow"><b>{e.title}</b><small className="gp-dim">{e.subject ?? "No subject"} · {shortDate(e.date)}</small></span>
-                  <span className="fm-pill">{daysUntil(v.today, e.date) === 0 ? "Today" : `${daysUntil(v.today, e.date)} days`}</span>
+                  <span className="fm-pill">{daysUntil(v.today, e.date) === 0 ? "Today" : `${daysUntil(v.today, e.date)} ${daysUntil(v.today, e.date) === 1 ? "day" : "days"}`}</span>
                 </li>
               ))}
             </ul>

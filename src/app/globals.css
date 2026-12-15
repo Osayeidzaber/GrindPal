@@ -66,3 +66,5 @@ body {
 .gp-drawer, .gp-wipe-sheet, .gp-tour2-spot { will-change: transform; }
 /* Only while the drawer is open: a will-change on the page card would trap the fixed phone tab bar inside it. */
 .gp-nav2[data-menu] .gp-stage { will-change: transform; }
+html, body { scrollbar-width: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }

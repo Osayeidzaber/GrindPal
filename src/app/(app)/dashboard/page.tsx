@@ -153,7 +153,7 @@ export default function Home() {
       )}
       <SetupChecklist />
       <div className="db-top">
-        {on.exam_mode && persona.data?.facts.nextExam && <ExamModeBanner exam={persona.data.facts.nextExam} href={next ? `/exam/${next.id}` : undefined} />}
+        {on.exam_mode && persona.data?.facts.nextExam && <ExamModeBanner exam={persona.data.facts.nextExam} examId={next?.id} href={next ? `/exam/${next.id}` : undefined} />}
         {nextFirst && game.data?.nextUp[0] && <NextUpCard list={game.data.nextUp} examId={next?.id} />}
         {tonight.loading || !date ? (
           <div className="t goal-strip" aria-hidden><Skeleton h={64} /></div>
@@ -212,8 +212,8 @@ export default function Home() {
                         )}
                         <span className="dot" style={{ background: i.subject?.color ?? "var(--dim)" }} />
                         <span className="st" style={{ flex: 1, minWidth: 0, gap: 0 }}>
-                          <span className={isDone ? "done" : undefined} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{i.title}</span>
-                          <span className="sm dm" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[i.subject?.name, i.reason].filter(Boolean).join(" · ")}</span>
+                          <span className={isDone ? "done" : undefined}>{i.title}</span>
+                          <span className="sm dm">{[i.subject?.name, i.reason].filter(Boolean).join(" · ")}</span>
                         </span>
                         <span className="tag" style={{ flex: "none" }}>{i.minutes}m</span>
                       </label>
@@ -245,14 +245,14 @@ export default function Home() {
         <aside className="c4 st db-aside merge" style={{ gap: 12 }}>
           {exams.loading ? (
             <Skeleton h={80} />
-          ) : next ? (
-            <Link className="t solid" style={{ background: next.daysLeft <= 3 ? "var(--pink)" : "var(--lav)", flexDirection: "row", alignItems: "center", gap: 16 }} href={`/exam/${next.id}`} transitionTypes={["gp-fwd"]}>
+          ) : next && !(on.exam_mode && persona.data?.facts.nextExam) ? (
+            <Link className="t solid" style={{ viewTransitionName: `exam-${next.id}`, background: next.daysLeft <= 3 ? "var(--pink)" : "var(--lav)", flexDirection: "row", alignItems: "center", gap: 16 }} href={`/exam/${next.id}`} transitionTypes={["gp-fwd"]}>
               <span className="big" style={{ fontSize: 44 }}><CountUp value={next.daysLeft} /></span>
               <div className="st" style={{ gap: 0, flex: 1 }}><b>{next.daysLeft === 1 ? "day" : "days"} until {next.title}</b><span className="sm dm">See where to start</span></div>
             </Link>
-          ) : (
+          ) : !next ? (
             <Link className="t" href="/exams" style={{ color: "var(--text)" }}><b>No exams yet</b><span className="sm dm">Add one and Pal plans the revision.</span></Link>
-          )}
+          ) : null}
           <div className="t" style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
             <span className="big roll" style={{ fontSize: 40 }}>{game.data ? <CountUp value={game.data.player.streak} /> : "–"}</span>
             <div className="st" style={{ gap: 0 }}><b>day streak</b><span className="sm dm">{game.data?.player.streak ? "Study today to keep it." : "Study 10 minutes to start one."}</span></div>
@@ -314,7 +314,7 @@ export default function Home() {
         </section>
       </div>
 
-      <div className="g a db-row eq">
+      <div className={`g a db-row${!nextFirst && game.data?.nextUp[0] ? " eq" : ""}`}>
         {classes.length > 0 && schoolDay && date && (
           <div className="c8 t">
             <PackBag day={schoolDay} label={schoolDay === addDaysIso(date, 1) ? "tomorrow" : dayLabel(schoolDay, { weekday: "long" })} lessons={classes} />

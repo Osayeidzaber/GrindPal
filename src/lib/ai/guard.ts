@@ -15,10 +15,11 @@ export async function withAI<T>(
   feature: string,
   input: unknown,
   run: () => Promise<T>,
-  opts: { cache?: boolean; save?: { feature: "coach" | "explain" | "teach" | "exam-plan"; title: string; subjectId?: string | null; examId?: string | null } } = {},
+  opts: { cache?: boolean; personaKey?: string; save?: { feature: "coach" | "explain" | "teach" | "exam-plan"; title: string; subjectId?: string | null; examId?: string | null } } = {},
 ): Promise<{ result: T; cached: boolean }> {
   const useCache = opts.cache !== false;
-  const key = sha256(`${feature}:v1:${typeof input === "string" ? input : JSON.stringify(input)}`);
+  const pKey = opts.personaKey ? `p:${opts.personaKey}:` : "";
+  const key = sha256(`${feature}:v1:${pKey}${typeof input === "string" ? input : JSON.stringify(input)}`);
 
   if (useCache) {
     const { data } = await db.from("ai_cache").select("result").eq("key", key).maybeSingle();

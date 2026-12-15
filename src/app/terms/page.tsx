@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Legal } from "@/components/gp/legal";
 
 export const metadata = { title: "Terms · GrindPal", description: "The simple rules for using GrindPal." };
@@ -26,7 +27,7 @@ export default function Terms() {
       <h2>Your account</h2>
       <ul>
         <li>Keep your password to yourself. If you&apos;re under 16, ask a parent or guardian first.</li>
-        <li>Your notes and study data stay yours. You can download or delete them at any time (see <a href="/privacy">Privacy</a>).</li>
+        <li>Your notes and study data stay yours. You can download or delete them at any time (see <Link href="/privacy">Privacy</Link>).</li>
         <li>Each account has a daily AI allowance so the free service stays fair for everyone.</li>
         <li>We may suspend accounts that break these rules.</li>
       </ul>
@@ -35,7 +36,7 @@ export default function Terms() {
       <p>GrindPal is provided as it is, without warranties. As far as the law allows, the team isn&apos;t responsible for lost data, missed deadlines or exam results. Keep your own copy of anything important.</p>
 
       <h2>Credits</h2>
-      <p>Open-source parts and assets we didn&apos;t make are credited on <a href="/about">How it works &amp; AI</a>.</p>
+      <p>Open-source parts and assets we didn&apos;t make are credited on <Link href="/about">How it works &amp; AI</Link>.</p>
     </Legal>
   );
 }

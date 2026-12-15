@@ -1,12 +1,17 @@
 import { route } from "@/lib/api";
 import { createClient } from "@/lib/supabase/server";
 
-/**
- * Keep-alive: one small request that lets the proxy refresh the session on its own, before a burst of page
- * requests would all try to refresh it at once (see client.ts `keepSession`). Returns whether you're signed in.
- */
-export const GET = route(async () => {
+export const GET = route(async (request: Request) => {
   const db = await createClient();
+  const force = new URL(request.url).searchParams.get("refresh") === "1";
   const { data } = await db.auth.getClaims();
+  const exp = (data?.claims as { exp?: number } | undefined)?.exp;
+  const soon = typeof exp === "number" && exp - Math.floor(Date.now() / 1000) < 900;
+  if (force || soon || !data?.claims) {
+    const refreshed = await db.auth.refreshSession();
+    if (refreshed.data.session) {
+      return Response.json({ signedIn: true }, { headers: { "cache-control": "no-store" } });
+    }
+  }
   return Response.json({ signedIn: Boolean(data?.claims) }, { headers: { "cache-control": "no-store" } });
 });

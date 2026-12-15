@@ -27,9 +27,23 @@ const nunito = Nunito({
 
 export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" as const, themeColor: "#0b0b0f" };
 
+const SITE_URL = process.env.SITE_URL || "https://grindpal.vercel.app";
+
 export const metadata: Metadata = {
-  title: "GrindPal",
-  description: "Your smart study space, with an AI pal for the grind.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: "GrindPal — Messy diary, Calm night.", template: "%s · GrindPal" },
+  description: "Snap your school diary. Pal turns it into tonight's plan, keeps you focused, quizzes your weak spots, and shows parents totals only.",
+  openGraph: {
+    type: "website",
+    siteName: "GrindPal",
+    title: "GrindPal — Messy diary, Calm night.",
+    description: "Snap your school diary. Pal turns it into tonight's plan, keeps you focused, and quizzes your weak spots.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "GrindPal — Messy diary, Calm night.",
+    description: "Your smart study space: diary photo to tonight's plan, focus timer, practice tests, and progress.",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

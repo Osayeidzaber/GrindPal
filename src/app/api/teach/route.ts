@@ -43,7 +43,7 @@ export const POST = route(async (request: Request) => {
   }
 
   const level = profile.grade ? `Grade ${profile.grade}` : "secondary school";
-  const { result, cached } = await withAI(db, user.id, "teach", { t: body.topic, e: body.explanation, s: body.subject, g: profile.grade }, () =>
+  const { result, cached } = await withAI(db, user.id, "teach", { t: body.topic, e: body.explanation, s: body.subject, g: profile.grade, p: Object.keys(persona.on).sort().join(",") }, () =>
     generateJson({
       schema: teachFeedback,
       maxTokens: 1400,

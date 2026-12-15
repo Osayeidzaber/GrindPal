@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, fmtMin, useApi } from "@/lib/client";
 import { addDaysIso } from "@/lib/tonight";
+import { weekLoad } from "@/lib/balance";
 import { ErrorNote, Segmented, Skeleton } from "@/components/gp/ui";
 import { Select } from "@/components/gp/select";
 import StatusMark from "@/components/rb/StatusMark";
@@ -15,7 +16,7 @@ import StatusMark from "@/components/rb/StatusMark";
  * each one markable as done or not done, with its due date and subject.
  */
 type Task = {
-  id: string; title: string; type: string; status: "todo" | "in_progress" | "done"; due_date: string | null;
+  id: string; title: string; type: string; status: "todo" | "in_progress" | "done"; due_date: string | null; planned_for?: string | null;
   est_minutes: number | null; subject_id: string | null; subjects: { name: string; color: string } | null;
 };
 type Exam = { id: string; title: string; exam_date: string; subject_id: string | null; daysLeft: number };
@@ -32,9 +33,39 @@ export default function MyWork() {
   const [subject, setSubject] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [rescheduling, setRescheduling] = useState(false);
 
   const all = useMemo(() => tasks.data?.tasks ?? [], [tasks.data]);
   const subjects = subs.data?.subjects ?? [];
+
+  const rescheduleOverdue = async () => {
+    const today = iso(new Date());
+    const overdue = all.filter((t) => t.status !== "done" && t.due_date && t.due_date < today);
+    if (!overdue.length) return;
+    setRescheduling(true);
+    setErr(null);
+    try {
+      const nights = weekLoad(
+        all.filter((t) => t.status !== "done").map((t) => ({ id: t.id, title: t.title, due_date: t.due_date, planned_for: t.planned_for ?? null, est_minutes: t.est_minutes })),
+        today,
+      );
+      const mins = nights.map((n) => ({ date: n.date, minutes: n.minutes }));
+      const moves: { id: string; to: string }[] = [];
+      for (const t of overdue) {
+        const m = t.est_minutes ?? 30;
+        const slot = mins.find((x) => x.minutes + m <= 90) ?? mins.reduce((a, b) => (b.minutes < a.minutes ? b : a), mins[0]);
+        slot.minutes += m;
+        moves.push({ id: t.id, to: slot.date });
+      }
+      await Promise.all(moves.map((mv) => api(`/api/tasks/${mv.id}`, { method: "PATCH", body: { due_date: mv.to, planned_for: mv.to } })));
+      toast.success(`Spread ${moves.length} overdue ${moves.length === 1 ? "task" : "tasks"} onto free evenings (rules, no AI).`);
+      tasks.reload();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setRescheduling(false);
+    }
+  };
 
   // Group by when it's due, so "what's late" and "what's next" are obvious. Dates only after data loads (no prerender dates).
   const groups = useMemo(() => {
@@ -128,6 +159,11 @@ export default function MyWork() {
                 {(["Overdue", "Today", "Tomorrow", "This week"] as const).map((k) => (
                   <span key={k} className="work-count" data-warn={k === "Overdue" && count(k) > 0 ? "" : undefined}><b>{count(k)}</b>{k.toLowerCase()}</span>
                 ))}
+                {count("Overdue") > 0 && (
+                  <button type="button" className="btn" style={{ minHeight: 36, padding: "0 14px", fontSize: 13 }} disabled={rescheduling} onClick={() => void rescheduleOverdue()}>
+                    {rescheduling ? "Spreading…" : "Reschedule overdue"}
+                  </button>
+                )}
               </div>
             )}
             {subjects.length > 0 && (

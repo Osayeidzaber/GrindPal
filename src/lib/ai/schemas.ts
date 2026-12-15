@@ -78,6 +78,7 @@ export const quizSchema = z.object({
         options: z.array(z.string().min(1).max(200)).length(4),
         answer_index: z.number().int().min(0).max(3),
         explanation: z.string().min(1).max(600),
+        wrong_reasons: z.array(z.string().max(260)).length(4).optional(),
         topic: z.string().max(120).optional(),
       }),
     )
@@ -90,6 +91,8 @@ export type Quiz = z.infer<typeof quizSchema>;
 export const noteSummary = z.object({
   key_points: z.array(z.string().min(1).max(300)).min(1).max(10),
   key_terms: z.array(z.object({ term: z.string().max(80), meaning: z.string().max(240) })).max(10).default([]),
+  cards: z.array(z.object({ front: z.string().min(1).max(300), back: z.string().min(1).max(600) })).max(12).default([]),
+  self_check: z.array(z.string().min(1).max(240)).max(4).default([]),
 });
 
 // ── Flashcards from notes ──

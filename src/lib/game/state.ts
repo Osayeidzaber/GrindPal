@@ -259,18 +259,21 @@ export async function loadGame(db: DB, profile: Profile, { write = false }: { wr
     focusSubject: weakest?.name ?? null,
   });
 
-  const coins = Number(coinsR.data ?? 0);
+  const addedXp = newlyUnlocked.length * 100;
+  const addedCoins = newlyUnlocked.length * 25;
+  const finalLevel = addedXp ? levelFromXp(totalXp + addedXp) : level;
+  const coins = Number(coinsR.data ?? 0) + addedCoins;
   return {
     today,
     player: {
       nickname: profile.nickname,
       title: profile.equipped_title,
-      ...level,
+      ...finalLevel,
       coins,
       streak,
       streakFreezes: freezeQty,
-      xpToday: xpOn(today),
-      xpThisWeek: xpOn(weekStart),
+      xpToday: xpOn(today) + addedXp,
+      xpThisWeek: xpOn(weekStart) + addedXp,
       xpLastWeek: xpOn(addDays(today, -13), addDays(today, -7)),
     },
     companion: {
@@ -278,7 +281,7 @@ export async function loadGame(db: DB, profile: Profile, { write = false }: { wr
       ...COMPANIONS[companionKey],
       nickname: profile.companion_name ?? COMPANIONS[companionKey].name,
       skin: profile.equipped_skin,
-      level: level.level, // grows with you
+      level: finalLevel.level,
       ...say,
     },
     study: studyWithShare,
