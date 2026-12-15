@@ -658,3 +658,4 @@ html[data-familiar] { --anim-scale: 0.45; }
   .gp [data-saved], .gp .gp-saved, .gp-sonner[data-type="success"], .gp-morph, .gp .gp-reveal, .gp .a > *, .gp details[open] > :not(summary) { animation: none !important; }
 }
 html.gp-reduce :is([data-saved], .gp-saved, .gp-morph, .gp-reveal, .a > *, details[open] > :not(summary)) { animation: none !important; }
+.gp .mic .mic-icon { min-width: 44px; min-height: 44px; padding: 0 12px; justify-content: center; }

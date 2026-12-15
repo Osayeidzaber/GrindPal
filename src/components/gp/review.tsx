@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { fmtMin, useApi } from "@/lib/client";
-import { downloadWrappedPng, getWrappedVariant, type WrappedData } from "@/lib/wrapped-card";
+import { downloadWrappedPng, getWrappedVariant, hashInt, type WrappedData } from "@/lib/wrapped-card";
 import { Pal, type PalState } from "./pal";
 
 type Progress = {
@@ -63,7 +63,31 @@ function buildWrappedData(p: Progress, friends?: Board | null, game?: GameSummar
   };
 }
 
+/** Each week gets its own colour wheel turn and its own wording, so no two Wrappeds look or read the same. */
+function weekStyle(weekKey: string) {
+  const week = Math.floor(Date.parse(weekKey) / 604_800_000) || 0;
+  const turn = (week * 137) % 360; // golden-angle steps: next week's colours always land far from this week's
+  const pick = (k: string, options: string[]) => options[(week + hashInt(k)) % options.length]; // rotates, never repeats two weeks running
+  const shift = (bg: string) => bg.replace(/oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)/, (_, l, c, hue) => `oklch(${l} ${c} ${(Number(hue) + turn) % 360})`);
+  return { pick, shift };
+}
+
 function slidesFrom(p: Progress, friends?: Board | null, wrapped?: WrappedData | null, seed = 0): Slide[] {
+  const out = rawSlides(p, friends, wrapped, seed);
+  const { pick, shift } = weekStyle(p.daily.at(-1)?.date ?? "");
+  const KICKERS: Record<string, string[]> = {
+    time: ["Your week in focus", "Time you put in", "This week, on the clock", "Focus, all added up"],
+    best: ["Your best day", "Your strongest day", "The day you showed up most", "Peak day"],
+    top: ["Most time went to", "Your main subject", "Where your hours went", "Your desk belonged to"],
+    done: ["Homework done", "Ticked off this week", "Tasks cleared", "Done and dusted"],
+    quiz: ["Practice quizzes", "Quiz check-in", "How your quizzes went", "Testing yourself"],
+    "focus-vs": ["Focus face-off", "Focus vs your friends", "Who sat down longest", "The focus race"],
+    end: ["Next week", "Coming up", "Pal's plan for next week", "One thing for next week"],
+  };
+  return out.map((s) => ({ ...s, bg: shift(s.bg), kicker: KICKERS[s.key] ? pick(s.key, KICKERS[s.key]) : s.kicker }));
+}
+
+function rawSlides(p: Progress, friends?: Board | null, wrapped?: WrappedData | null, seed = 0): Slide[] {
   const week = p.daily.slice(-7);
   const prev = p.daily.slice(-14, -7);
   const mins = week.reduce((s, d) => s + d.studyMinutes, 0);
@@ -234,7 +258,7 @@ function Story({ onClose }: { onClose: () => void }) {
         <p className="rv-load">{error ?? "Adding up your week…"}</p>
       ) : (
         <AnimatePresence mode="wait">
-          <motion.div key={`${s.key}-${seed}`} className="rv-slide" style={{ "--rv": variant ? variant.theme.bg2 : s.bg } as React.CSSProperties}
+          <motion.div key={`${s.key}-${seed}`} className="rv-slide" style={{ "--rv": s.bg } as React.CSSProperties}
             initial={{ opacity: 0, y: reduce ? 0 : 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduce ? 0 : -16 }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}>
             {variant && (
@@ -244,7 +268,7 @@ function Story({ onClose }: { onClose: () => void }) {
             )}
             <Pal state={s.pal} size={116} />
             <span className="rv-kicker">{s.kicker}</span>
-            <motion.b className="rv-big" style={variant ? { color: variant.theme.accent } : undefined} initial={{ scale: reduce ? 1 : 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 32, delay: 0.08 }}>{s.big}</motion.b>
+            <motion.b className="rv-big" initial={{ scale: reduce ? 1 : 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 32, delay: 0.08 }}>{s.big}</motion.b>
             <p className="rv-line">{s.line}</p>
             {s.board && (
               <ol className="rv-board">

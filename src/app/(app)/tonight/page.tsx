@@ -3,6 +3,7 @@ import { MathText } from "@/components/gp/math-text";
 import { Pal } from "@/components/gp/pal";
 import Image from "next/image";
 import { WhyThis } from "@/components/gp/why-this";
+import { MicButton } from "@/components/gp/mic";
 import Link from "next/link";
 import { startTransition, useEffect, useRef, useState, ViewTransition } from "react";
 import { api, fmtMin, useApi } from "@/lib/client";
@@ -421,6 +422,7 @@ function Recall({ item, date, onNext }: { item: Item; date: string; onNext: () =
         Close your notes. Write the 3 things from {item.subject ? subject : "this task"} you&apos;re most likely to forget.
         <textarea className="gp-input" style={{ minHeight: 110 }} maxLength={600} value={text} onChange={(e) => setText(e.target.value)} placeholder={"1.\n2.\n3."} />
       </label>
+      <MicButton label="Say them instead" onText={(t) => setText((x) => (x.trim() ? `${x.trimEnd()}\n${t}` : t))} />
 
       {!quiz ? (
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>

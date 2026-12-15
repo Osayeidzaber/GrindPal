@@ -11,6 +11,7 @@ import { use, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, useApi } from "@/lib/client";
 import { Dot, ErrorNote, Rows } from "@/components/gp/ui";
+import { MicButton } from "@/components/gp/mic";
 import { Empty } from "@/components/gp/empty";
 import { Pal } from "@/components/gp/pal";
 import { Select } from "@/components/gp/select";
@@ -507,6 +508,7 @@ function Notes({ subject, docs, notes, open, setOpen, onChanged, onError }: { su
             <textarea ref={noteField} className="in" aria-label="Note" maxLength={20000} placeholder={"Write it how you'd explain it to a friend.\n\nTip: end with 2–3 questions. Revise mode shows the title first so you can test yourself."} value={d.content} onChange={(e) => setDraft({ ...d, content: e.target.value })} />
             <div className="fx sp">
               <div className="fx">
+                <MicButton label="Speak note" onText={(t) => setDraft({ ...d, content: d.content ? `${d.content.trimEnd()}\n${t}` : t })} />
                 <button type="button" className="btn pri" disabled={!dirty} onClick={save}>{dirty ? "Save" : "Saved"}</button>
                 <ReadAloud text={`${d.title}. ${d.content}`} />
                 <button type="button" className="btn" disabled={scanning} onClick={() => camInput.current?.click()}>{scanning ? "Scanning…" : "Scan notebook"}</button>

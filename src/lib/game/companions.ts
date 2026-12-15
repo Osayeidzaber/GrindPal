@@ -1,4 +1,4 @@
-// Original GrindPal companions (our own characters, anime-inspired style, no existing IP).
+// Pal's personalities: one mascot (Pal), four ways of coaching. Keys are stored on profiles.companion.
 // Lines are picked by rules from the student's real situation: no AI call needed.
 
 export type CompanionKey = "kai" | "mochi" | "volt" | "sora";
@@ -6,10 +6,10 @@ export type Vibe = "formal" | "fun" | "brainrot";
 export type Mood = "hyped" | "proud" | "focused" | "worried" | "sleepy" | "welcome";
 
 export const COMPANIONS: Record<CompanionKey, { name: string; species: string; style: string; perk: string; catchphrase: string }> = {
-  kai: { name: "Kai", species: "Fox ninja", style: "Fast, cheeky, loves streaks", perk: "Streak keeper", catchphrase: "Swift as a shadow, sharp as a pencil." },
-  mochi: { name: "Mochi", species: "Sleepy cat mage", style: "Calm, wise, secretly competitive", perk: "Flashcard sage", catchphrase: "Nya… one more card, then a nap." },
-  volt: { name: "Volt", species: "Hype robot", style: "Loud, loyal, runs on your progress", perk: "Focus overclock", catchphrase: "SYSTEMS ONLINE. GRIND PROTOCOL ENGAGED." },
-  sora: { name: "Sora", species: "Sky spirit", style: "Gentle, steady, great before exams", perk: "Exam guardian", catchphrase: "Breathe. One step, then the next." },
+  kai: { name: "Pal", species: "Streak coach", style: "Quick, cheeky, keeps your streak alive", perk: "Streak keeper", catchphrase: "Ten minutes now beats an hour tomorrow." },
+  mochi: { name: "Pal", species: "Calm tutor", style: "Patient, wise, loves a good flashcard", perk: "Flashcard sage", catchphrase: "One more card, then a break." },
+  volt: { name: "Pal", species: "Hype coach", style: "Loud, loyal, cheers every win", perk: "Focus overclock", catchphrase: "Let's GO. Timer on, phone down." },
+  sora: { name: "Pal", species: "Exam guide", style: "Gentle and steady, best before tests", perk: "Exam guardian", catchphrase: "Breathe. One step, then the next." },
 };
 
 type Lines = Record<Mood, Record<Vibe, string[]>>;

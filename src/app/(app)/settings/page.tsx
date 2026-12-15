@@ -109,12 +109,12 @@ export default function Settings() {
             <input className="gp-input" maxLength={40} defaultValue={p.nickname} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== p.nickname) save({ nickname: v }); }} />
           </label>
           <div className="gp-label" style={{ flex: "1 1 180px" }}>
-            Companion
+            Pal&apos;s personality
             <Select
-              label="Companion"
+              label="Pal's personality"
               value={p.companion}
               onChange={(companion) => save({ companion })}
-              options={Object.entries(COMPANIONS).map(([value, c]) => ({ value, label: `${c.name} · ${c.species}` }))}
+              options={Object.entries(COMPANIONS).map(([value, c]) => ({ value, label: `${c.species} · ${c.style.split(",")[0].toLowerCase()}` }))}
             />
           </div>
           <div className="gp-label" style={{ flex: "1 1 180px" }}>
@@ -129,7 +129,7 @@ export default function Settings() {
           </div>
           <label className="gp-label" style={{ flex: "1 1 180px" }}>
             Pal&apos;s name
-            <input className="gp-input" maxLength={24} placeholder={COMPANIONS[p.companion as keyof typeof COMPANIONS]?.name} defaultValue={p.companion_name ?? ""} onBlur={(e) => { const v = e.target.value.trim() || null; if (v !== p.companion_name) save({ companion_name: v }); }} />
+            <input className="gp-input" maxLength={24} placeholder="Pal" defaultValue={p.companion_name ?? ""} onBlur={(e) => { const v = e.target.value.trim() || null; if (v !== p.companion_name) save({ companion_name: v }); }} />
           </label>
         </div>
         <div className="gp-label">

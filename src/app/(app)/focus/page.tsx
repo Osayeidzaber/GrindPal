@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, fmtMin, useApi } from "@/lib/client";
 import { CountUp } from "@/components/gp/motion";
 import { ErrorNote, Segmented, Skeleton } from "@/components/gp/ui";
+import { MicButton } from "@/components/gp/mic";
 import { Select } from "@/components/gp/select";
 import { matchNote } from "@/lib/note-match";
 import { QuickCheck } from "@/components/gp/quick-check";
@@ -349,6 +350,7 @@ export default function FocusPage() {
                   What did you get done?
                   <textarea className="gp-input" style={{ minHeight: 84 }} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Finished Q1–6 of the physics worksheet" autoFocus />
                 </label>
+                <MicButton label="Say it" onText={(t) => setNote((x) => `${x.trimEnd()} ${t}`.trim())} />
                 <div style={{ display: "flex", gap: 8 }}>
                   <button type="button" className="gp-btn gp-primary" style={{ flex: 1 }} disabled={busy || !note.trim()} onClick={saveNote}>Save note</button>
                   <button type="button" className="gp-btn" onClick={() => setResult({ ...result, noted: false })}>Skip</button>
@@ -417,6 +419,7 @@ export default function FocusPage() {
             )}
               <form className="fx" style={{ gap: 8, flexWrap: "nowrap" }} onSubmit={(e) => (e.preventDefault(), askPal())}>
                 <input className="gp-input" style={{ flex: 1, minWidth: 0, minHeight: 44 }} maxLength={200} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="I have 40 min, tired…" aria-label="Tell Pal about this session" />
+                <MicButton icon label="Tell Pal out loud" onText={(t) => setAsk((x) => `${x.trimEnd()} ${t}`.trim())} />
                 <button className="gp-btn" style={{ minHeight: 44, flex: "none" }} disabled={busy}>{busy ? "…" : plan ? "Plan again" : "Plan it"}</button>
               </form>
 

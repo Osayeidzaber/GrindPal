@@ -8,6 +8,7 @@ import { api, fmtMin, useApi } from "@/lib/client";
 import { addDaysIso } from "@/lib/tonight";
 import { weekLoad } from "@/lib/balance";
 import { ErrorNote, Segmented, Skeleton } from "@/components/gp/ui";
+import { MicButton } from "@/components/gp/mic";
 import { Select } from "@/components/gp/select";
 import StatusMark from "@/components/rb/StatusMark";
 
@@ -290,6 +291,7 @@ function AddTask({ subjects, onAdded }: { subjects: Subj[]; onAdded: () => void 
   return (
     <form className="t work-add" onSubmit={(e) => (e.preventDefault(), add())} aria-label="Add work">
       <input ref={title} className="in work-add-title" aria-label="What was set" required maxLength={200} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Add homework or a test, e.g. Physics worksheet Q1–6" />
+      <MicButton icon label="Say what was set" onText={(t) => setF((x) => ({ ...x, title: `${x.title.trimEnd()} ${t}`.trim().slice(0, 200) }))} />
       {/* Subject, date and type stay tucked away until there's something to add. */}
       <div className="work-add-opts" data-open={f.title.trim() ? "" : undefined} inert={!f.title.trim()}>
         <div style={{ minWidth: 150 }}><Select label="Subject" placeholder="Subject" value={f.subject_id} onChange={(subject_id) => setF({ ...f, subject_id })} options={subjects.map((s) => ({ value: s.id, label: s.name }))} /></div>

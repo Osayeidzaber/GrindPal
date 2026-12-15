@@ -6,6 +6,7 @@ import { useState } from "react";
 import { api, useApi } from "@/lib/client";
 import { PhotoBatch } from "./photo-batch";
 import { ErrorNote, Skeleton } from "./ui";
+import { MicButton } from "./mic";
 
 export type Chapter = { id: string; subject_id: string; parent_id: string | null; title: string; position: number; status: string; percent_read: number; minutesStudied: number; lastStudiedAt: string | null; mastery: number | null; examIds: string[] };
 type Draft = { title: string; topics: string[]; unclear?: boolean };
@@ -141,7 +142,7 @@ function AddSyllabus({ subjectId, replace, onSaved }: { subjectId: string; repla
       ) : (
         <>
           <textarea className="in" style={{ minHeight: 140, padding: 12 }} maxLength={8000} value={text} onChange={(e) => setText(e.target.value)} placeholder={"1. Forces and motion\n2. Energy\n3. Waves"} />
-          <div className="fx" style={{ justifyContent: "flex-end" }}><button type="button" className="btn pri" disabled={busy || text.trim().length < 3} onClick={() => void read()}>{busy ? "Reading…" : "Read chapters"}</button></div>
+          <div className="fx sp"><MicButton label="Read them out" onText={(t) => setText((x) => (x.trim() ? `${x.trimEnd()}\n${t}` : t))} /><button type="button" className="btn pri" disabled={busy || text.trim().length < 3} onClick={() => void read()}>{busy ? "Reading…" : "Read chapters"}</button></div>
         </>
       )}
       <ErrorNote>{err}</ErrorNote>

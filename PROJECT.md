@@ -254,7 +254,9 @@ Plan: [docs/PLAN.md](docs/PLAN.md); real student problems and personas: [docs/SC
 - Tonight: weakest-chapter revision, "Lighten tonight" (moves) and "I'm overwhelmed" (`?light=1`).
 - Learn → Practice test: `WrongAnswers` list with per-subject retest.
 - Diary: several pages / class-chat screenshots at once, batches of 6.
-- Voice: `MicButton` (`src/components/gp/mic.tsx`) in Teach Pal ("Say it out loud"), Notes ("Speak notes") and Ask Pal → `/api/transcribe`.
+- Voice: `MicButton` (`src/components/gp/mic.tsx`) → `/api/transcribe`, appending to the box (nothing is sent until the student saves). In Teach Pal, Notes, Ask Pal, Diary (typed entry), Work quick-add, Today "Type it instead", Tonight recall, Focus (session note and "Tell Pal"), Chapters paste and the Study space note. `icon` renders a mic-only button for single-line boxes.
+- Pal's personalities (`src/lib/game/companions.ts`): one mascot, four coaching styles (Streak coach, Calm tutor, Hype coach, Exam guide). Keys stay `kai/mochi/volt/sora` because they're stored in `profiles.companion`; the default name is "Pal".
+- Weekly Wrapped (`src/components/gp/review.tsx`): every week turns the slide colours by a golden-angle step and rotates each slide's heading, so no two weeks look or read alike. The persona card and PNG keep their own theme/pattern variants.
 - Maths: `MathText` (`src/components/gp/math-text.tsx`, KaTeX) renders $…$, \(…\), \[…\] and bare `\frac{}{}` in quizzes, flashcards, notes, wrong answers and Ask Pal; the splitter is `src/lib/math-split.ts` (self-checked). Every text AI call is told to wrap maths in $…$ (`openrouter.ts`).
 - Flashcards: a deck picker (Due today, or any subject · topic) lets students practise a topic now; reviews still move cards through the Leitner boxes.
 - Pal walker (`pal-walker.tsx`) with 130+ tips (`src/lib/pal-tips.ts`); toggle in Settings.

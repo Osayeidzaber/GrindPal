@@ -9,7 +9,8 @@ const liveCtor = () => { const w = window as unknown as { SpeechRecognition?: Li
 /* Speech to text: records with the browser's MediaRecorder, sends the clip to OUR /api/transcribe
    (OpenAI Whisper on Groq, Google Gemini as fallback). The browser's own free speech recognition listens at the same time
    and is used only if both providers fail. Text goes into the box; nothing else is sent until Check/Send. */
-export function MicButton({ onText, label = "Speak" }: { onText: (text: string) => void; label?: string }) {
+/** `icon`: just the mic glyph (and the timer while recording), for single-line boxes with no room for a label. */
+export function MicButton({ onText, label = "Speak", icon = false }: { onText: (text: string) => void; label?: string; icon?: boolean }) {
   const [ok, setOk] = useState(false);
   const [state, setState] = useState<"idle" | "rec" | "busy">("idle");
   const [secs, setSecs] = useState(0);
@@ -79,10 +80,10 @@ export function MicButton({ onText, label = "Speak" }: { onText: (text: string) 
 
   return (
     <span className="mic">
-      <button type="button" className={state === "rec" ? "btn pri mic-on" : "btn"} aria-pressed={state === "rec"} disabled={state === "busy"}
+      <button type="button" className={`${state === "rec" ? "btn pri mic-on" : "btn"}${icon ? " mic-icon" : ""}`} title={icon ? label : undefined} aria-pressed={state === "rec"} disabled={state === "busy"}
         onClick={() => (state === "rec" ? rec.current?.stop() : void start())} aria-label={state === "rec" ? "Stop and write it down" : label}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
-        {state === "rec" ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")} · tap to stop` : state === "busy" ? "Writing it down…" : label}
+        {state === "rec" ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${icon ? "" : " · tap to stop"}` : state === "busy" ? (icon ? "…" : "Writing it down…") : icon ? null : label}
       </button>
       {err && <span className="sm dm" role="alert">{err}</span>}
     </span>

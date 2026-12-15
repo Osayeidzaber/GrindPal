@@ -18,6 +18,7 @@ import { itemKey, useTonightOrder } from "@/lib/tonight-order";
 import { ReorderList } from "@/components/gp/reorder-list";
 import { CountUp, useSpark } from "@/components/gp/motion";
 import { Bar, ErrorNote, Rows, Skeleton } from "@/components/gp/ui";
+import { MicButton } from "@/components/gp/mic";
 import { SubjectTime } from "@/components/gp/subject-time";
 import { PackBag } from "@/components/gp/bag";
 import { Calm } from "@/components/gp/calm";
@@ -359,7 +360,10 @@ function QuickAdd({ subjects, onAdded, today }: { subjects: { id: string; name: 
   };
   return (
     <form className="st" style={{ gap: 8 }} onSubmit={(e) => (e.preventDefault(), add())}>
-      <input className="in" aria-label="Homework" placeholder="e.g. Maths worksheet p.42" maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
+      <div className="fx" style={{ gap: 8, flexWrap: "nowrap" }}>
+        <input className="in" style={{ flex: 1, minWidth: 0 }} aria-label="Homework" placeholder="e.g. Maths worksheet p.42" maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <MicButton icon label="Say the homework" onText={(t) => setTitle((x) => `${x.trimEnd()} ${t}`.trim())} />
+      </div>
       {subjects.length > 0 && (
         <div className="fx" style={{ gap: 8 }} role="radiogroup" aria-label="Subject">
           {subjects.slice(0, 8).map((s) => (

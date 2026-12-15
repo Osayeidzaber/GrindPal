@@ -13,14 +13,14 @@ const ALL: Step[] = [
   { path: "/dashboard", welcome: true, quick: true, title: "Welcome to GrindPal", body: "Your school diary in, tonight's plan out. Take the 1-minute tour of the essentials, or the full tour of every feature." },
   { path: "/dashboard", sel: ".goal-strip", quick: true, title: "Today's goal", body: "Always one next step. Follow the four steps (set up, add homework, do tonight, review) and the button takes you there." },
   { path: "/dashboard", sel: ".db-hero", quick: true, title: "Tonight at a glance", body: "Everything due soon, in the order to do it. Tick a task here when it's done (there's an undo), or press Start tonight to go one at a time." },
-  { path: "/dashboard", sel: ".gp-dock", quick: true, title: "Getting around", body: "Today, Tonight, Study and Focus live in this pill. Menu opens every other page. On a phone, swipe from the left edge; on a computer, rest the mouse on the left edge." },
+  { path: "/dashboard", sel: ".gp-dock", quick: true, title: "Getting around", body: "Today, Work, Learning and Progress live in this bar. Menu opens every other page. On a phone, swipe from the left edge; on a computer, rest the mouse on the left edge." },
   { path: "/dashboard", sel: ".gp-top-end", title: "Ask Pal", body: "Stuck on a topic? Ask Pal from any page. It explains, quizzes you, or makes flashcards. It won't do your homework for you." },
-  { path: "/dashboard", text: "Type it instead", title: "No photo? Type it", body: "Something set in class you didn't write down? Type it, pick the subject, and it joins tonight's plan." },
+  { path: "/dashboard", text: "Type it instead", title: "No photo? Type it", body: "Something set in class you didn't write down? Type it (or tap the mic and say it), pick the subject, and it joins tonight's plan." },
   { path: "/dashboard", sel: "aside.c4", title: "Next exam and streak", body: "Days to your next exam (tap for its revision plan) and your study streak." },
   { path: "/dashboard", text: "Time per subject", title: "Time per subject", body: "How much you've studied each subject this week against its target. Tap a subject to change its target." },
   { path: "/dashboard", text: "Heads up", title: "Heads up", body: "Pal spots crunches before they happen: three things due the same day, or a subject that's had no time." },
   { path: "/work", sel: "[aria-label=\"Your work\"]", title: "My work", body: "Every homework, test and deadline in one list, grouped by when it's due. Tick to mark done, tick again for not done, or edit and delete." },
-  { path: "/diary", sel: ".diary-snap", quick: true, title: "Snap your diary", body: "Snap today's diary pages (take as many as you need, then Done) or add a screenshot of the class chat. You can also type it underneath. Photos are deleted right after reading." },
+  { path: "/diary", sel: ".diary-snap", quick: true, title: "Snap your diary", body: "Snap today's diary pages (take as many as you need, then Done) or add a screenshot of the class chat. You can also type it underneath, or tap the mic and say it. Photos are deleted right after reading." },
   { path: "/diary", text: "What happens next", title: "Check before it's saved", body: "Pal reads it and works out due dates from your timetable. Simple lines like \"Physics: worksheet by Fri\" are read without AI. You untick anything wrong, then add it." },
   { path: "/tonight", sel: ".t.hero", quick: true, title: "One task at a time", body: "Tonight walks you through each task with a timer. Start with just 10 minutes; you can stop after that." },
   { path: "/tonight", text: "Up next", title: "What's next", body: "Your list for tonight, ticking itself off as you finish." },
@@ -47,7 +47,7 @@ const ALL: Step[] = [
 const QUICK = ALL.filter((x) => x.quick);
 const PAGE: Record<string, { name: string; pal: PalState }> = {
   "/dashboard": { name: "Today", pal: "welcome" }, "/work": { name: "My work", pal: "grind" }, "/diary": { name: "Diary", pal: "thinking" },
-  "/tonight": { name: "Tonight", pal: "focus" }, "/focus": { name: "Focus", pal: "focus" }, "/learn": { name: "Study", pal: "thinking" },
+  "/tonight": { name: "Tonight", pal: "focus" }, "/focus": { name: "Focus", pal: "focus" }, "/learn": { name: "Learning", pal: "thinking" },
   "/schedule": { name: "Planner", pal: "grind" }, "/subjects": { name: "Subjects", pal: "proud" }, "/goals": { name: "Goals", pal: "hyped" },
   "/progress": { name: "Progress", pal: "proud" }, "/play": { name: "Pal & rewards", pal: "celebrate" }, "/friends": { name: "Friends", pal: "love" },
   "/settings": { name: "Settings", pal: "idle" }, "/exams": { name: "Exams", pal: "focus" }, "/papers": { name: "Past papers", pal: "focus" }, "/about": { name: "How it works", pal: "thinking" },
@@ -73,12 +73,15 @@ const write = (k: string, v: string | null) => {
 type Box = { top: number; left: number; width: number; height: number };
 type Side = "below" | "above" | "right" | "left" | "sheet";
 
-const CARD_W = 400, CARD_H = 260, GAP = 20;
+const CARD_H = 260, GAP = 20;
 /** Where the card sits relative to the spotlight: below, else above, else beside; else a bottom sheet. */
 function pickSide(r: Box): Side {
   const vw = window.innerWidth, vh = window.innerHeight;
   if (vw <= 720) return "sheet";
-  return r.top + r.height + GAP + CARD_H < vh ? "below" : r.top - GAP - CARD_H > 0 ? "above" : r.left + r.width + GAP + CARD_W < vw ? "right" : r.left - GAP - CARD_W > 0 ? "left" : "sheet";
+  if (r.top + r.height + GAP + CARD_H < vh) return "below";
+  if (r.top - GAP - CARD_H > 0) return "above";
+  // Tall targets: sit beside them on the roomier side (clamped on screen). A centred sheet would cover their main button.
+  return vw - (r.left + r.width) >= r.left ? "right" : "left";
 }
 
 function findTarget(s: Step): Element | null {
@@ -205,7 +208,7 @@ export function Tour() {
   if (rect && !phone && side && side !== "sheet") {
     const x = Math.min(Math.max(16, rect.left), vw - W - 16);
     const yMid = Math.min(Math.max(16, rect.top), vh - H - 16);
-    const pos = side === "below" ? { x, y: rect.top + rect.height + gap } : side === "above" ? { x, y: rect.top - gap - H } : side === "right" ? { x: rect.left + rect.width + gap, y: yMid } : { x: rect.left - gap - W, y: yMid };
+    const pos = side === "below" ? { x, y: rect.top + rect.height + gap } : side === "above" ? { x, y: rect.top - gap - H } : side === "right" ? { x: Math.min(rect.left + rect.width + gap, vw - W - 16), y: yMid } : { x: Math.max(16, rect.left - gap - W), y: yMid };
     cardStyle = { transform: `translate3d(${Math.round(pos.x)}px, ${Math.round(Math.min(Math.max(16, pos.y), vh - H - 16))}px, 0)` };
   }
 

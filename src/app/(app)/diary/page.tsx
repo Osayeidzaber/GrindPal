@@ -8,6 +8,7 @@ import { ErrorNote } from "@/components/gp/ui";
 import { Skeleton } from "@/components/gp/ui";
 import SpringCheck from "@/components/rb/SpringCheck";
 import { WhyThis } from "@/components/gp/why-this";
+import { MicButton } from "@/components/gp/mic";
 import { PhotoBatch } from "@/components/gp/photo-batch";
 
 /** Pages per AI call (matches MAX_PAGES in /api/diary). */
@@ -111,6 +112,7 @@ export default function Diary() {
       <div className="t">
         <label className="lb" htmlFor="typed">Or type what was set</label>
         <textarea id="typed" className="in" style={{ minHeight: 110, padding: "12px 16px", resize: "vertical" }} value={text} disabled={!!res} onChange={(e) => setText(e.target.value)} placeholder={"Physics: worksheet Q1-10\nEnglish: read ch. 4 by Wednesday\nPhysics test on Thursday"} maxLength={5000} />
+        {!res && <MicButton label="Say what was set" onText={(t) => setText((x) => (x.trim() ? `${x.trimEnd()}\n${t}` : t))} />}
       </div>
     </section>
   );

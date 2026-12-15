@@ -65,7 +65,7 @@ const HEADLINES: ((d: WrappedData) => string)[] = [
 
 export const TOTAL_WRAPPED_VARIANTS = THEMES.length * PATTERNS.length * COMPARISONS.length * HEADLINES.length;
 
-function hashInt(str: string): number {
+export function hashInt(str: string): number {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) {
     h ^= str.charCodeAt(i);
