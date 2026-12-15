@@ -21,6 +21,8 @@ export const GET = route(async (request: NextRequest) => {
   const subjects: Record<string, { nickname: string; isMe: boolean; homeworkDone: number }[]> = {};
   for (const r of subjectRows) (subjects[r.subject] ??= []).push({ nickname: r.nickname, isMe: r.is_me, homeworkDone: Number(r.homework_done) });
 
+  // Ties (e.g. everyone on 0 points) go to whoever studied more, then did more homework, not database order.
+  rows.sort((a, b) => Number(b.period_xp) - Number(a.period_xp) || Number(b.study_minutes) - Number(a.study_minutes) || Number(b.homework_done) - Number(a.homework_done));
   return Response.json({
     days,
     board: rows.map((r, i) => ({

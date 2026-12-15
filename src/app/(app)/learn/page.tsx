@@ -30,7 +30,7 @@ export default function Learn() {
   useEffect(() => {
     const go = () => {
       const h = location.hash.slice(1);
-      if (h === "test" || h === "cards" || h === "notes" || h === "technique") setTab(h);
+      if (h === "test" || h === "cards" || h === "notes" || h === "teach" || h === "technique") setTab(h);
     };
     const f = requestAnimationFrame(go);
     window.addEventListener("hashchange", go);
@@ -327,14 +327,14 @@ function Flashcards() {
   };
 
   return (
-    <div className="gp-stack" style={{ gap: 16, maxWidth: 720, width: "100%" }}>
+    <div className="gp-stack" style={{ gap: 16, width: "100%" }}>
       <div className="fx sp" style={{ gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
         <div className="st" style={{ gap: 4 }}>
           <h2 style={{ margin: 0 }}>Flashcards</h2>
           <span className="sm dm">Review what&apos;s due, or pick a topic to practise now.</span>
         </div>
-        <div className="fx" style={{ gap: 8, alignItems: "center" }}>
-          <div style={{ minWidth: 200, flex: "0 1 260px" }}>
+        <div className="fx" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
+          <div style={{ width: 260, maxWidth: "50vw" }}>
             <Select
               label="Cards to review"
               value={deck}
@@ -342,9 +342,7 @@ function Flashcards() {
               options={[{ value: "due", label: `Due today (${due.data?.cards.length ?? 0})` }, ...decks.map((d) => ({ value: d.key, label: `${d.label} (${d.n})` }))]}
             />
           </div>
-          <button type="button" className={making ? "btn" : "btn pri"} onClick={() => setMaking(!making)} aria-expanded={making}>
-            {making ? "Close" : "Make flashcards"}
-          </button>
+          {!making && <button type="button" className="btn pri" onClick={() => setMaking(true)} aria-expanded={false}>Make flashcards</button>}
         </div>
       </div>
       {making && (
