@@ -4,23 +4,55 @@
 <meta charset="utf-8">
 <title> </title>
 <style>
-  @page { size: A4; margin: 15mm 17mm; }
-  body { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.2; color: #000; margin: 0; }
-  p { margin: 0 0 6pt; text-align: justify; }
-  b { font-weight: bold; }
+  @page { size: A4; margin: 16mm 19mm; }
+  body { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.22; color: #000; margin: 0; }
+  section { margin: 0 0 8pt; break-inside: avoid; }
+  h2 { font: bold 12pt/1.22 "Times New Roman", Times, serif; margin: 0 0 2pt; }
+  p { margin: 0; text-align: justify; hyphens: auto; }
+  ul { margin: 2pt 0 0; padding-left: 16pt; }
+  li { margin: 0 0 1pt; text-align: justify; }
 </style>
 </head>
 <body>
-<p><b>1. Who is your student, and what exactly do they struggle with?</b> A secondary student in Grade 7 to 12 (O Level, A Level, IGCSE, SSC or HSC) with eight or more subjects, a paper school diary and tests coming up. Homework gets scribbled in the diary and forgotten, notes are spread across notebooks, chat groups and memory, and when a test gets close nothing tells them where to start. GrindPal starts from the diary they already keep: one photo turns it into tonight's plan.</p>
+<section>
+<h2>1. Who is your student, and what exactly do they struggle with?</h2>
+<p>A secondary student in Grade 7 to 12 (O Level, A Level, IGCSE, SSC or HSC) with eight or more subjects, a paper school diary and tests coming up. Homework is scribbled in the diary and forgotten, notes are spread across notebooks, chat groups and memory, and when a test gets close nothing tells them where to start. GrindPal starts from the diary they already keep: one photo of the page becomes tonight's plan.</p>
+</section>
 
-<p><b>2. How do the parts of your study space work together?</b> Every part feeds the next. A diary scan creates tasks under the right subject (My Work). Tasks become tonight's plan, sorted by what is due first. Focus sessions log study minutes to that subject. Quizzes and flashcards (My Learning) record mistakes, and those mistakes become weak topics in the subject's Study space. Weak topics, overdue work and test dates drive the exam plan and "What to study next". All of it shows up in Progress (charts, streak, predicted grades), and a linked parent or teacher sees the totals. Personal rules, such as exam mode a week before a test, reshape these screens and are listed under "Shaped for you".</p>
+<section>
+<h2>2. How do the parts of your study space work together?</h2>
+<p>Every part feeds the next. A diary scan creates tasks under the right subject in My Work. Those tasks become tonight's plan, sorted by what is due first. Focus sessions log study minutes to that subject. Quizzes and flashcards in My Learning record mistakes, and the mistakes become weak topics in the subject's Study space. Weak topics, overdue work and test dates drive the exam plan and "What to study next". Everything shows up in My Progress (charts, streak and predicted grades), and a linked parent or teacher sees the totals. Personal rules, such as exam mode in the week before a test, reshape these screens and are listed under "Shaped for you".</p>
+</section>
 
-<p><b>3. What does your AI feature do, and how does it decide?</b> Our rule is logic first, AI last: if plain rules can do something, no AI is called. Rules build tonight's plan and rank "What to study next" from points for a close test, low mastery, overdue work and time behind. AI is used only where rules cannot cope: reading messy handwriting in a diary photo, writing quiz questions on the student's weak topics, summarising their notes, making flashcards, explaining a topic (Ask Pal), marking an explanation (Teach Pal) and turning a ranked topic list into a day-by-day exam plan. Each prompt includes the student's level, subjects and next test, never their name. Every suggestion has a "Why this?" button showing whether rules or AI made it, the steps it took and its limits.</p>
+<section>
+<h2>3. What does your AI feature do, and how does it decide?</h2>
+<p>Our rule is logic first, AI last: if plain rules can do something, no AI is called. Rules build tonight's plan and rank "What to study next" by giving points for a close test, low mastery, overdue work and time behind. AI handles only what rules cannot: reading messy handwriting in a diary photo, writing quiz questions on weak topics, summarising notes, making flashcards, explaining a topic (Ask Pal), marking a student's explanation (Teach Pal) and turning a ranked topic list into a day-by-day exam plan. Each prompt includes the student's level, subjects and next test, never their name. Every suggestion has a "Why this?" button showing whether rules or AI made it, the steps it took and its limits.</p>
+</section>
 
-<p><b>4. What are the limits of your AI? When could it be wrong?</b> It can misread handwriting, so scanned tasks are shown as drafts the student ticks before saving. It can write a wrong quiz answer or explanation, so every live AI answer says AI can make mistakes. Grade predictions are a trend line, a guide and not a promise. The free AI models are sometimes slow or overloaded; the app then tries the next provider, and if all fail it says so and falls back to the rule-made version, for example the topic ranking without the AI day plan. Answers saved earlier in the day may not reflect a personal rule that switched on later.</p>
+<section>
+<h2>4. What are the limits of your AI? When could it be wrong?</h2>
+<ul>
+<li>It can misread handwriting, so scanned tasks appear as drafts the student ticks before they are saved.</li>
+<li>It can write a wrong quiz answer or explanation, so every live AI answer is labelled "AI can make mistakes".</li>
+<li>Predicted grades are a trend line from past marks: a guide, not a promise.</li>
+<li>The free AI models are sometimes slow or busy. The app then tries the next provider, and if all fail it says so and shows the rule-made version, such as the topic ranking without the day plan.</li>
+<li>An answer saved earlier in the day may not reflect a personal rule that switched on later.</li>
+</ul>
+</section>
 
-<p><b>5. What did AI tools help you build, and what did your team do yourselves?</b> We used Claude Code, an AI coding assistant, to write and edit a large part of the code, including pages, API routes, database migrations and styling. Inside the product, Google Gemini and Groq models power the AI features. Our team chose the student and problem, decided to build around the diary scan, set the "logic first, AI last" rule and the safety rules, chose and rejected design directions, reviewed and tested every screen in the browser, checked the AI-made sample content, and set up the database and hosting. Every team member can explain where the AI is and how it decides.</p>
+<section>
+<h2>5. What did AI tools help you build, and what did your team do yourselves?</h2>
+<p>We used Claude Code, an AI coding assistant, to write and edit a large part of the code, including pages, API routes, database migrations and styling. Inside the product, Google Gemini and Groq models power the AI features. Our team chose the student and their problem, decided to build around the diary scan, set the "logic first, AI last" rule and the safety rules, chose and rejected design directions, reviewed and tested every screen in the browser, checked the AI-made sample content, and set up the database and hosting. Every team member can explain where the AI is and how it decides.</p>
+</section>
 
-<p><b>6. What would you add with one more week?</b> Test GrindPal with students who have never seen it and time how long they take to reach a plan; finish testing the teacher view and the past-paper upload end to end; include the student's profile in the AI answer cache so saved answers always follow their current rules; and add a third AI provider so the AI features keep working when the other two are busy.</p>
+<section>
+<h2>6. What would you add with one more week?</h2>
+<ul>
+<li>Test GrindPal with students who have never seen it, and time how long they take to reach a plan.</li>
+<li>Finish testing the teacher view and the past-paper upload end to end.</li>
+<li>Include the student's profile in the saved-answer cache, so saved AI answers always follow their current rules.</li>
+<li>Add a third AI provider, so the AI features keep working when the other two are busy.</li>
+</ul>
+</section>
 </body>
 </html>
