@@ -240,7 +240,7 @@ In short:
 
 ## 📄 Write-up
 
-Our answers to the six project questions: **[docs/submission/GrindPal_Info_AIH.pdf](docs/submission/GrindPal_Info_AIH.pdf)**.
+Our answers to the six project questions: **[docs/submission/NightDesk_Info_AIH.pdf](docs/submission/NightDesk_Info_AIH.pdf)**.
 
 
 ---
