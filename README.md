@@ -10,6 +10,8 @@
 
 Built for **GlenTech Summit I · AI Hackathon** · problem: *"Your Smart Study Space"*
 
+Team **NightDesk** · built solo by **Osayeed Zaber**, Grade 9
+
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-0b0b0f?style=for-the-badge&logo=nextdotjs&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-0b0b0f?style=for-the-badge&logo=react&logoColor=7fe3d3)
 ![Supabase](https://img.shields.io/badge/Supabase-RLS%20everywhere-0b0b0f?style=for-the-badge&logo=supabase&logoColor=3ecf8e)
@@ -26,6 +28,7 @@ Built for **GlenTech Summit I · AI Hackathon** · problem: *"Your Smart Study S
 
 ## Contents
 
+- [Team and tech stack](#-team-and-tech-stack)
 - [The problem](#-the-problem)
 - [How a night goes](#-how-a-night-goes)
 - [Everything the guide asks for](#-everything-the-guide-asks-for)
@@ -35,8 +38,19 @@ Built for **GlenTech Summit I · AI Hackathon** · problem: *"Your Smart Study S
 - [Safety, privacy and honesty](#-safety-privacy-and-honesty)
 - [Run it](#-run-it)
 - [The 3-minute demo](#-the-3-minute-demo)
-- [Project files](#-project-files)
+- [Write-up](#-write-up)
 - [Credits](#-credits)
+
+---
+
+## 👋 Team and tech stack
+
+| | |
+|---|---|
+| **Team** | NightDesk |
+| **Member** | Osayeed Zaber, Grade 9 (solo: product, design, code, testing) |
+| **Tech stack** | Next.js 16 · React 19 · TypeScript · Supabase (Postgres, Auth, Storage) · Google Gemini and Groq · Vercel |
+| **Built with AI help** | Claude Code (AI coding assistant); details under [Credits](#-credits) |
 
 ---
 
@@ -82,7 +96,7 @@ Every part feeds the next. Quiz mistakes become weak topics in the subject's Stu
 | **My Work** | **My work:** every task grouped Overdue / Today / Tomorrow / This week. Tick done, tick again for not done |
 | **My Learning** | **Study:** practice tests, flashcards, notes, Teach Pal, exam technique. **Study space:** past papers, notes, topics and spaced revision per subject |
 | **AI Helper** | Diary reader, quiz maker, note summariser, flashcard maker, Ask Pal, Teach Pal, study planner, exam revision plan |
-| **3+ screens** | 27 screens: Today, Tonight, Diary, My work, Focus, Study, Study space, Planner, Subjects, Goals, Progress, Rewards, Friends, Settings, Family… |
+| **3+ screens** | 30+ screens: Today, Tonight, Diary, My work, Focus, Study, Study space, Planner, Subjects, Goals, Progress, Rewards, Friends, Settings, Family… |
 | **Understood in under a minute** | A 1-minute tour on first visit, and **Today's goal**, which always shows the one next step |
 
 </details>
@@ -141,7 +155,7 @@ flowchart TD
     C -->|no| L{"Daily allowance left?"}
     L -->|no| STOP["Friendly 'try tomorrow' message"]
     L -->|yes| P["Add the student profile<br/>(grade, level, next test, style)"]
-    P --> AI["Provider chain:<br/>Gemini → Groq → Cerebras → OpenRouter"]
+    P --> AI["Provider chain:<br/>Gemini → Groq<br/>(Cerebras, OpenRouter if keyed)"]
     AI --> S["Save on the account"] --> OUT2["Answer + 'AI can make mistakes'"]
 ```
 
@@ -174,7 +188,7 @@ flowchart LR
       UI["Next.js pages<br/>React 19"]
     end
     subgraph Server["Our server (Vercel)"]
-      API["67 /api routes<br/>zod · auth · rate limits"]
+      API["78 /api routes<br/>zod · auth · rate limits"]
       RULES["Rules<br/>tonight · next-up · persona"]
       GUARD["AI gate<br/>cache · allowance · save"]
     end
@@ -188,10 +202,10 @@ flowchart LR
 
 | Layer | What we used |
 |---|---|
-| Frontend | Next.js 16 (App Router, Turbopack), React 19, plain CSS design system, Motion, GSAP ScrollTrigger |
+| Frontend | Next.js 16 (App Router, Turbopack), React 19, TypeScript, our own CSS design system (Tailwind CSS 4 in a few adapted components), Motion, GSAP ScrollTrigger |
 | Backend | Next.js route handlers, zod 4 validation, server-only Supabase client |
-| Database | Supabase Postgres + Auth + Storage, 22 migrations, row-level security everywhere, points only awarded in database functions |
-| AI | Gemini, Groq, Cerebras and OpenRouter free models, through our own server only |
+| Database | Supabase Postgres + Auth + Storage, 33 migrations, row-level security everywhere, points only awarded in database functions |
+| AI | Google Gemini first, Groq as backup (Cerebras and OpenRouter are used only if a key is set), always through our own server |
 | Hosting | Vercel |
 
 ---
@@ -242,7 +256,6 @@ In short:
 
 Our answers to the six project questions: **[docs/submission/NightDesk_Info_AIH.pdf](docs/submission/NightDesk_Info_AIH.pdf)**.
 
-
 ---
 
 ## 🙏 Credits
@@ -250,7 +263,8 @@ Our answers to the six project questions: **[docs/submission/NightDesk_Info_AIH.
 - **Icons:** [Hugeicons](https://hugeicons.com) free set.
 - **Motion components:** [React Bits](https://reactbits.dev) (`src/components/rb/`), [Cult UI](https://www.cult-ui.com) (`src/components/cult/`) and [Magic UI](https://magicui.design) (`src/components/magic/`), all MIT, adapted to our dark theme. Each file names its source.
 - **Animation:** [Motion](https://motion.dev) and [GSAP](https://gsap.com).
-- **AI disclosure:** we used AI coding assistants to help write this project. Every team member can explain how each part works, and where the AI in the product is and how it decides.
+- **AI disclosure:** Claude Code, an AI coding assistant, wrote and edited a large part of the code (pages, API routes, database migrations, styling). I chose the student and the problem, the diary-scan idea, the logic-first rule and safety rules, and the design direction, and I tested every screen and checked the AI-made sample content. I can explain how each part works, where the AI in the product is and how it decides.
+- **AI in the product:** Google Gemini and Groq models, called only from our server.
 
 <div align="center">
 <br/>
