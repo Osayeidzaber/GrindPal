@@ -1,17 +1,19 @@
 import { z } from "zod";
-import { assertOwned, HttpError, requireStudent, route, sha256 } from "@/lib/api";
+import { assertOwned, check, clean, HttpError, requireStudent, route, sha256 } from "@/lib/api";
 import { AI_DISCLAIMER, generateJson } from "@/lib/ai/openrouter";
 import { withAI } from "@/lib/ai/guard";
-import { loadPersona, personalise } from "@/lib/persona";
 
 export const maxDuration = 60;
 
 const NoteScan = z.object({
   title: z.string().min(1).max(120),
+  subject: z.string().max(60).nullable().optional(),
   topic: z.string().max(80).nullable().optional(),
   content: z.string().min(1).max(12000),
-  key_points: z.array(z.string().min(1).max(260)).max(6).default([]),
-  cards: z.array(z.object({ front: z.string().min(1).max(260), back: z.string().min(1).max(400) })).max(6).default([]),
+  key_points: z.array(z.string().min(1).max(300)).max(8).default([]),
+  key_terms: z.array(z.object({ term: z.string().max(80), meaning: z.string().max(240) })).max(8).default([]),
+  cards: z.array(z.object({ front: z.string().min(1).max(300), back: z.string().min(1).max(600) })).max(8).default([]),
+  self_check: z.array(z.string().min(1).max(240)).max(3).default([]),
   unclear: z.array(z.string().max(200)).max(10).default([]),
 });
 
@@ -24,20 +26,22 @@ function imageMime(buf: Buffer): string | null {
 }
 
 export const POST = route(async (request: Request) => {
-  const { db, user, profile } = await requireStudent();
+  const { db, user } = await requireStudent();
   const form = await request.formData();
   const file = form.get("file");
   const subjectId = (form.get("subjectId") as string | null) || null;
-  const subjectName = ((form.get("subjectName") as string | null) || "").slice(0, 60);
+  if (subjectId && !z.uuid().safeParse(subjectId).success) throw new HttpError(400, "Pick a subject.");
+  const subjectName = (clean((form.get("subjectName") as string | null) || "") as string).slice(0, 60);
   if (!(file instanceof File)) throw new HttpError(400, "Add a photo of your notebook page first.");
   if (file.size > 4_500_000) throw new HttpError(413, "Photo is too large (max 4.5 MB).");
   if (subjectId) await assertOwned(db, "subjects", user.id, [subjectId]);
+  const mine = subjectId ? [] : (check(await db.from("subjects").select("id, name").eq("user_id", user.id), "load subjects") ?? []);
+  const names = mine.map((s) => s.name);
 
   const buf = Buffer.from(await file.arrayBuffer());
   const mime = imageMime(buf);
   if (!mime) throw new HttpError(400, "Please upload a JPG, PNG or WEBP photo.");
 
-  const persona = await loadPersona(db, profile);
   const hash = sha256(buf);
   const dataUrl = `data:${mime};base64,${buf.toString("base64")}`;
 
@@ -45,18 +49,17 @@ export const POST = route(async (request: Request) => {
     db,
     user.id,
     "note-scan",
-    { hash, s: subjectName, p: Object.keys(persona.on).sort().join(",") },
+    { hash, s: subjectName, n: names },
     () =>
       generateJson({
         vision: true,
         schema: NoteScan,
-        maxTokens: 2600,
-        messages: personalise(
-          [
+        maxTokens: 3400,
+        messages: [
             {
               role: "system",
-              content: `You transcribe a secondary student's handwritten notebook page${subjectName ? ` for ${subjectName}` : ""} into clean study notes AND extract key points + starter flashcards in ONE single response.
-Return ONLY JSON: {"title":"short page title","topic":"chapter or topic name or null","content":"clean markdown notes with headings, bullet points, and LaTeX maths wrapped in $...$","key_points":["3-5 short takeaways"],"cards":[{"front":"short question/term","back":"short answer"}],"unclear":["any unreadable lines"]}.
+              content: `You transcribe a secondary student's handwritten notebook page${subjectName ? ` for ${subjectName}` : ""} into clean study notes AND its summary and flashcards in ONE single response.
+Return ONLY JSON: {"title":"short page title",${names.length ? `"subject":"exactly one of ${JSON.stringify(names)} that this page belongs to, or null",` : ""}"topic":"chapter or topic name or null","content":"clean markdown notes with headings, bullet points, and LaTeX maths wrapped in $...$","key_points":["3-6 short takeaways"],"key_terms":[{"term":"...","meaning":"..."}],"cards":[{"front":"short question/term","back":"short answer"}],"self_check":["2-3 short recall questions"],"unclear":["any unreadable lines"]}.
 Keep the student's actual content and formulas accurate; never invent facts that aren't on the page. Escape backslashes in JSON strings.`,
             },
             {
@@ -67,10 +70,9 @@ Keep the student's actual content and formulas accurate; never invent facts that
               ],
             },
           ],
-          persona.brief,
-        ),
       }),
   );
 
-  return Response.json({ ...result, cached, disclaimer: AI_DISCLAIMER });
+  const guess = mine.find((s) => s.name.toLowerCase() === result.subject?.toLowerCase());
+  return Response.json({ ...result, subject_id: subjectId ?? guess?.id ?? null, cached, disclaimer: AI_DISCLAIMER });
 });

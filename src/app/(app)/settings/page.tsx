@@ -175,7 +175,7 @@ function SettingsExtras() {
       <ShapedSection />
       <details className="set-more" id="s-more">
         <summary><span><b>Account, data and the tour</b><span className="sm dm">Timetable, password, download or delete your data</span></span></summary>
-      <div className="gp-grid merge">
+      <div className="gp-grid">
         <section className="t" style={{ gridColumn: "span 4" }}>
           <h2 className="gp-title" id="s-timetable">Timetable and subjects</h2>
           <p className="sm dm">New term or a changed routine? Rescan it, or edit subjects one by one.</p>

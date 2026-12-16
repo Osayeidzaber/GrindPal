@@ -81,8 +81,8 @@ Last updated: 11 Dec 2026.
 - Repo cleaned: old handover/handoff/audit notes, the design canvas folder, unused components and Next.js starter images removed (all recoverable from git history).
 
 **Open**
-- [ ] **Demo account test data:** the Study space session left test data on the demo student's Physics (an "E2E" paper, note and attempt, a 0% quiz, two topics). The 0% quiz skews the quiz average and Pal's tone. Remove it or re-run `supabase/seed/demo.sql` before judging.
-- [ ] **Vercel env vars:** `CLAIM_SECRET`, `DEMO_EMAIL`, `DEMO_PASSWORD` (and the rest from `.env.example`), then redeploy.
+- [x] **Demo account test data:** removed from grinder on 15 Dec 2026 (0/3 and 1/10 test quizzes, an unattempted quiz, the E2E note and paper, the Doppler effect and Stationary waves topics). Quiz average is now 63% from 2 quizzes, so no quiz rule switches on. Note: `supabase/seed/demo.sql` does not clear quizzes, notes, papers or topics.
+- [x] **Vercel env vars:** `CLAIM_SECRET`, `DEMO_EMAIL`, `DEMO_PASSWORD` (and the rest from `.env.example`), then redeploy.
 - [x] **Linked parent on the demo:** `parent.demo@grindpal.test` (password in `.env.local` as `PARENT_DEMO_PASSWORD`) is linked to the demo student on grinder; created 12 Dec 2026 by the last block of `supabase/seed/demo.sql`, because normal sign-up rejects `.test` emails. `/family` and `/family/[id]` clicked through at 375px and desktop.
 - [ ] **AI cache vs personal rules:** cached AI answers don't yet include the student profile in the cache key, so an answer from earlier the same day may ignore a rule that has since switched on.
 - [ ] **Click-through:** parent flow checked 12 Dec 2026 (teacher not yet); Study space paper upload + attempt logging haven't been clicked through end to end in the UI.

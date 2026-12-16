@@ -343,17 +343,16 @@ html.gp-contrast .gp .gp-tile, html.gp-contrast .gp .gp-input, html.gp-contrast 
 @media (max-width: 720px) { .gd-make > .gp-btn { flex: 1; } .gd-code { font-size: 30px; } }
 
 /* ───── Bottom sheet (Vaul) ───── */
-.gp-sheet-scrim { position: fixed; inset: 0; z-index: 200; background: oklch(0 0 0 / .45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.gp-sheet-scrim { position: fixed; inset: 0; z-index: 200; background: oklch(0 0 0 / .6); }
 .gp-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 201; display: flex; flex-direction: column; gap: 4px; max-height: 85dvh; padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); border-radius: 28px 28px 0 0; background: var(--surface); border-top: 1px solid oklch(1 0 0 / .08); box-shadow: 0 -12px 40px oklch(0 0 0 / .4); outline: none; }
 .gp-sheet-grab { align-self: center; width: 40px; height: 5px; margin: 4px 0 8px; border-radius: 99px; background: oklch(1 0 0 / .2); }
 
 /* ───── Toasts (Sonner) ───── */
-.gp-sonner { background: oklch(0.24 0.008 285 / .92) !important; color: var(--text) !important; border: 1px solid oklch(1 0 0 / .1) !important; border-radius: 18px !important; backdrop-filter: blur(16px) saturate(1.4); box-shadow: 0 10px 30px oklch(0 0 0 / .4) !important; font: 500 14px var(--font-geist-sans), sans-serif !important; }
+.gp-sonner { background: oklch(0.24 0.008 285) !important; color: var(--text) !important; border: 1px solid oklch(1 0 0 / .1) !important; border-radius: 18px !important; box-shadow: 0 10px 30px oklch(0 0 0 / .4) !important; font: 500 14px var(--font-geist-sans), sans-serif !important; }
 
 /* ───── Press feedback, iOS-like: everything tappable dips slightly ───── */
 .gp .gp-tile:is(a, button), .gp a.gp-tile { transition: transform var(--dur-fast) var(--ease), border-color var(--dur) var(--ease); }
 .gp .gp-tile:is(a, button):active, .gp a.gp-tile:active { transform: scale(.985); }
-html.gp-reduce .gp-sheet-scrim { backdrop-filter: none; }
 
 /* Landing type voice inside the app: big, tight, balanced page titles. */
 .gp .gp-display { font-size: clamp(30px, 3.4vw, 40px); font-weight: 650; letter-spacing: -0.03em; line-height: 1.05; text-wrap: balance; }
@@ -797,7 +796,6 @@ html:has(.gp-nav2)::-webkit-scrollbar, .gp ::-webkit-scrollbar { display: none; 
 @media (prefers-reduced-motion: reduce) { .gp-foot-peek { animation: none; transform: none; } }
 html.gp-reduce .gp-foot-peek { animation: none; transform: none; }
 /* Dashboard bottom row: the bag and the tiles beside it end on one line, and an odd last tile fills its row */
-.db-row > .c4 { display: flex; flex-direction: column; }
 /* Tonight: the main tile fills its column so both bottoms line up */
 .tn-main { display: flex; flex-direction: column; }
 .tn-main > section { flex: 1; }
@@ -816,7 +814,22 @@ html.gp-reduce .gp-foot-peek { animation: none; transform: none; }
 html.gp-reduce .gp-foot-wrap .gp-foot-peek { animation: none; transform: none; }
 
 /* Dashboard: small tiles stay small (user, 11 Dec). */
-.gp .db-hero ~ aside > .t, .gp .db-more > .t { padding: 16px 16px; gap: 8px; }
+/* Dashboard bento: tiles of different sizes lock into a 12-column grid with no holes; each fills its cell. */
+.gp .g.db-bento { grid-auto-flow: row dense; align-items: stretch; }
+.gp .g.db-bento > * { align-self: stretch !important; min-width: 0; }
+.gp .db-bento > .b-tonight { grid-column: span 8; grid-row: span 2; }
+.gp .db-bento > :is(.b-exam, .b-side) { grid-column: span 4; }
+.gp .db-bento > .b-half { grid-column: span 2; flex-direction: column !important; align-items: flex-start !important; justify-content: space-between; gap: 8px !important; }
+.gp .db-bento > :is(.b-exam, .b-half, .b-side) { padding: 16px; }
+.gp .db-bento > .b-time { grid-column: span 5; grid-row: span 2; }
+.gp .db-bento > .b-time1 { grid-column: span 5; }
+.gp .db-bento > .b-heads { grid-column: span 4; }
+.gp .db-bento > .b-type { grid-column: span 3; }
+.gp .db-bento > .nu { grid-column: span 7; }
+.gp .db-bento > .b-pack { grid-column: span 8; }
+.gp .db-bento > .b-wrap { grid-column: span 4; }
+.gp .db-bento > .b-full { grid-column: 1 / -1; }
+@media (max-width: 900px) { .gp .db-bento > * { grid-column: 1 / -1 !important; grid-row: auto !important; } .gp .db-bento > .b-half { grid-column: span 6 !important; } }
 /* Sheets on desktop: a centred dialog, not a bar stuck to the bottom of a wide screen. */
 @media (min-width: 721px) {
   .gp-sheet { inset: auto !important; top: 50% !important; left: 50% !important; translate: -50% -50%; margin: 0; width: min(560px, calc(100vw - 48px)); height: fit-content; max-height: 85dvh; padding: 24px 24px 24px; border-radius: 24px; border: 1px solid oklch(1 0 0 / .08); box-shadow: 0 30px 80px oklch(0 0 0 / .55); }
@@ -854,7 +867,8 @@ html.gp-reduce [data-leaving] { animation-duration: .01s !important; }
 
 /* "Why this?": shows how a suggestion was made */
 .gp .why { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; }
-.gp .why-btn { min-height: 28px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--dim); font: 600 12px var(--font-geist-sans), sans-serif; cursor: pointer; transition: color .2s, border-color .2s; }
+.gp .why-btn { position: relative; min-height: 28px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--dim); font: 600 12px var(--font-geist-sans), sans-serif; cursor: pointer; transition: color .2s, border-color .2s; }
+.gp .why-btn::after { content: ""; position: absolute; inset: -8px -4px; }
 .gp .why-btn:hover, .gp .why-btn[aria-expanded="true"] { color: var(--text); border-color: oklch(0.88 0.08 180 / .5); }
 .gp .why-box { display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 12px 12px; border-radius: 12px; background: var(--raised); font-size: 13px; line-height: 1.45; animation: why-in .25s var(--ease) both; }
 .gp .why-box ol { margin: 0; padding-left: 20px; color: var(--text); }

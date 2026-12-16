@@ -168,7 +168,7 @@ export default function PastPapers() {
           )}
         </section>
 
-        <aside className="st merge" style={{ gap: 12 }}>
+        <aside className="st" style={{ gap: 12 }}>
           <section className="t">
             <h2>Where you lose marks</h2>
             {weak.length ? weak.map((w) => (

@@ -1,7 +1,16 @@
 import "server-only";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { HttpError, sha256 } from "@/lib/api";
 import { aiDailyLimit, aiMinGapSeconds } from "@/lib/env";
 import type { DB } from "@/lib/supabase/server";
+
+/** Tokens spent by the AI calls inside the current withAI run; openrouter.ts adds to it. */
+export const tokenMeter = new AsyncLocalStorage<{ tokens: number }>();
+
+const logEvent = async (db: DB, userId: string, feature: string, outcome: "cached" | "ok" | "failed", tokens = 0) => {
+  const { error } = await db.from("ai_events").insert({ user_id: userId, feature: feature.slice(0, 40), outcome, tokens });
+  if (error) console.error("[ai-events]", error);
+};
 
 /**
  * Every AI feature goes through here. It keeps OpenRouter usage as low as possible:
@@ -23,7 +32,10 @@ export async function withAI<T>(
 
   if (useCache) {
     const { data } = await db.from("ai_cache").select("result").eq("key", key).maybeSingle();
-    if (data) return { result: data.result as T, cached: true };
+    if (data) {
+      await logEvent(db, userId, feature, "cached");
+      return { result: data.result as T, cached: true };
+    }
   }
 
   const { data: verdict, error } = await db.rpc("consume_ai_call", {
@@ -38,7 +50,17 @@ export async function withAI<T>(
   if (verdict === "too_fast") throw new HttpError(429, "Slow down a little: wait a few seconds and try again.");
   if (verdict !== "ok") throw new HttpError(401, "Please log in.");
 
-  const result = await run();
+  let result: T;
+  const meter = { tokens: 0 };
+  try {
+    result = await tokenMeter.run(meter, run);
+  } catch (e) {
+    await logEvent(db, userId, feature, "failed", meter.tokens);
+    const { error: refundError } = await db.rpc("refund_ai_call");
+    if (refundError) console.error("[ai-refund]", refundError);
+    throw e;
+  }
+  await logEvent(db, userId, feature, "ok", meter.tokens);
 
   if (useCache) {
     const { error: saveError } = await db.from("ai_cache").upsert({ user_id: userId, key, result: result as object });

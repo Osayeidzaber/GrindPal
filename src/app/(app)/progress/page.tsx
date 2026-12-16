@@ -43,7 +43,7 @@ export default function ProgressPage() {
       </div>
       <Habits />
       {/* Paper marks and your own marks read as one card: both feed the predicted grade. */}
-      <div className="st merge">
+      <div className="st" style={{ gap: 16 }}>
         <StudySpace />
         <section className="t">
           <h2>Marks and predicted grades</h2>

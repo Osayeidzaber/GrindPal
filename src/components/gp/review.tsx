@@ -298,7 +298,7 @@ function Story({ onClose }: { onClose: () => void }) {
           onPointerDown={() => setPaused(true)}
           onPointerUp={() => setPaused(false)}
         >
-          <button type="button" className="btn" style={{ background: "oklch(0.18 0.01 285 / .88)", backdropFilter: "blur(12px)" }} onClick={() => setSeed((x) => x + 1)}>
+          <button type="button" className="btn" style={{ background: "oklch(0.18 0.01 285 / .96)" }} onClick={() => setSeed((x) => x + 1)}>
             Shuffle vibe ({variant.theme.name})
           </button>
           <button type="button" className="btn pri" onClick={() => downloadWrappedPng(wrapped, seed)}>

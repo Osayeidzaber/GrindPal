@@ -132,8 +132,12 @@ export default function Home() {
   const allDone = nowStep === -1;
   const cur = steps[allDone ? 3 : nowStep];
 
+  const examTile = exams.loading || !next || !(on.exam_mode && persona.data?.facts.nextExam);
+  const nextTile = !nextFirst && !!game.data?.nextUp[0];
+  const showPack = classes.length > 0 && !!schoolDay && !!date;
+
   return (
-    <div className="st" style={{ gap: 16 }}>
+    <div className="st" style={{ gap: 24 }}>
       <WrappedAuto />
       <PullRefresh onRefresh={() => (tonight.reload(), game.reload(), exams.reload(), open.reload())} />
       <header className="db-head">
@@ -177,8 +181,8 @@ export default function Home() {
       </div>
       <ErrorNote>{tonight.error || err}</ErrorNote>
 
-      <div className="g a eq">
-        <section className="c8 t db-hero" aria-label="Tonight">
+      <div className="g a db-bento" style={{ gap: 16 }}>
+        <section className="t db-hero b-tonight" aria-label="Tonight">
           <div className="st" style={{ flex: 1, gap: 12, minWidth: 0 }}>
             <div className="db-card-head">
               <div className="st" style={{ gap: 4, minWidth: 0 }}>
@@ -242,37 +246,31 @@ export default function Home() {
             <Pal state={items.length ? pal : "sleepy"} size={items.length ? 84 : 110} />
           </div>
         </section>
-
-        <aside className="c4 st db-aside merge" style={{ gap: 12 }}>
-          {exams.loading ? (
-            <Skeleton h={80} />
-          ) : next && !(on.exam_mode && persona.data?.facts.nextExam) ? (
-            <Link className="t solid" style={{ viewTransitionName: `exam-${next.id}`, background: next.daysLeft <= 3 ? "var(--pink)" : "var(--lav)", flexDirection: "row", alignItems: "center", gap: 16 }} href={`/exam/${next.id}`} transitionTypes={["gp-fwd"]}>
-              <span className="big" style={{ fontSize: 44 }}><CountUp value={next.daysLeft} /></span>
-              <div className="st" style={{ gap: 0, flex: 1 }}><b>{next.daysLeft === 1 ? "day" : "days"} until {next.title}</b><span className="sm dm">See where to start</span></div>
+        {exams.loading ? (
+          <div className="b-exam"><Skeleton h={80} /></div>
+        ) : next && !(on.exam_mode && persona.data?.facts.nextExam) ? (
+          <Link className="t solid b-exam" style={{ viewTransitionName: `exam-${next.id}`, background: next.daysLeft <= 3 ? "var(--pink)" : "var(--orange)", flexDirection: "row", alignItems: "center", gap: 16 }} href={`/exam/${next.id}`} transitionTypes={["gp-fwd"]}>
+            <span className="big" style={{ fontSize: 44 }}><CountUp value={next.daysLeft} /></span>
+            <div className="st" style={{ gap: 0, flex: 1 }}><b>{next.daysLeft === 1 ? "day" : "days"} until {next.title}</b><span className="sm dm">See where to start</span></div>
+          </Link>
+        ) : !next ? (
+          <Link className="t b-exam" href="/exams" style={{ color: "var(--text)" }}><b>No exams yet</b><span className="sm dm">Add one and Pal plans the revision.</span></Link>
+        ) : null}
+        <div className={`t solid ${examTile ? "b-half" : "b-side"}`} style={{ background: "var(--lav)", flexDirection: "row", alignItems: "center", gap: 16 }}>
+          <span className="big roll" style={{ fontSize: 40 }}>{game.data ? <CountUp value={game.data.player.streak} /> : "–"}</span>
+          <div className="st" style={{ gap: 0 }}><b>day streak</b><span className="sm dm">{game.data?.player.streak ? "Study today to keep it." : "Study 10 minutes to start one."}</span></div>
+        </div>
+        {game.data && (() => {
+          const ready = game.data.missions.filter((m) => m.complete && !m.claimed).length;
+          return (
+            <Link className={`t ${examTile ? "b-half" : "b-side"}`} href="/play" style={{ color: "var(--text)" }} aria-label="Level and rewards">
+              <div className="fx sp"><b>Level {game.data.player.level}</b>{ready > 0 && <span className="sm" style={{ color: "var(--mint)" }}>{ready} reward{ready > 1 ? "s" : ""} to collect</span>}</div>
+              <Bar percent={game.data.player.progress} color="var(--pink)" />
+              <span className="sm dm">{game.data.player.coins} coins · Pal &amp; rewards</span>
             </Link>
-          ) : !next ? (
-            <Link className="t" href="/exams" style={{ color: "var(--text)" }}><b>No exams yet</b><span className="sm dm">Add one and Pal plans the revision.</span></Link>
-          ) : null}
-          <div className="t" style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
-            <span className="big roll" style={{ fontSize: 40 }}>{game.data ? <CountUp value={game.data.player.streak} /> : "–"}</span>
-            <div className="st" style={{ gap: 0 }}><b>day streak</b><span className="sm dm">{game.data?.player.streak ? "Study today to keep it." : "Study 10 minutes to start one."}</span></div>
-          </div>
-          {game.data && (() => {
-            const ready = game.data.missions.filter((m) => m.complete && !m.claimed).length;
-            return (
-              <Link className="t" href="/play" style={{ color: "var(--text)" }} aria-label="Level and rewards">
-                <div className="fx sp"><b>Level {game.data.player.level}</b>{ready > 0 && <span className="sm" style={{ color: "var(--mint)" }}>{ready} reward{ready > 1 ? "s" : ""} to collect</span>}</div>
-                <Bar percent={game.data.player.progress} color="var(--pink)" />
-                <span className="sm dm">{game.data.player.coins} coins · Pal &amp; rewards</span>
-              </Link>
-            );
-          })()}
-        </aside>
-      </div>
-
-      <div className="g a eq">
-        <section className="c5 t">
+          );
+        })()}
+        <section className={`t ${nextTile ? "b-time" : "b-time1"}`}>
           <div className="fx sp">
             <h2>Time per subject</h2>
             {study.length > 5 && <button type="button" className="copy" style={{ minHeight: 44 }} onClick={() => setAllSubj(!allSubj)}>{allSubj ? "Fewer" : `All ${study.length}`}</button>}
@@ -293,8 +291,7 @@ export default function Home() {
             {!game.loading && !study.length && <span className="sm dm">Add subjects to track your time.</span>}
           </div>
         </section>
-
-        <section className="c4 t">
+        <section className="t b-heads">
           <h2>Heads up</h2>
           <div className="st alist">
             {heads.map((n) => (
@@ -307,29 +304,23 @@ export default function Home() {
           </div>
           <Link href="/schedule" className="sm" style={{ marginTop: "auto", minHeight: 44, display: "flex", alignItems: "center" }}>See the week</Link>
         </section>
-
-        <section className="c3 t">
+        <section className="t b-type">
           <h2>Type it instead</h2>
           <span className="sm dm">No diary photo? Add homework here.</span>
           <QuickAdd subjects={all} today={date} onAdded={() => (tonight.reload(), open.reload())} />
         </section>
-      </div>
-
-      <div className={`g a db-row${!nextFirst && game.data?.nextUp[0] ? " eq" : ""}`}>
+        {!nextFirst && game.data?.nextUp[0] && <NextUpCard list={game.data.nextUp} examId={next?.id} />}
         {classes.length > 0 && schoolDay && date && (
-          <div className="c8 t">
+          <div className={`t db-row ${showRecap ? "b-pack" : "b-full"}`}>
             <PackBag day={schoolDay} label={schoolDay === addDaysIso(date, 1) ? "tomorrow" : dayLabel(schoolDay, { weekday: "long" })} lessons={classes} />
           </div>
         )}
-        <div className={`st db-more ${classes.length > 0 && schoolDay && date ? "c4" : "c12"}`}>
-        {!nextFirst && game.data?.nextUp[0] && <NextUpCard list={game.data.nextUp} examId={next?.id} />}
         {showRecap && (
-          <section className="t" style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <section className={`t ${showPack ? "b-wrap" : "b-full"}`} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <span className="st" style={{ flex: 1, gap: 0, minWidth: 0 }}><b>Your week, wrapped</b><span className="sm dm">Focus, homework and how you stack up.</span></span>
             <WeekReview />
           </section>
         )}
-        </div>
       </div>
     </div>
   );

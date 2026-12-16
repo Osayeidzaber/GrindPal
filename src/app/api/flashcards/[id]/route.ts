@@ -1,12 +1,10 @@
 import { z } from "zod";
 import type { NextRequest } from "next/server";
 import { check, HttpError, idParam, parseBody, requireStudent, route } from "@/lib/api";
-import { addDays, isoDateInTz } from "@/lib/schedule";
+import { addDays, daysBetween, isoDateInTz } from "@/lib/schedule";
+import { intervalDays, review } from "@/lib/fsrs";
 
 type Ctx = RouteContext<"/api/flashcards/[id]">;
-
-// Leitner boxes: knew it → next box (seen less often); forgot → back to box 1 (tomorrow).
-const GAP_DAYS = [1, 2, 4, 7, 14];
 
 const Patch = z.union([
   z.object({ review: z.enum(["knew", "forgot"]) }).strict(),
@@ -21,10 +19,13 @@ export const PATCH = route(async (request: NextRequest, ctx: Ctx) => {
 
   let update: Record<string, unknown> = body;
   if ("review" in body) {
-    const card = check(await db.from("flashcards").select("box").eq("id", id).eq("user_id", user.id).maybeSingle(), "load the card");
+    const card = check(await db.from("flashcards").select("stability, difficulty, last_reviewed").eq("id", id).eq("user_id", user.id).maybeSingle(), "load the card");
     if (!card) throw new HttpError(404, "Card not found.");
-    const box = body.review === "knew" ? Math.min(5, card.box + 1) : 1;
-    update = { box, due_on: addDays(isoDateInTz(new Date(), profile.timezone), GAP_DAYS[box - 1]) };
+    const today = isoDateInTz(new Date(), profile.timezone);
+    const prev = card.stability && card.difficulty && card.last_reviewed ? { stability: card.stability, difficulty: card.difficulty } : null;
+    const next = review(prev, prev ? daysBetween(card.last_reviewed!, today) : 0, body.review === "knew" ? 3 : 1);
+    const gap = body.review === "knew" ? intervalDays(next.stability) : 1;
+    update = { ...next, last_reviewed: today, due_on: addDays(today, gap), box: Math.min(5, Math.max(1, 1 + Math.floor(Math.log2(gap)))) };
   }
   const card = check(await db.from("flashcards").update(update).eq("id", id).eq("user_id", user.id).select().maybeSingle(), "update the card");
   if (!card) throw new HttpError(404, "Card not found.");

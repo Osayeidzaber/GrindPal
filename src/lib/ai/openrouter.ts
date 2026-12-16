@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { tokenMeter } from "@/lib/ai/guard";
 import { siteUrl, textModels, visionModels, type AITarget } from "@/lib/env";
 
 type ContentPart = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
@@ -13,6 +14,8 @@ export class AIError extends Error {
 
 /** Hard cap on HTTP calls per feature use: tries, repairs and fallbacks together. */
 const MAX_CALLS = 3;
+/** A stalled model hands over to the next one instead of using the whole budget. */
+const PER_MODEL_MS = 20_000;
 
 function targets(vision: boolean): AITarget[] {
   const list = vision ? visionModels() : textModels();
@@ -67,7 +70,9 @@ async function call(target: AITarget, messages: ChatMessage[], json: boolean, ma
     console.error("[ai] upstream", res.status, target.provider, target.model, (await res.text().catch(() => "")).slice(0, 300));
     throw new UpstreamError(res.status);
   }
-  const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+  const data = (await res.json()) as { choices?: { message?: { content?: string } }[]; usage?: { total_tokens?: number } };
+  const meter = tokenMeter.getStore();
+  if (meter) meter.tokens += data.usage?.total_tokens ?? 0;
   const content = data.choices?.[0]?.message?.content;
   if (!content) throw new UpstreamError(502);
   return content;
@@ -110,7 +115,7 @@ export async function generateJson<T>(opts: {
 
   for (let calls = 0; calls < MAX_CALLS && modelIndex < models.length; calls++) {
     try {
-      const content = await call(models[modelIndex], messages, true, maxTokens, signal);
+      const content = await call(models[modelIndex], messages, true, maxTokens, AbortSignal.any([signal, AbortSignal.timeout(PER_MODEL_MS)]));
       const parsed = opts.schema.safeParse(extractJson(content));
       if (parsed.success) return parsed.data;
       messages = [
@@ -128,7 +133,7 @@ export async function generateJson<T>(opts: {
     } catch (e) {
       lastError = e;
       if (signal.aborted) break;
-      if (e instanceof UpstreamError) {
+      if (e instanceof UpstreamError || (e instanceof Error && e.name === "TimeoutError")) {
         modelIndex++; // a different provider may still work (own key, own limits)
         messages = opts.messages;
         continue;

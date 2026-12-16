@@ -227,7 +227,7 @@ export default function MyWork() {
           )}
         </section>
 
-        <aside className="st merge" style={{ gap: 12 }}>
+        <aside className="st" style={{ gap: 12 }}>
           <section className="t">
             <h2>This list</h2>
             <div className="fx" style={{ alignItems: "baseline", gap: 8 }}><span className="big" style={{ fontSize: 34 }}>{pct}%</span><span className="sm dm">done · {doneCount} of {all.length}</span></div>

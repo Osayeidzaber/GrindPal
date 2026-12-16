@@ -184,6 +184,8 @@ background:var(--bg);color:var(--tx);font:500 14px/1.45 var(--font-geist-sans),s
 @media(max-width:720px){
   .gp .stack-sm{flex-direction:column!important;align-items:flex-start!important}
   .gp .stack-sm .big{font-size:64px!important}
+  .gp .ex-count{position:relative}
+  .gp .ex-count>.pal{position:absolute;top:16px;right:16px;width:72px;height:72px}
   .gp h1.ta{font-size:30px}
   .gp .head .gp-seg{max-width:100%;overflow-x:auto;scrollbar-width:none}
   .gp .t{padding:16px}
@@ -249,7 +251,7 @@ background:var(--bg);color:var(--tx);font:500 14px/1.45 var(--font-geist-sans),s
 /* Feeling overwhelmed? */
 .gp .calm-link{align-self:flex-start;background:none;border:0;padding:4px 0;color:var(--dm);font:600 13px var(--font-geist-sans),sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:32px}
 .gp .calm-link:hover{color:var(--tx)}
-.gp.calm{position:fixed;inset:0;z-index:600;display:grid;place-items:center;padding:16px;background:oklch(0 0 0 / .6);backdrop-filter:blur(6px);min-height:0;animation:fade .3s both}
+.gp.calm{position:fixed;inset:0;z-index:600;display:grid;place-items:center;padding:16px;background:oklch(0 0 0 / .72);min-height:0;animation:fade .3s both}
 .gp .calm-card{width:min(440px,100%);display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:24px;border-radius:24px;background:var(--sf);border:1px solid var(--ln);box-shadow:var(--shadow);animation:up .35s var(--e) both}
 .gp .calm-card h2{font-size:22px}
 .gp .calm-ring{align-self:center;width:180px;height:180px;display:grid;place-items:center;margin:8px 0}
@@ -356,16 +358,12 @@ html.gp-reduce .gp :is(.btn,.gp-btn)::before{transition:none;transform:none}
 /* Tiles size to their own content (user, 11 Dec): opening one tile never makes the tiles beside it grow. */
 .gp .g,.gp .gp-grid{align-items:start}
 .gp .g>.t,.gp .gp-grid>.gp-tile{align-self:start}
-/* Dashboard rows are bento rows: tiles in one row share a height and fill it (other pages keep content height). */
-.gp .g.eq{align-items:stretch}.gp .g.eq>*{align-self:stretch}
-.gp .db-aside>*{flex:1}.gp .db-more{gap:12px}
 /* Packing list sits inside a tile on the dashboard: no second box around it. */
 .gp .t>.bag .bag-list{border:0;background:none;border-radius:0}
-/* Last dashboard row: wide two-column packing list beside "Study next", so both tiles end at the same height. */
+/* Packing list on the dashboard: two columns inside its card. */
 .gp .db-row .bag-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}
 .gp .db-row .bag-list>li{border-top:1px solid var(--line)}
 .gp .db-row .bag-list>li:nth-child(-n+2){border-top:0}
-.gp .db-more>.nu{flex:1}
 @media(max-width:560px){.gp .db-row .bag-list{grid-template-columns:1fr}.gp .db-row .bag-list>li:nth-child(2){border-top:1px solid var(--line)}}
 /* Dashboard greeting: centred, large, with a two-line summary under it. */
 .gp .db-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:8px 0 4px}

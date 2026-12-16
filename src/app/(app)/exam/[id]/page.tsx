@@ -13,7 +13,8 @@ type Ranked = { title: string; status: string; wrong: number; score: number; rea
 type Plan = {
   exam: { id: string; title: string; daysLeft: number; subjectId: string | null };
   ranked: Ranked[];
-  plan: { firstStep: string; cram_tips?: string[]; days: { day: number; topics: string[]; minutes: number; how: string }[] };
+  plan: { firstStep: string; cram_tips?: string[]; days: { day: number; topics: string[]; minutes: number; how: string }[] } | null;
+  aiError: string | null;
   disclaimer: string;
 };
 
@@ -76,7 +77,7 @@ export default function ExamPlan() {
     <div className="st" style={{ gap: 16 }}>
       <Crumbs items={[{ href: "/dashboard", label: "Today" }, { href: "/exams", label: "Exams" }, { label: data.exam.title }]} />
       <div className="g a">
-        <section className="c8 t solid stack-sm" style={{ viewTransitionName: `exam-${data.exam.id}`, background: near ? "var(--pink)" : "var(--lav)", flexDirection: "row", alignItems: "center", gap: 20, padding: 24 }}>
+        <section className="c8 t solid stack-sm ex-count" style={{ viewTransitionName: `exam-${data.exam.id}`, background: near ? "var(--pink)" : "var(--lav)", flexDirection: "row", alignItems: "center", gap: 20, padding: 24 }}>
           <span className="big" style={{ fontSize: 96 }}>{data.exam.daysLeft}</span>
           <div className="st" style={{ flex: 1, gap: 4 }}>
             <span className="sm dm">{data.exam.daysLeft === 1 ? "day" : "days"} until</span>
@@ -97,7 +98,7 @@ export default function ExamPlan() {
       <section className="t hero a" style={{ flexDirection: "row", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
         <div className="st" style={{ flex: "1 1 280px", gap: 4 }}>
           <span className="lb">Start here, in the next 10 minutes</span>
-          <p style={{ fontSize: 22, fontWeight: 650, lineHeight: 1.25 }}><MathText>{data.plan.firstStep}</MathText></p>
+          <p style={{ fontSize: 22, fontWeight: 650, lineHeight: 1.25 }}><MathText>{data.plan?.firstStep ?? (data.ranked[0] ? `Close your notes and write what you remember about ${data.ranked[0].title}, then check.` : "Pick your weakest topic and write what you remember about it.")}</MathText></p>
         </div>
         <div className="star" style={{ minWidth: 240 }}><Link href={data.exam.subjectId ? `/focus?subject=${data.exam.subjectId}` : "/focus"} className="gp-btn gp-primary" style={{ minHeight: 50 }}>Start a 10-minute session</Link></div>
       </section>
@@ -119,6 +120,13 @@ export default function ExamPlan() {
           })}
           {!n && <span className="sm dm">Add topics to this subject to rank them.</span>}
         </section>
+        {!data.plan ? (
+          <section className="c7 t">
+            <h2>Day by day</h2>
+            <ErrorNote>{data.aiError} The topic order on the left still works: start at the top.</ErrorNote>
+            <button type="button" className="gp-btn" style={{ alignSelf: "flex-start" }} onClick={() => location.reload()}>Try again</button>
+          </section>
+        ) : (
         <section className="c7 t">
           <div className="fx sp">
             <h2>Day by day</h2>
@@ -148,6 +156,7 @@ export default function ExamPlan() {
           )}
           <span className="sm dm">The order comes from your quiz results and topics; the AI wrote the daily plan. {data.disclaimer}</span>
         </section>
+        )}
       </div>
     </div>
   );

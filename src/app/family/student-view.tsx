@@ -89,6 +89,11 @@ export function StudentView({ preview = false }: { preview?: boolean }) {
       </section>
 
       <section className="t a">
+        <div className="fx sp"><h2>This week in short</h2><span className="sm dm">made by rules from their data, no AI</span></div>
+        <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6 }}>{v.report.map((line) => <li key={line}>{line}</li>)}</ul>
+      </section>
+
+      <section className="t a">
         <div className="fx sp"><h2>Focus minutes per day</h2><span className="sm dm">last {days} days</span></div>
         <div className="fm-bars" style={{ gridTemplateColumns: `repeat(${v.daily.length}, 1fr)` }} role="img"
           aria-label={`Daily focus minutes: ${v.daily.map((d) => `${shortDate(d.date)} ${d.studyMinutes}`).join(", ")}`}>

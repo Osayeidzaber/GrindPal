@@ -11,6 +11,7 @@ import { companionSay, type Vibe } from "@/lib/game/companions";
 import { Pal } from "./pal";
 import { WhatIf } from "./what-if";
 
+
 const SEG = {
   trackColor: "rgba(255, 255, 255, 0.07)",
   thumbColor: "#ffffff",

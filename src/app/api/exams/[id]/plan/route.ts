@@ -2,7 +2,7 @@ import { loadPersona, personalise } from "@/lib/persona";
 import { z } from "zod";
 import type { NextRequest } from "next/server";
 import { check, HttpError, idParam, requireStudent, route } from "@/lib/api";
-import { AI_DISCLAIMER, generateJson } from "@/lib/ai/openrouter";
+import { AI_DISCLAIMER, AIError, generateJson } from "@/lib/ai/openrouter";
 import { withAI } from "@/lib/ai/guard";
 import { rankTopics, wrongByTopic, type TopicIn } from "@/lib/exam-plan";
 import { daysBetween, isoDateInTz } from "@/lib/schedule";
@@ -64,10 +64,10 @@ export const POST = route(async (_request: NextRequest, ctx: RouteContext<"/api/
 
   const subject = (exam.subjects as unknown as { name: string } | null)?.name ?? "this subject";
   const studyDays = Math.max(1, Math.min(daysLeft, 30));
-  const { result: plan, cached } = await withAI(db, user.id, "exam-plan", { e: exam.id, d: studyDays, r: ranked.map((r) => [r.title, r.score]), p: Object.keys(persona.on).sort().join(",") }, () =>
+  const ai = await withAI(db, user.id, "exam-plan", { e: exam.id, d: studyDays, r: ranked.map((r) => [r.title, r.score]), p: Object.keys(persona.on).sort().join(",") }, () =>
     generateJson({
       schema: Plan,
-      maxTokens: 1900,
+      maxTokens: Math.max(1900, 500 + studyDays * 80),
       messages: personalise([
         {
           role: "system",
@@ -80,7 +80,10 @@ Mix topics instead of one topic all day. 20-90 minutes a day. "how" says HOW to 
       ], persona.brief),
     }),
     { save: { feature: "exam-plan", title: `Revision plan: ${exam.title}`, subjectId: exam.subject_id, examId: exam.id } },
-  );
+  ).catch((e) => {
+    if (e instanceof AIError) return { result: null, cached: false, aiError: e.message };
+    throw e;
+  });
 
-  return Response.json({ exam: { id: exam.id, title: exam.title, daysLeft, subjectId: exam.subject_id }, ranked, plan, cached, disclaimer: AI_DISCLAIMER });
+  return Response.json({ exam: { id: exam.id, title: exam.title, daysLeft, subjectId: exam.subject_id }, ranked, plan: ai.result, cached: ai.cached, aiError: "aiError" in ai ? ai.aiError : null, disclaimer: AI_DISCLAIMER });
 });

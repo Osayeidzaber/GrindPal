@@ -16,7 +16,6 @@ const Body = z.object({ note: z.string().trim().max(200).default("") });
  */
 export const POST = route(async (request: Request) => {
   const { db, user, profile } = await requireStudent();
-  const persona = await loadPersona(db, profile);
   const { note } = await parseBody(request, Body);
   // Rules before AI: no time, or a tired student, gets a 10-minute start (or a rest), not a full plan.
   const mins = note.match(/(-?\d+)\s*(?:m|min|mins|minutes|h|hr|hrs|hours)?\b/i);
@@ -28,6 +27,7 @@ export const POST = route(async (request: Request) => {
       : "You sound tired, so keep it tiny: 1. Pick the one thing due soonest. 2. Do 10 minutes on it, then stop. If you're too tired even for that, rest: sleep helps memory more than a late cram.";
     return Response.json({ plan, cached: true, disclaimer: "Rule-made, no AI." });
   }
+  const persona = await loadPersona(db, profile);
   const game = await loadGame(db, profile);
   const goalRows = (check(await db.from("goal_progress").select("title, current_value, target").eq("user_id", user.id).eq("archived", false).limit(5), "load goals") ?? []) as { title: string; current_value: number; target: number }[];
   const goals = goalRows.map((g) => ({ title: g.title, percent: g.target > 0 ? Math.min(100, (100 * Number(g.current_value)) / Number(g.target)) : 0 }));

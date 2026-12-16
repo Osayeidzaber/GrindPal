@@ -83,7 +83,7 @@ src/
     error-reporter.tsx         BROWSER: uncaught errors, rejections, error pages and >1 s freezes → POST /api/log → Vercel logs ("[client:…]"); max 8 per visit
     supabase/server.ts         server-only Supabase client
     ai/openrouter.ts           provider chain, generateText/generateJson, AI_DISCLAIMER
-    ai/guard.ts                withAI(): per-account cache → daily allowance → call → save (cache + Saved by Pal)
+    ai/guard.ts                withAI(): per-account cache → daily allowance → call → save (cache + Saved by Pal); logs every call to `ai_events` (feature, cached/ok/failed, tokens), read via GET /api/ai/usage
     ai/precheck.ts             rules before AI: parseDiary, tooThin, normalise
     ai/schemas.ts              zod schemas for AI JSON
     persona.ts                 student profile + personal rules + AI brief (loadPersona, personalise)
@@ -120,9 +120,9 @@ docs/readme/                   animated SVGs used by README.md
 | `/schedule` | Week grid of classes, homework and tests; add tests by hand |
 | `/subjects` | A card per subject (time vs target, mastery, homework, topics, quiz average) → opens its Study space |
 | `/study` · `/study/[id]` | **Study space** per subject: Overview (score history, where marks go, next up, **Saved by Pal**), Papers (upload/link, log attempts with marks and lost topics), Notes (nested, tied to topics/papers), Topics, Revise (spaced recall: day 1/3/7) |
-| `/learn` | Practice test (Normal 60 s / Hard 25 s; starts on Hard in exam mode or when strong), flashcards, notes (summarise, make cards), Teach Pal, exam technique |
+| `/learn` | Practice test (Normal 60 s / Hard 25 s; starts on Hard in exam mode or when strong), flashcards (Make flashcards: from a topic, **a photo** (scan → Pal guesses subject + topic → student confirms → note saved, scan cards become drafts), a note, mistakes, or typed), notes (summarise, make cards), Teach Pal, exam technique |
 | `/papers` | Timed past-paper sittings, mistake log by topic, grade from the board's thresholds |
-| `/exam/[id]` | Exam plan: topics ranked by rules, day-by-day plan by AI (saved) |
+| `/exam/[id]` | Exam plan: topics ranked by rules, day-by-day plan by AI (saved); if the AI fails the ranking and a rule-made first step still show, with Try again |
 | `/focus` | Server-timed focus sessions; Pal's study plan for this session (today's plan is reused from the account) |
 | `/goals` `/progress` | Goals with rings; charts of minutes and quiz trend, marks with predicted grade and "what if", past-paper scores |
 | `/play` `/friends` | Rewards (level, missions, bosses, shop, badges); friends leaderboard by nickname |
@@ -149,7 +149,7 @@ Diary ──► tasks/exams ──► Tonight ──► Focus (minutes) ──�
 
 - **Subjects** are the spine: tasks, exams, topics, notes, papers, quizzes, focus sessions and saved AI answers all carry a `subject_id`.
 - **Quiz mistakes** write weak topics into the subject's Study space; those drive the exam plan and next-up.
-- **Chapters** (`syllabus_topics`, from a syllabus scan or typed) carry progress: % read, minutes (focus/study logs with `topic_id`), mastery (tests + paper mistakes, `src/lib/chapters.ts`). Exams list their chapters (`topic_ids`). Full map: `docs/CONNECTED.md`.
+- **Chapters** (`syllabus_topics`, from a syllabus scan or typed) carry progress: % read, minutes (focus/study logs with `topic_id`), mastery (Bayesian Knowledge Tracing over test answers + paper mistakes, chronological, `src/lib/bkt.ts` via `src/lib/chapters.ts`). Exams list their chapters (`topic_ids`). Full map: `docs/CONNECTED.md`. Each upcoming exam gets a rule-made readiness score (`readiness()` in `src/lib/exam-plan.ts`) shown on Exams with a Why this.
 - **Focus minutes** feed Progress, missions, the leaderboard and the parent view.
 
 ---
@@ -160,7 +160,7 @@ All AI goes through `withAI()` in `src/lib/ai/guard.ts`:
 
 1. **Rules first.** Routes try plain logic before calling it (`parseDiary`, greetings in Ask Pal, Teach Pal marking against the student's own notes, tonight's plan, next-up, flashcards from `term: meaning`).
 2. **Per-account cache.** Same feature + same input → the saved answer from `ai_cache` (keyed per user), no call.
-3. **Allowance.** `consume_ai_call` enforces `AI_DAILY_LIMIT` per student per day (their own midnight) and `AI_MIN_GAP_SECONDS`.
+3. **Allowance.** `consume_ai_call` enforces `AI_DAILY_LIMIT` per student per day (their own midnight) and `AI_MIN_GAP_SECONDS`. A call that fails is handed back by `refund_ai_call` (once, within 2 minutes).
 4. **Personalised.** `personalise(messages, persona.brief)` adds a short, name-free student profile to the system prompt.
 5. **Provider chain.** `AI_TEXT_MODELS` / `AI_VISION_MODELS`, at most 3 tries per request.
 6. **Saved on the account.** Ask Pal, Teach Pal, study plan and exam plan answers go to `ai_saved` (**Saved by Pal**) with their subject/exam; quizzes, flashcards, summaries and diary items go to their own tables.
@@ -172,6 +172,7 @@ All AI goes through `withAI()` in `src/lib/ai/guard.ts`:
 | `scan` | timetable / syllabus photos |
 | `quiz` | writing questions on the chosen topics |
 | `notes/[id]/summarise`, `notes/[id]/flashcards` | summary and cards from the student's notes |
+| `notes/scan` | notebook photo → clean note, summary and cards; with no subject given it also picks one of the student's subjects |
 | `explain` | Ask Pal |
 | `teach` | marking an explanation when notes can't |
 | `coach` | session study plan around rule-picked subjects |
@@ -258,7 +259,7 @@ Plan: [docs/PLAN.md](docs/PLAN.md); real student problems and personas: [docs/SC
 - Pal's personalities (`src/lib/game/companions.ts`): one mascot, four coaching styles (Streak coach, Calm tutor, Hype coach, Exam guide). Keys stay `kai/mochi/volt/sora` because they're stored in `profiles.companion`; the default name is "Pal".
 - Weekly Wrapped (`src/components/gp/review.tsx`): every week turns the slide colours by a golden-angle step and rotates each slide's heading, so no two weeks look or read alike. The persona card and PNG keep their own theme/pattern variants.
 - Maths: `MathText` (`src/components/gp/math-text.tsx`, KaTeX) renders $…$, \(…\), \[…\] and bare `\frac{}{}` in quizzes, flashcards, notes, wrong answers and Ask Pal; the splitter is `src/lib/math-split.ts` (self-checked). Every text AI call is told to wrap maths in $…$ (`openrouter.ts`).
-- Flashcards: a deck picker (Due today, or any subject · topic) lets students practise a topic now; reviews still move cards through the Leitner boxes.
+- Flashcards: a deck picker (Due today, or any subject · topic) lets students practise a topic now; reviews are scheduled by FSRS-4.5 (`src/lib/fsrs.ts`: stability/difficulty per card, next review at 90% predicted recall). Tonight's order comes from `orderTonight` (`src/lib/tonight.ts`): pressure ranking (minutes owed per day left, priority, exam × (1 − mastery)) with subject interleaving. Algorithms explained in `docs/BACKEND.md`.
 - Pal walker (`pal-walker.tsx`) with 130+ tips (`src/lib/pal-tips.ts`); toggle in Settings.
 
 ### Demo copies, parent preview, dates (13 Dec)

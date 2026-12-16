@@ -108,7 +108,7 @@ export function NightDemo() {
           <div className="lp3-plan">
             <div className="lp3-plan-head">
               <b>Tonight&apos;s plan</b>
-              <span aria-live="polite">{reading && read === 0 ? "…" : finished ? "All done" : `${left}m left`}</span>
+              <span aria-live="polite">{!scan && read === 0 ? `${all} to read` : reading && read === 0 ? "…" : finished ? "All done" : `${left}m left`}</span>
             </div>
             <div className="lp3-bar" aria-hidden><i style={{ width: `${(doneMin / total) * 100}%` }} /></div>
             <ul className="lp3-rows">
@@ -126,6 +126,7 @@ export function NightDemo() {
                   ) : <i style={{ background: DOT[t.subject] }} aria-hidden />}
                 </motion.li>
               ))}
+              {n.tasks.map((_, k) => k >= read && <li key={`slot-${k}`} className="lp3-slot" aria-hidden />)}
             </ul>
           </div>
 

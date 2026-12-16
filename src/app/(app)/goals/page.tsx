@@ -68,7 +68,7 @@ export default function Goals() {
       <ErrorNote>{error || err}</ErrorNote>
 
       <Swap k={tab}>{loading ? (
-        <div className="g" aria-busy="true" aria-label="Loading goals">{[0, 1].map((i) => <div key={i} className="c4"><Skeleton h={160} /></div>)}</div>
+        <div className="g" aria-busy="true" aria-label="Loading goals">{[0, 1].map((i) => <div key={i} className="c6"><Skeleton h={160} /></div>)}</div>
       ) : goals.length === 0 ? (
         <section className="t">
           <Empty mood={tab === "active" ? "grind" : "sleepy"} text={tab === "active" ? "No active goals. Set one: it tracks itself from your homework, focus time and quizzes." : "No finished goals yet. Finish one and it lands here."} />
@@ -76,7 +76,7 @@ export default function Goals() {
       ) : (
         <div className="g a">
           {goals.map((g) => (
-            <section key={g.id} className="c4 t spot">
+            <section key={g.id} className={`${goals.length === 1 ? "c12" : goals.length % 3 === 0 ? "c4" : "c6"} t spot`}>
               <div className="fx sp">
                 <span className="tag">{kindLabel(g.kind)}</span>
                 <span className="fx" style={{ gap: 4 }}>
@@ -108,7 +108,7 @@ export default function Goals() {
           </div>
           <div className="fx"><button className="btn pri" disabled={form.title.trim().length < 3 || !(Number(form.target) >= 1)} title={form.title.trim().length < 3 ? "Name your goal first" : !(Number(form.target) >= 1) ? "Set a target of 1 or more" : undefined}>Create goal</button><span className="sm dm">Progress fills in from what you already do.</span></div>
         </form>}
-        <section className="c5 t">
+        <section className={`${open || (!loading && !all.length) ? "c5" : "c12"} t`}>
           <div className="fx sp"><h2>Finished</h2><span className="sm dm">{finished.length} so far</span></div>
           <div className="g" style={{ gap: 8 }}>
             {finished.slice(0, 6).map((g) => (

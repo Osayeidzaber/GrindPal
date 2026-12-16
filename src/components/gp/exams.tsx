@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, useApi } from "@/lib/client";
 import { Dot, ErrorNote } from "./ui";
+import { WhyThis } from "@/components/gp/why-this";
 import { Select } from "./select";
 
-type Exams = { exams: { id: string; title: string; exam_date: string; subject_id: string | null; daysLeft: number }[] };
+type Exams = { exams: { id: string; title: string; exam_date: string; subject_id: string | null; daysLeft: number; readiness: { score: number; label: string; weakest: string | null; steps: string[] } | null }[] };
 type Subj = { id: string; name: string; color: string };
 
 /** Planner → Exams: add a test by hand (not only via diary scan), see all upcoming ones, delete. */
@@ -118,12 +119,20 @@ export function ExamsSection({ subjects }: { subjects: Subj[] }) {
           ) : (
             <div key={e.id}>
               <Dot color={subj(e.subject_id)?.color} />
-              <Link href={`/exam/${e.id}`} transitionTypes={["gp-fwd"]} style={{ flex: 1, minWidth: 0, viewTransitionName: `exam-${e.id}` }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+              <Link href={`/exam/${e.id}`} transitionTypes={["gp-fwd"]} style={{ display: "block", viewTransitionName: `exam-${e.id}` }}>
                 <b>{e.title}</b>
                 <span className="gp-sub" style={{ display: "block" }}>
                   {e.daysLeft === 0 ? "Today" : `In ${e.daysLeft} day${e.daysLeft === 1 ? "" : "s"}`} · revision plan
                 </span>
               </Link>
+              {e.readiness && (
+                <span className="gp-sub" style={{ display: "block" }}>
+                  {e.readiness.score}% ready ({e.readiness.label}){e.readiness.weakest ? `, start with ${e.readiness.weakest}` : ""}{" "}
+                  <WhyThis method="rules" steps={e.readiness.steps} limits="Only counts what you have marked as read and the quizzes and past papers you have done in GrindPal." />
+                </span>
+              )}
+              </div>
               <button type="button" className="gp-btn" aria-label={`Edit ${e.title}`} onClick={() => setEdit({ id: e.id, title: e.title, exam_date: e.exam_date, subject_id: e.subject_id ?? "" })}>Edit</button>
               <button type="button" className="gp-btn" aria-label={`Delete ${e.title}`} onClick={() => remove(e.id, e.title)}>Delete</button>
             </div>
