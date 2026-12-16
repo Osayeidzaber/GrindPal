@@ -17,6 +17,12 @@
         "value": "inherit] [font-size:inherit] [transition:color_120ms_ease] group-data-[typing=true]:cursor-text group-data-[over=true]:[color:color-mix(in_srgb,currentcolor_55%,transparent)]",
         "createdAt": "2026-12-11T02:25:47.104Z",
         "reason": "Claude: false positive, a Tailwind class list with font:inherit in React Bits ScrubField, not a new font"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "times new roman",
+        "createdAt": "2026-12-16T16:21:40.995Z",
+        "reason": "Submission guide requires Times New Roman 12 for the write-up PDF"
       }
     ]
   }
