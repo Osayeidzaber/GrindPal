@@ -5,6 +5,8 @@ import { withAI } from "@/lib/ai/guard";
 
 export const maxDuration = 60;
 
+const MAX_PAGES = 6;
+
 const NoteScan = z.object({
   title: z.string().min(1).max(120),
   subject: z.string().max(60).nullable().optional(),
@@ -28,22 +30,24 @@ function imageMime(buf: Buffer): string | null {
 export const POST = route(async (request: Request) => {
   const { db, user } = await requireStudent();
   const form = await request.formData();
-  const file = form.get("file");
+  const files = form.getAll("file").filter((f): f is File => f instanceof File);
   const subjectId = (form.get("subjectId") as string | null) || null;
   if (subjectId && !z.uuid().safeParse(subjectId).success) throw new HttpError(400, "Pick a subject.");
   const subjectName = (clean((form.get("subjectName") as string | null) || "") as string).slice(0, 60);
-  if (!(file instanceof File)) throw new HttpError(400, "Add a photo of your notebook page first.");
-  if (file.size > 4_500_000) throw new HttpError(413, "Photo is too large (max 4.5 MB).");
+  if (!files.length) throw new HttpError(400, "Add a photo of your notebook page first.");
+  if (files.length > MAX_PAGES) throw new HttpError(400, `Up to ${MAX_PAGES} photos at a time.`);
+  if (files.some((f) => f.size > 4_500_000)) throw new HttpError(413, "Photo is too large (max 4.5 MB).");
   if (subjectId) await assertOwned(db, "subjects", user.id, [subjectId]);
   const mine = subjectId ? [] : (check(await db.from("subjects").select("id, name").eq("user_id", user.id), "load subjects") ?? []);
   const names = mine.map((s) => s.name);
 
-  const buf = Buffer.from(await file.arrayBuffer());
-  const mime = imageMime(buf);
-  if (!mime) throw new HttpError(400, "Please upload a JPG, PNG or WEBP photo.");
-
-  const hash = sha256(buf);
-  const dataUrl = `data:${mime};base64,${buf.toString("base64")}`;
+  const pages = await Promise.all(files.map(async (f) => {
+    const buf = Buffer.from(await f.arrayBuffer());
+    const mime = imageMime(buf);
+    if (!mime) throw new HttpError(400, "Please upload JPG, PNG or WEBP photos.");
+    return { hash: sha256(buf), url: `data:${mime};base64,${buf.toString("base64")}` };
+  }));
+  const hash = pages.map((p) => p.hash).join(",");
 
   const { result, cached } = await withAI(
     db,
@@ -54,7 +58,7 @@ export const POST = route(async (request: Request) => {
       generateJson({
         vision: true,
         schema: NoteScan,
-        maxTokens: 3400,
+        maxTokens: Math.min(8000, 2600 + 800 * pages.length),
         messages: [
             {
               role: "system",
@@ -65,8 +69,8 @@ Keep the student's actual content and formulas accurate; never invent facts that
             {
               role: "user",
               content: [
-                { type: "text", text: "Transcribe this handwritten notebook page into clean study notes with $...$ for any maths formulas." },
-                { type: "image_url", image_url: { url: dataUrl } },
+                { type: "text", text: pages.length > 1 ? `These ${pages.length} photos are consecutive pages of one note, in order. Transcribe them into one set of clean study notes with $...$ for any maths formulas.` : "Transcribe this handwritten notebook page into clean study notes with $...$ for any maths formulas." },
+                ...pages.map((p) => ({ type: "image_url" as const, image_url: { url: p.url } })),
               ],
             },
           ],

@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, useApi } from "@/lib/client";
-import { checkSize, shrinkImage } from "@/lib/shrink";
+import { batchBySize, checkSize, shrinkImage } from "@/lib/shrink";
 import { MathText } from "./math-text";
 import { Select } from "./select";
 import { ErrorNote, Pending, Segmented } from "./ui";
@@ -81,16 +81,17 @@ export function FlashcardMaker({ subjects, onSaved, onClose }: { subjects: Subje
     }
   };
 
-  const readPhoto = async (file: File | undefined) => {
-    if (!file) return;
+  const readPhoto = async (files: File[]) => {
+    if (!files.length) return;
     setBusy("scan");
     setErr(null);
     setScan(null);
     try {
-      const small = await shrinkImage(file);
-      checkSize(small, "That photo");
+      const small = await Promise.all(files.slice(0, 6).map(shrinkImage));
+      small.forEach((f) => checkSize(f, "That photo"));
+      if (batchBySize(small, 6).length > 1) throw new Error("Those photos are too big to send together. Try fewer pages at a time.");
       const fd = new FormData();
-      fd.append("file", small);
+      small.forEach((f) => fd.append("file", f));
       const r = await api<Scan>("/api/notes/scan", { method: "POST", body: fd });
       setScan(r);
       if (r.subject_id) setSubjectId(r.subject_id);
@@ -245,7 +246,7 @@ export function FlashcardMaker({ subjects, onSaved, onClose }: { subjects: Subje
 
       {src === "photo" && (
         <div className="st" style={{ gap: 10 }}>
-          <input ref={photo} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden onChange={(e) => void readPhoto(e.target.files?.[0])} />
+          <input ref={photo} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => void readPhoto([...(e.target.files ?? [])])} />
           {scan ? (
             <>
               <span className="sm">
@@ -265,7 +266,7 @@ export function FlashcardMaker({ subjects, onSaved, onClose }: { subjects: Subje
             <div className="fx sp">
               <span className="sm dm">Snap a notebook or textbook page. Pal reads it, guesses the subject and topic, and you confirm before anything is saved.</span>
               <button type="button" className="btn pri" disabled={busy !== null} onClick={() => photo.current?.click()}>
-                {busy === "scan" ? "Reading…" : "Take or upload photo"}
+                {busy === "scan" ? "Reading…" : "Take or upload photos"}
               </button>
             </div>
           )}

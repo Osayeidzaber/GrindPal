@@ -1,5 +1,5 @@
 "use client";
-import { checkSize, shrinkImage } from "@/lib/shrink";
+import { batchBySize, checkSize, shrinkImage } from "@/lib/shrink";
 import { ReadAloud } from "@/components/gp/read-aloud";
 import { Chapters } from "@/components/gp/chapters";
 import { SelectBar } from "@/components/gp/select-bar";
@@ -367,16 +367,17 @@ function Notes({ subject, docs, notes, open, setOpen, onChanged, onError }: { su
   const [savingCards, setSavingCards] = useState(false);
   const camInput = useRef<HTMLInputElement>(null);
 
-  const scanNotebook = async (file: File | undefined) => {
-    if (!file) return;
+  const scanNotebook = async (files: File[]) => {
+    if (!files.length) return;
     setScanning(true);
     setScanNote(null);
     setScanExtras(null);
     try {
-      const small = await shrinkImage(file);
-      checkSize(small, "That photo");
+      const small = await Promise.all(files.slice(0, 6).map(shrinkImage));
+      small.forEach((f) => checkSize(f, "That photo"));
+      if (batchBySize(small, 6).length > 1) throw new Error("Those photos are too big to send together. Try fewer pages at a time.");
       const fd = new FormData();
-      fd.append("file", small);
+      small.forEach((f) => fd.append("file", f));
       fd.append("subjectId", subject.id);
       fd.append("subjectName", subject.name);
       const scanned = await api<{ title: string; topic?: string | null; content: string; key_points?: string[]; key_terms?: { term: string; meaning: string }[]; cards?: { front: string; back: string }[]; self_check?: string[]; unclear?: string[]; disclaimer: string }>("/api/notes/scan", { method: "POST", body: fd });
@@ -389,7 +390,7 @@ function Notes({ subject, docs, notes, open, setOpen, onChanged, onError }: { su
       if (scanned.key_points?.length || scanned.cards?.length) {
         setScanExtras({ points: scanned.key_points ?? [], cards: scanned.cards ?? [], topic: scanned.topic ?? null });
       }
-      toast.success("Notebook page turned into clean notes + starter cards.");
+      toast.success("Notebook pages turned into clean notes + starter cards.");
     } catch (e) {
       onError((e as Error).message);
     } finally {
@@ -466,7 +467,7 @@ function Notes({ subject, docs, notes, open, setOpen, onChanged, onError }: { su
   return (
     <div className="ss-notes">
       {confirmUi}
-      <input ref={camInput} type="file" accept="image/*" capture="environment" style={{ display: "none" }} onChange={(e) => void scanNotebook(e.target.files?.[0])} />
+      <input ref={camInput} type="file" accept="image/*" multiple style={{ display: "none" }} onChange={(e) => void scanNotebook([...(e.target.files ?? [])])} />
       <aside className="t" style={{ gap: 8 }}>
         <div className="fx sp">
           <b className="sm">Pages</b>
@@ -524,7 +525,7 @@ function Notes({ subject, docs, notes, open, setOpen, onChanged, onError }: { su
             <Pal state="idle" size={64} />
             <p className="dm">Pick a page on the left, snap a handwritten notebook page, or start a new one.</p>
             <div className="fx">
-              <button type="button" className="btn pri" disabled={scanning} onClick={() => camInput.current?.click()}>{scanning ? "Reading page…" : "Scan notebook page"}</button>
+              <button type="button" className="btn pri" disabled={scanning} onClick={() => camInput.current?.click()}>{scanning ? "Reading pages…" : "Scan notebook pages"}</button>
               <button type="button" className="btn" onClick={() => create(null)}>New blank page</button>
             </div>
           </div>
