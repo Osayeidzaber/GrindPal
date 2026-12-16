@@ -10,7 +10,7 @@
 
 Built for **GlenTech Summit I · AI Hackathon** · problem: *"Your Smart Study Space"*
 
-Team **NightDesk** · built solo by **Osayeed Zaber**, Grade 9
+Built solo by **Osayeed Zaber**, Grade 9
 
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-0b0b0f?style=for-the-badge&logo=nextdotjs&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-0b0b0f?style=for-the-badge&logo=react&logoColor=7fe3d3)
@@ -28,7 +28,7 @@ Team **NightDesk** · built solo by **Osayeed Zaber**, Grade 9
 
 ## Contents
 
-- [Team and tech stack](#-team-and-tech-stack)
+- [Who built it and tech stack](#-who-built-it-and-tech-stack)
 - [The problem](#-the-problem)
 - [How a night goes](#-how-a-night-goes)
 - [Everything the guide asks for](#-everything-the-guide-asks-for)
@@ -43,12 +43,11 @@ Team **NightDesk** · built solo by **Osayeed Zaber**, Grade 9
 
 ---
 
-## 👋 Team and tech stack
+## 👋 Who built it and tech stack
 
 | | |
 |---|---|
-| **Team** | NightDesk |
-| **Member** | Osayeed Zaber, Grade 9 (solo: product, design, code, testing) |
+| **Built by** | Osayeed Zaber, Grade 9, solo (product, design, code, testing) |
 | **Tech stack** | Next.js 16 · React 19 · TypeScript · Supabase (Postgres, Auth, Storage) · Google Gemini and Groq · Vercel |
 | **Built with AI help** | Claude Code (AI coding assistant); details under [Credits](#-credits) |
 
@@ -254,7 +253,7 @@ In short:
 
 ## 📄 Write-up
 
-Our answers to the six project questions: **[docs/submission/NightDesk_Info_AIH.pdf](docs/submission/NightDesk_Info_AIH.pdf)**.
+My answers to the six project questions: **[docs/submission/OsayeedZaber_Info_AIH.pdf](docs/submission/OsayeedZaber_Info_AIH.pdf)**.
 
 ---
 
