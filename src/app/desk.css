@@ -84,6 +84,10 @@ body { overflow-x: clip; }
 .gp-crumbs li + li::before { content: "/"; color: oklch(1 0 0 / .22); }
 .gp-crumbs a { color: var(--dim) !important; text-decoration: none; padding: var(--s1) 0; }
 .gp-crumbs a:hover { color: var(--text) !important; }
+@media (max-width: 720px), (pointer: coarse) {
+  .gp-crumbs a, .gp .shaped-chip, .gp [role="radiogroup"] > [role="radio"] { position: relative; }
+  .gp-crumbs a::after, .gp .shaped-chip::after, .gp [role="radiogroup"] > [role="radio"]::after { content: ""; position: absolute; inset: -8px 0; }
+}
 .gp-crumbs [aria-current] { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── Empty states: Pal mood, one sentence, one way forward; rises into the gap the last item left ── */
@@ -307,8 +311,6 @@ html.gp-contrast .gp .lr-opts { outline: 2px solid oklch(0.75 0 0); }
 .gp :is(.g, .gp-grid) { gap: var(--s4); align-items: start; }
 .gp :is(.g, .gp-grid) > *, .gp .g.start > *, .gp .g > .t, .gp .gp-grid > .gp-tile { align-self: start; }
 .gp .g.start { align-items: start; }
-.gp .g.eq { align-items: stretch; }
-.gp .g.eq > * { align-self: stretch; }
 .gp :is(.fc-grid, .work-layout) { align-items: start; }
 /* A column of tiles beside a taller neighbour: the column fills the row, its last tile takes the slack. */
 .gp :is(.g, .gp-grid, .fc-grid, .work-layout) > :is(.st, aside, .fc-side, div:not(.t, .gp-tile, .row)) { display: flex; flex-direction: column; }
@@ -363,23 +365,9 @@ html.gp-contrast .gp .lr-opts { outline: 2px solid oklch(0.75 0 0); }
 .gp .t .btn:not(.pri) { background: transparent; }
 @media (max-width: 720px) { .gp .gp-main { gap: 24px; } .gp :is(.g, .gp-grid) { gap: 16px; } }
 /* Today: the top bars share one card, split by hairlines, instead of four separate boxes. */
-.gp .db-top { display: flex; flex-direction: column; border: 1px solid oklch(1 0 0 / .06); border-radius: 20px; background: var(--surface); overflow: hidden; }
+.gp .db-top { display: flex; flex-direction: column; gap: 16px; }
 .gp .db-top:empty { display: none; }
-.gp .db-top > * { margin: 0 !important; border-radius: 0 !important; border: 0 !important; box-shadow: none !important; }
-.gp .db-top > * + * { border-top: 1px solid var(--line) !important; }
-.gp .db-top > :not(.solid, .exam-mode, [style*="background"]) { background: transparent !important; }
-.gp .db-top > :not(.t):not(.solid) { padding: 12px 20px; }
-/* .merge: neighbouring tiles become sections of ONE card, split by hairlines. Nothing inside changes. */
-.gp .merge { gap: 0 !important; border: 1px solid oklch(1 0 0 / .06); border-radius: 20px; background: var(--surface); overflow: hidden; }
-.gp .merge > :is(.t, section, div, form) { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: transparent; }
-.gp .merge > .solid { background: revert-layer; }
-.gp .st.merge > * + *, .gp aside.merge > * + * { border-top: 1px solid var(--line) !important; }
-.gp :is(.g, .gp-grid).merge > * + * { border-left: 1px solid var(--line) !important; }
-@media (max-width: 900px) { .gp :is(.g, .gp-grid).merge > * + * { border-left: 0 !important; border-top: 1px solid var(--line) !important; } }
 .gp .st-index { background: oklch(0.185 0.007 285); box-shadow: 0 8px 24px oklch(0.14 0.006 285 / .9); }
-/* Loose text inside a merged card (a note, not a tile) gets the same inset as the tiles. */
-.gp .merge > :is(p, span) { padding: 12px 20px; margin: 0; }
-.gp .merge > :is(p, span) { padding: 12px 20px !important; }
 /* Planner phone week strip: seven equal columns that always fit the card. */
 .gp .pl-phone-days { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; }
 .gp .pl-phone-days > * { min-width: 0; padding-inline: 0; }

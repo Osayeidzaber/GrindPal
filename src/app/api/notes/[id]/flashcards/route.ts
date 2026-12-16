@@ -26,7 +26,6 @@ const Body = z.object({
 export const POST = route(async (request: NextRequest, ctx: RouteContext<"/api/notes/[id]/flashcards">) => {
   const id = idParam((await ctx.params).id);
   const { db, user, profile } = await requireStudent();
-  const persona = await loadPersona(db, profile);
   const { count, subject_id, topic } = await parseBody(request, Body);
   await assertOwned(db, "subjects", user.id, [subject_id]);
   const note = check(await db.from("notes").select("id, title, content, summary, summary_hash").eq("id", id).eq("user_id", user.id).maybeSingle(), "load the note");
@@ -52,6 +51,7 @@ export const POST = route(async (request: NextRequest, ctx: RouteContext<"/api/n
     });
   }
 
+  const persona = await loadPersona(db, profile);
   const text = note.content.trim();
   const fromNote = text.length >= 80;
   const { result, cached } = await withAI(

@@ -379,9 +379,9 @@ function Notes({ subject, docs, notes, open, setOpen, onChanged, onError }: { su
       fd.append("file", small);
       fd.append("subjectId", subject.id);
       fd.append("subjectName", subject.name);
-      const scanned = await api<{ title: string; topic?: string | null; content: string; key_points?: string[]; cards?: { front: string; back: string }[]; unclear?: string[]; disclaimer: string }>("/api/notes/scan", { method: "POST", body: fd });
+      const scanned = await api<{ title: string; topic?: string | null; content: string; key_points?: string[]; key_terms?: { term: string; meaning: string }[]; cards?: { front: string; back: string }[]; self_check?: string[]; unclear?: string[]; disclaimer: string }>("/api/notes/scan", { method: "POST", body: fd });
       const created = await api<{ note: Note }>("/api/notes", {
-        body: { title: scanned.title, content: scanned.content, topic: scanned.topic || null, subject_id: subject.id },
+        body: { title: scanned.title, content: scanned.content, topic: scanned.topic || null, subject_id: subject.id, summary: scanned.key_points?.length ? { key_points: scanned.key_points, key_terms: scanned.key_terms ?? [], cards: scanned.cards ?? [], self_check: scanned.self_check ?? [] } : undefined },
       });
       onChanged();
       setOpen(created.note.id);

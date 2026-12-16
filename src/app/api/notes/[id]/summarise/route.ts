@@ -11,7 +11,6 @@ export const maxDuration = 60;
 export const POST = route(async (_request: NextRequest, ctx: RouteContext<"/api/notes/[id]/summarise">) => {
   const id = idParam((await ctx.params).id);
   const { db, user, profile } = await requireStudent();
-  const persona = await loadPersona(db, profile);
   const note = check(await db.from("notes").select("id, title, content, summary, summary_hash").eq("id", id).eq("user_id", user.id).maybeSingle(), "load the note");
   if (!note) throw new HttpError(404, "Note not found.");
   if (note.content.trim().length < 80) throw new HttpError(400, "Write a bit more first: the note is too short to summarise.");
@@ -21,6 +20,7 @@ export const POST = route(async (_request: NextRequest, ctx: RouteContext<"/api/
     return Response.json({ summary: note.summary, cached: true, disclaimer: AI_DISCLAIMER });
   }
 
+  const persona = await loadPersona(db, profile);
   const { result, cached } = await withAI(db, user.id, "summarise", `${hash}:${Object.keys(persona.on).sort().join(",")}`, () =>
     generateJson({
       schema: noteSummary,

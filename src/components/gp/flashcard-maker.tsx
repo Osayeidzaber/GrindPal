@@ -1,7 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, useApi } from "@/lib/client";
+import { checkSize, shrinkImage } from "@/lib/shrink";
 import { MathText } from "./math-text";
 import { Select } from "./select";
 import { ErrorNote, Pending, Segmented } from "./ui";
@@ -11,7 +12,8 @@ type Note = { id: string; title: string; subject_id: string | null; topic: strin
 type Wrong = { question: string; options: string[]; answer: number; explanation: string; topic: string | null; subject: { id: string; name: string } | null };
 type Paper = { subject_id: string | null; paper: string; mistakes: { topic: string; note: string; marks: number }[] };
 type Draft = { front: string; back: string; subject_id: string | null; note_id?: string | null; topic: string | null; source: "ai" | "manual"; keep: boolean };
-type SourceMode = "topic" | "note" | "mistakes" | "manual";
+type SourceMode = "topic" | "photo" | "note" | "mistakes" | "manual";
+type Scan = { title: string; subject_id: string | null; topic?: string | null; content: string; key_points?: string[]; key_terms?: { term: string; meaning: string }[]; cards?: { front: string; back: string }[]; self_check?: string[]; unclear?: string[]; disclaimer: string };
 
 function parseLines(raw: string): { front: string; back: string }[] {
   return raw
@@ -34,6 +36,8 @@ export function FlashcardMaker({ subjects, onSaved, onClose }: { subjects: Subje
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<{ cards: Draft[]; disclaimer: string } | null>(null);
+  const [scan, setScan] = useState<Scan | null>(null);
+  const photo = useRef<HTMLInputElement>(null);
 
   const notes = useApi<{ notes: Note[] }>(src === "note" ? "/api/notes" : null);
   const wrong = useApi<{ wrong: Wrong[] }>(src === "mistakes" ? "/api/quiz/wrong" : null);
@@ -69,6 +73,47 @@ export function FlashcardMaker({ subjects, onSaved, onClose }: { subjects: Subje
       const r = await api<{ cards: Omit<Draft, "keep">[]; disclaimer: string }>(`/api/notes/${noteId}/flashcards`, {
         body: { count: 8, subject_id: sid, topic: top.slice(0, 80) },
       });
+      setDrafts({ cards: r.cards.map((c) => ({ ...c, keep: true })), disclaimer: r.disclaimer });
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const readPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy("scan");
+    setErr(null);
+    setScan(null);
+    try {
+      const small = await shrinkImage(file);
+      checkSize(small, "That photo");
+      const fd = new FormData();
+      fd.append("file", small);
+      const r = await api<Scan>("/api/notes/scan", { method: "POST", body: fd });
+      setScan(r);
+      if (r.subject_id) setSubjectId(r.subject_id);
+      setTopic(r.topic || r.title);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(null);
+      if (photo.current) photo.current.value = "";
+    }
+  };
+
+  const fromPhoto = async () => {
+    if (!scan) return;
+    if (!subjectId || !topic.trim()) return setErr("Pick the subject and topic this page is about.");
+    setBusy("gen");
+    setErr(null);
+    try {
+      const summary = scan.key_points?.length ? { key_points: scan.key_points, key_terms: scan.key_terms ?? [], cards: scan.cards ?? [], self_check: scan.self_check ?? [] } : undefined;
+      const { note } = await api<{ note: { id: string } }>("/api/notes", { body: { title: scan.title, content: scan.content, subject_id: subjectId, topic: topic.trim().slice(0, 80), summary } });
+      const r = await api<{ cards: Omit<Draft, "keep">[]; disclaimer: string }>(`/api/notes/${note.id}/flashcards`, { body: { count: 8, subject_id: subjectId, topic: topic.trim().slice(0, 80) } });
+      toast.success(`Note saved to ${subjects.find((s) => s.id === subjectId)?.name ?? "your subject"}.`);
+      setScan(null);
       setDrafts({ cards: r.cards.map((c) => ({ ...c, keep: true })), disclaimer: r.disclaimer });
     } catch (e) {
       setErr((e as Error).message);
@@ -159,9 +204,10 @@ export function FlashcardMaker({ subjects, onSaved, onClose }: { subjects: Subje
       <Segmented
         label="Source"
         value={src}
-        onChange={(v) => (setSrc(v), setDrafts(null), setErr(null))}
+        onChange={(v) => (setSrc(v), setDrafts(null), setScan(null), setErr(null))}
         options={[
           { value: "topic", label: "From a topic" },
+          { value: "photo", label: "From a photo" },
           { value: "note", label: "From my notes" },
           { value: "mistakes", label: "From mistakes" },
           { value: "manual", label: "Type / paste" },
@@ -194,6 +240,35 @@ export function FlashcardMaker({ subjects, onSaved, onClose }: { subjects: Subje
           <button type="button" className="btn pri" disabled={busy !== null || !subjectId || !topic.trim()} onClick={() => void fromTopic()}>
             {busy === "gen" ? "Writing…" : "Generate cards"}
           </button>
+        </div>
+      )}
+
+      {src === "photo" && (
+        <div className="st" style={{ gap: 10 }}>
+          <input ref={photo} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden onChange={(e) => void readPhoto(e.target.files?.[0])} />
+          {scan ? (
+            <>
+              <span className="sm">
+                Pal thinks this page is <b>{subjects.find((s) => s.id === scan.subject_id)?.name ?? "an unknown subject"}</b>
+                {scan.topic ? <> · <b>{scan.topic}</b></> : null}. Right? Change the subject or topic above if not.
+              </span>
+              {scan.unclear?.length ? <span className="sm dm">Couldn&rsquo;t read: {scan.unclear.join(" · ")}</span> : null}
+              <span className="sm dm">{scan.disclaimer}</span>
+              <div className="fx" style={{ gap: 8 }}>
+                <button type="button" className="btn pri" disabled={busy !== null || !subjectId || !topic.trim()} onClick={() => void fromPhoto()}>
+                  {busy === "gen" ? "Saving…" : "Yes, save note & make cards"}
+                </button>
+                <button type="button" className="btn" disabled={busy !== null} onClick={() => photo.current?.click()}>Retake</button>
+              </div>
+            </>
+          ) : (
+            <div className="fx sp">
+              <span className="sm dm">Snap a notebook or textbook page. Pal reads it, guesses the subject and topic, and you confirm before anything is saved.</span>
+              <button type="button" className="btn pri" disabled={busy !== null} onClick={() => photo.current?.click()}>
+                {busy === "scan" ? "Reading…" : "Take or upload photo"}
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -246,7 +321,7 @@ export function FlashcardMaker({ subjects, onSaved, onClose }: { subjects: Subje
       )}
 
       <ErrorNote>{err}</ErrorNote>
-      {busy === "gen" && <Pending label="Building flashcards…" lines={3} />}
+      {(busy === "gen" || busy === "scan") && <Pending label={busy === "scan" ? "Reading your page…" : "Building flashcards…"} lines={3} />}
 
       {drafts && (
         <div className="st" style={{ gap: 10 }}>

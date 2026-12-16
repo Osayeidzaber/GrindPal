@@ -3,7 +3,7 @@
 .lp2 main { display: flex; flex-direction: column; }
 
 /* Nav: glass pill that tightens as you scroll */
-.lp2-nav { position: sticky; top: 12px; z-index: 50; margin: 12px auto 0; width: min(1192px, calc(100% - 48px)); display: flex; align-items: center; gap: 16px; padding: 8px 8px 8px 16px; border-radius: 999px; background: oklch(0.185 0.007 285 / .78); border: 1px solid var(--line); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); animation: lp2-shrink linear both; animation-timeline: scroll(); animation-range: 0 120px; transition: translate .4s var(--ease), opacity .3s; }
+.lp2-nav { position: sticky; top: 12px; z-index: 50; margin: 12px auto 0; width: min(1192px, calc(100% - 48px)); display: flex; align-items: center; gap: 16px; padding: 8px 8px 8px 16px; border-radius: 999px; background: oklch(0.185 0.007 285 / .97); border: 1px solid var(--line); animation: lp2-shrink linear both; animation-timeline: scroll(); animation-range: 0 120px; transition: translate .4s var(--ease), opacity .3s; }
 html[data-nav-hidden] .lp2-nav { translate: 0 calc(-100% - 24px); opacity: 0; pointer-events: none; }
 .lp2-nav-end a { white-space: nowrap; }
 @keyframes lp2-shrink { to { box-shadow: 0 16px 40px oklch(0 0 0 / .45); } }

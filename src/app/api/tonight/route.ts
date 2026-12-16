@@ -2,6 +2,7 @@ import { chaptersToRevise, loadChapters, type Chapter } from "@/lib/chapters";
 import type { NextRequest } from "next/server";
 import { check, getProfile, requireStudent, route } from "@/lib/api";
 import { addDays, addMinutes, dayName, daysBetween, isoDateInTz } from "@/lib/schedule";
+import { orderTonight, type Job } from "@/lib/tonight";
 
 const BREAK_MIN = 10;
 const REVISION_MIN = 20;
@@ -20,8 +21,8 @@ type Task = {
 };
 
 /**
- * Tonight's plan. Plain rules, no AI, so it's instant and explainable:
- * overdue first, then due soonest, then priority; exams in the next 7 days add a revision block.
+ * Tonight's plan. Plain rules, no AI, so it's instant and explainable: tasks plus a revision block per exam in the
+ * next 7 days (on the exam's weakest chapter), ordered by `orderTonight` (src/lib/tonight.ts), then given time slots.
  */
 export const GET = route(async (request: NextRequest) => {
   const { db: supabase, user } = await requireStudent();
@@ -55,11 +56,7 @@ export const GET = route(async (request: NextRequest) => {
   );
   const exams = check(examsRes, "load exams") ?? [];
 
-  const rank = (t: Task) => (t.due_date ? daysBetween(today, t.due_date) : 99);
-  tasks.sort((a, b) => rank(a) - rank(b) || a.priority - b.priority);
-
-  let clock = (profile.study_start as string).slice(0, 5);
-  const plan: Record<string, unknown>[] = [];
+  const jobs: (Job & { item: Record<string, unknown> })[] = [];
 
   for (const t of tasks) {
     const minutes = t.est_minutes ?? 30;
@@ -71,8 +68,10 @@ export const GET = route(async (request: NextRequest) => {
       : d === 0 ? "Due today."
       : d === 1 ? `Due tomorrow (${dayName(t.due_date!)}).`
       : `Due ${dayName(t.due_date!)}, in ${d} days.`;
-    plan.push({ kind: "task", taskId: t.id, title: t.title, subject: t.subjects && { id: t.subject_id, ...t.subjects }, dueDate: t.due_date, start: clock, end: addMinutes(clock, minutes), minutes, urgency, reason });
-    clock = addMinutes(clock, minutes + BREAK_MIN);
+    jobs.push({
+      kind: "task", subjectId: t.subject_id, minutes, daysLeft: d, priority: t.priority,
+      item: { kind: "task", taskId: t.id, title: t.title, subject: t.subjects && { id: t.subject_id, ...t.subjects }, dueDate: t.due_date, minutes, urgency, reason },
+    });
   }
 
   // Revision names the exact chapter: the exam's weakest one (least read, lowest test mastery), by rules.
@@ -84,20 +83,24 @@ export const GET = route(async (request: NextRequest) => {
     const pool = top.filter((c) => c.examIds.includes(e.id));
     const pick = chaptersToRevise(pool.length ? pool : top.filter((c) => c.subject_id === e.subject_id)).find((c) => !used.has(c.id));
     if (pick) used.add(pick.id);
-    plan.push({
+    jobs.push({ kind: "revision", subjectId: e.subject_id, minutes: REVISION_MIN, daysLeft: d, mastery: pick?.mastery ?? null, item: {
       kind: "revision",
       examId: e.id,
       topicId: pick?.id ?? null,
       title: pick ? `Revise ${pick.title} for ${e.title}` : `Revise for ${e.title}`,
       subject: e.subjects && { id: e.subject_id, ...e.subjects },
-      start: clock,
-      end: addMinutes(clock, REVISION_MIN),
       minutes: REVISION_MIN,
       urgency: d <= 2 ? "due_soon" : "upcoming",
       reason: `${d === 0 ? "Exam is today." : `Exam in ${d} ${(d) === 1 ? "day" : "days"}.`} ${pick ? `${pick.title} is its weakest chapter (${pick.reason.toLowerCase()}).` : "A short quiz keeps it fresh."}`,
-    });
-    clock = addMinutes(clock, REVISION_MIN + BREAK_MIN);
+    } });
   }
+
+  let clock = (profile.study_start as string).slice(0, 5);
+  const plan = orderTonight(jobs).map(({ item }): Record<string, unknown> => {
+    const at = clock;
+    clock = addMinutes(clock, (item.minutes as number) + BREAK_MIN);
+    return { ...item, start: at, end: addMinutes(at, item.minutes as number) };
+  });
 
   // "I'm overwhelmed": only the 2 most urgent things, 25 minutes each at most. Everything else waits; nothing is deleted.
   if (request.nextUrl.searchParams.get("light") === "1") {

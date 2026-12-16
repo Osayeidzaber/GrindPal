@@ -108,7 +108,7 @@ export default function Schedule() {
             </div>
           )}
         </section>
-        <aside className="c4 st merge" style={{ gap: 12 }}>
+        <aside className="c4 st" style={{ gap: 12 }}>
           <section className="t">
             <div className="fx sp"><h2>Homework calendar</h2><span className="sm dm">tap a day</span></div>
             <HomeworkCalendar subjects={all} />

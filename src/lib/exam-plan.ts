@@ -22,3 +22,34 @@ export function wrongByTopic(attempts: { answers: (number | null)[]; questions: 
     });
   return wrong;
 }
+
+export type ReadinessIn = { title: string; status: "not_started" | "in_progress" | "covered"; percent_read: number; mastery: number | null };
+export type Readiness = { score: number; label: "Ready" | "Getting there" | "Needs work"; read: number; tested: number; total: number; testAverage: number | null; weakest: string | null; steps: string[] };
+
+/** How ready for an exam, 0–100: half how much of its chapters is read, half test mastery (an untested chapter counts 0). */
+export function readiness(chapters: ReadinessIn[], daysLeft: number): Readiness | null {
+  if (!chapters.length) return null;
+  const readOf = (c: ReadinessIn) => (c.status === "covered" ? 100 : c.percent_read);
+  const read = Math.round(chapters.reduce((s, c) => s + readOf(c), 0) / chapters.length);
+  const tested = chapters.filter((c) => c.mastery !== null);
+  const testAverage = tested.length ? Math.round(tested.reduce((s, c) => s + (c.mastery ?? 0), 0) / tested.length) : null;
+  const masteryAll = chapters.reduce((s, c) => s + (c.mastery ?? 0), 0) / chapters.length;
+  const score = Math.round(0.5 * read + 0.5 * masteryAll);
+  const weak = [...chapters].sort((a, b) => readOf(a) + (a.mastery ?? 0) - (readOf(b) + (b.mastery ?? 0)))[0];
+  const label = score >= 75 ? "Ready" : score >= 45 ? "Getting there" : "Needs work";
+  return {
+    score,
+    label,
+    read,
+    tested: tested.length,
+    total: chapters.length,
+    testAverage,
+    weakest: score >= 90 ? null : weak.title,
+    steps: [
+      `Read: ${read}% on average across ${chapters.length} chapter${chapters.length === 1 ? "" : "s"} (half the score).`,
+      testAverage === null ? "Tested: none of these chapters yet, so that half is 0." : `Tested: ${tested.length} of ${chapters.length} chapters, averaging ${testAverage}%; untested ones count as 0 (the other half).`,
+      score >= 90 ? "" : `Weakest: ${weak.title} (${readOf(weak)}% read, ${weak.mastery === null ? "not tested" : `${weak.mastery}% in tests`}).`,
+      `${daysLeft} day${daysLeft === 1 ? "" : "s"} left: 75+ is Ready, 45+ is Getting there.`,
+    ],
+  };
+}

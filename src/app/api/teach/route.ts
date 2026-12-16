@@ -26,7 +26,6 @@ const Body = z.object({
  */
 export const POST = route(async (request: Request) => {
   const { db, user, profile } = await requireStudent();
-  const persona = await loadPersona(db, profile);
   const body = await parseBody(request, Body);
   await assertOwned(db, "subjects", user.id, [body.subject_id ?? null]);
 
@@ -42,6 +41,7 @@ export const POST = route(async (request: Request) => {
     return Response.json({ ...markExplanation(body.topic, body.explanation, src), method: "rules", disclaimer: "Marked by word matching against your own notes and flashcards. No AI was used." });
   }
 
+  const persona = await loadPersona(db, profile);
   const level = profile.grade ? `Grade ${profile.grade}` : "secondary school";
   const { result, cached } = await withAI(db, user.id, "teach", { t: body.topic, e: body.explanation, s: body.subject, g: profile.grade, p: Object.keys(persona.on).sort().join(",") }, () =>
     generateJson({

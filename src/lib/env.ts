@@ -32,7 +32,7 @@ export type AITarget = { provider: string; model: string; url: string; key: stri
 // Tried in order: Gemini first, then Groq, then Cerebras, OpenRouter's free pool last.
 // Model ids checked against each provider's /models on 2026-12-10; override with AI_TEXT_MODELS / AI_VISION_MODELS.
 const DEFAULT_TEXT = ["gemini:gemini-3.5-flash-lite", "groq:openai/gpt-oss-120b", "cerebras:gpt-oss-120b", "openrouter:openrouter/free"];
-const DEFAULT_VISION = ["gemini:gemini-3.5-flash", "gemini:gemini-3.5-flash-lite", "groq:qwen/qwen3.8-27b", "openrouter:openrouter/free"];
+const DEFAULT_VISION = ["gemini:gemini-3.5-flash-lite", "gemini:gemini-3.5-flash", "groq:qwen/qwen3.8-27b", "openrouter:openrouter/free"];
 
 /** "provider:model" entries; an entry without a known provider prefix is an OpenRouter model id. */
 function chain(envValue: string | undefined, fallback: string[]): AITarget[] {

@@ -1,4 +1,3 @@
-import { loadPersona, personalise } from "@/lib/persona";
 import { z } from "zod";
 import { check, parseBody, requireStudent, route, sha256 } from "@/lib/api";
 import { withAI } from "@/lib/ai/guard";
@@ -52,7 +51,6 @@ Reply with JSON only.`;
 /** Diary text/photo → AI finds the work → exact dates computed from the timetable → DRAFT tasks to confirm. */
 export const POST = route(async (request: Request) => {
   const { db: supabase, user, profile } = await requireStudent();
-  const persona = await loadPersona(supabase, profile);
   const body = await parseBody(request, Body);
   const today = body.date ?? isoDateInTz(new Date(), profile.timezone);
 
@@ -90,10 +88,10 @@ export const POST = route(async (request: Request) => {
             schema: diaryExtraction,
             vision: Boolean(photo),
             maxTokens: 2000,
-            messages: personalise([
+            messages: [
               { role: "system", content: systemPrompt(today, subjectNames) },
               { role: "user", content: userContent },
-            ], persona.brief),
+            ],
           }),
       );
   await Promise.all(photos.map((p) => discardPhoto(supabase, p.upload.id, p.upload.storage_path)));
@@ -124,6 +122,7 @@ export const POST = route(async (request: Request) => {
     return { due, reason: "No class found in your timetable, so set for tomorrow. Change it if needed." };
   };
 
+  const realToday = isoDateInTz(new Date(), profile.timezone);
   const tasks: Record<string, unknown>[] = [];
   const exams: Record<string, unknown>[] = [];
   for (const item of data.items) {
@@ -135,7 +134,6 @@ export const POST = route(async (request: Request) => {
     }
     // Plan it for the night before it's due (or tonight if that's already passed).
     // Old diary pages still work: anything planned in the past is planned for the real today instead.
-    const realToday = isoDateInTz(new Date(), profile.timezone);
     const plannedRaw = due ? (addDays(due, -1) < today ? today : addDays(due, -1)) : today;
     const planned = plannedRaw < realToday ? realToday : plannedRaw;
     tasks.push({
@@ -148,7 +146,7 @@ export const POST = route(async (request: Request) => {
       est_minutes: item.est_minutes ?? 30,
       status: item.already_done ? "done" : "todo",
       source: "ai",
-      reason: item.already_done ? "Marked done: your note says it's finished." : due && due < isoDateInTz(new Date(), profile.timezone) ? `${reason} That's already passed, so it's on tonight's list as overdue.` : reason,
+      reason: item.already_done ? "Marked done: your note says it's finished." : due && due < realToday ? `${reason} That's already passed, so it's on tonight's list as overdue.` : reason,
       xp: questXp(item.est_minutes ?? 30), // preview; the database pays it on completion
     });
   }

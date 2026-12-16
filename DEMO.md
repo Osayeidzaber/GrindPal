@@ -53,17 +53,37 @@ Say your grade level and tech stack first (the guide asks for this):
 - **Several providers:** if one free model is busy, the next is tried.
 - Full table with limits: **/about** ("How it works & AI" in the menu).
 
-## 4. The 3-minute demo
+## 4. Solo run-of-show: video, then judges drive
 
-1. **Landing (15 s):** "Messy diary, Calm night." Press **Scan page** on the hero to show Pal reading the diary, then **Try the demo**.
-2. **Today (30 s):** point at **Today's goal**: step 2 of 4, one button. Show tonight's list, drag one task to reorder, tick one off (burst + undo).
-3. **Diary (40 s):** type `Physics: worksheet Q1–6 by Fri` and `Maths test Monday`. Read it: point out "read by rules, no AI". Then add a messy line to show the AI path and the "AI can make mistakes" note. Add to plan.
-4. **My work (15 s):** everything in one list; tick done, tick again for not done.
-5. **Tonight / Focus (25 s):** start one task: timer, recall, break. Mention focus time is logged for parents.
-6. **Study (30 s):** Practice test in **Hard mode** (25 s per question). Notes → pick subject and topic → Make flashcards.
-7. **Progress (15 s):** charts and predicted grades.
-8. **Parent view (10 s):** a parent sees totals only.
-9. **Close (10 s):** /about: where the AI is, its limits, credits.
+I'm the only team member, so the judges are my co-pilots: they hold the phones, I narrate and point.
+
+### Setup (before walking up)
+- **My Mac:** signed into the demo account, tabs open in order: Today · Learning (Flashcards) · Progress · /about. Projector on the Mac.
+- **My phone on a stand:** signed in as the parent (`parent.demo@grindpal.test`).
+- **Judges' own phones:** a QR code to the live site. They tap **Try the demo**: each gets a private copy with sample data. No accounts, no real names (guide: sample data only).
+- **Printed props:** 2–3 sample notebook pages (Physics: Waves, Maths, Geography: the demo student's subjects) and one sample diary page.
+- **Warm the cache the night before:** on *my* account, upload the *same image files* of those pages through Make flashcards → From a photo. Identical file = cached answer, instant. A fresh camera photo is a new image and goes to the live AI (about 5 s when the free models are quiet; slower when they are busy).
+
+### The run (about 5 min)
+1. **Video (45 s).** Play the hook of `GrindPal-demo-v5-full.mp4`, pause: "Now you try it."
+2. **Disclosure (10 s).** "Solo team, Grade __. Next.js, Supabase, free AI models through my own server. I designed, built and tested it; AI coding assistants helped me write code."
+3. **Judges open it (20 s).** QR → Try the demo. While it loads: "You're a Grade 9 student. It's Sunday night."
+4. **Diary → plan (40 s, judges' phones).** A judge reads a line from the printed diary page and types it in Diary: `Physics: worksheet Q1–6 by Fri`. Point at "read by rules, no AI". Add to plan → it appears in Today and My work. Tick it off.
+5. **Photo → note → flashcards (60 s, my Mac).** Learning → Flashcards → Make flashcards → **From a photo** → upload the warm Waves page.
+   - Pal answers: "this page is **Physics** · **Waves**. Right?" The judge says yes or changes it. *Nothing is saved until confirmed.*
+   - Confirm → the note is saved under Physics/Waves (find it in the subject's Study space) and the cards appear as drafts, **0 extra AI calls** (they came with the scan).
+   - Untick one card ("you check AI work"), add the rest. Mention **From my notes** does the same from any saved note.
+6. **Test yourself (40 s, judges' phones).** Flashcards: flip and rate a few. Then Practice test → **Hard · 25 s**. Let a judge race the clock.
+7. **Focus + parent (30 s).** Start Focus on the Mac. Pick up my phone (parent), refresh: totals only, never notes or marks.
+8. **Honesty (20 s).** "AI misreads handwriting, that's why you confirm the subject and tick cards. Every AI answer says it can make mistakes." Show /about: where the AI is and its limits.
+9. **Close (10 s).** Progress: the cards and quiz the judges just made are already counted.
+
+### If something breaks
+- AI slow or "took too long": "Free models are busy, which is why the app caches and falls back," then upload a warm page instead.
+- Wi-Fi down: play the rest of the video and narrate over it.
+
+### Cue card (under the laptop)
+Video → stack → QR → diary line → photo, confirm, cards → flip + Hard → Focus + parent phone → honesty → Progress.
 
 ## 5. Honest limits to say out loud
 

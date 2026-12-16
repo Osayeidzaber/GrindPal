@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { NextRequest } from "next/server";
-import { assertOwned, check, HttpError, parseBody, requireStudent, route } from "@/lib/api";
+import { assertOwned, check, HttpError, parseBody, requireStudent, route, sha256 } from "@/lib/api";
+import { noteSummary } from "@/lib/ai/schemas";
 
 /** My Learning → notes. ?subject=<id> to filter. */
 export const GET = route(async (request: NextRequest) => {
@@ -18,7 +19,7 @@ export const GET = route(async (request: NextRequest) => {
   return Response.json({ notes: check(res, "load notes") });
 });
 
-const Body = z.object({ title: z.string().trim().min(1).max(120), content: z.string().max(20000).default(""), subject_id: z.uuid().nullable().optional(), topic: z.string().trim().min(1).max(80).nullable().optional(), parent_id: z.uuid().nullable().optional(), paper_id: z.uuid().nullable().optional() });
+const Body = z.object({ title: z.string().trim().min(1).max(120), content: z.string().max(20000).default(""), subject_id: z.uuid().nullable().optional(), topic: z.string().trim().min(1).max(80).nullable().optional(), parent_id: z.uuid().nullable().optional(), paper_id: z.uuid().nullable().optional(), summary: noteSummary.optional() });
 
 export const POST = route(async (request: Request) => {
   const { db, user } = await requireStudent();
@@ -26,6 +27,7 @@ export const POST = route(async (request: Request) => {
   await assertOwned(db, "subjects", user.id, [body.subject_id]);
   await assertOwned(db, "notes", user.id, [body.parent_id]);
   await assertOwned(db, "study_papers", user.id, [body.paper_id]);
-  const note = check(await db.from("notes").insert({ ...body, user_id: user.id }).select().single(), "save the note");
+  const { summary, ...fields } = body;
+  const note = check(await db.from("notes").insert({ ...fields, user_id: user.id, ...(summary && fields.content ? { summary, summary_hash: sha256(fields.content) } : {}) }).select().single(), "save the note");
   return Response.json({ note }, { status: 201 });
 });

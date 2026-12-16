@@ -1,13 +1,13 @@
 import { loadPersona, personalise } from "@/lib/persona";
 import { z } from "zod";
-import { HttpError, parseBody, requireStudent, route, sha256 } from "@/lib/api";
+import { clean, HttpError, parseBody, requireStudent, route, sha256 } from "@/lib/api";
 import { AI_DISCLAIMER, generateText } from "@/lib/ai/openrouter";
 import { normalise, tooThin } from "@/lib/ai/precheck";
 import { withAI } from "@/lib/ai/guard";
 
 export const maxDuration = 60;
 
-const History = z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(2000) })).max(6).default([]);
+const History = z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(2000).transform((c) => c.slice(0, 700)) })).max(6).default([]);
 const Body = z.object({
   message: z.string().trim().min(1).max(2000),
   subject: z.string().max(60).optional(),
@@ -24,16 +24,14 @@ function imageMime(buf: Buffer): string | null {
 
 export const POST = route(async (request: Request) => {
   const { db, user, profile } = await requireStudent();
-  const persona = await loadPersona(db, profile);
-  const pKey = Object.keys(persona.on).sort().join(",");
   const ct = request.headers.get("content-type") ?? "";
 
   if (ct.includes("multipart/form-data")) {
     const form = await request.formData();
     const file = form.get("file");
-    const rawMsg = ((form.get("message") as string | null) ?? "").trim().slice(0, 2000);
+    const rawMsg = (clean((form.get("message") as string | null) ?? "") as string).trim().slice(0, 2000);
     const message = rawMsg || "I'm stuck on this question. Guide me step by step without giving away the final answer.";
-    const subject = ((form.get("subject") as string | null) ?? "").trim().slice(0, 60) || undefined;
+    const subject = (clean((form.get("subject") as string | null) ?? "") as string).trim().slice(0, 60) || undefined;
     let history: z.infer<typeof History> = [];
     try {
       const parsed = History.safeParse(JSON.parse((form.get("history") as string | null) ?? "[]"));
@@ -45,8 +43,10 @@ export const POST = route(async (request: Request) => {
     const mime = imageMime(buf);
     if (!mime) throw new HttpError(400, "Please upload a JPG, PNG or WEBP photo.");
 
+    const persona = await loadPersona(db, profile);
+    const pKey = Object.keys(persona.on).sort().join(",");
     const dataUrl = `data:${mime};base64,${buf.toString("base64")}`;
-    const subjectId = subject ? ((await db.from("subjects").select("id").eq("user_id", user.id).ilike("name", subject).limit(1).maybeSingle()).data?.id ?? null) : null;
+    const subjectId = subject ? ((await db.from("subjects").select("id").eq("user_id", user.id).ilike("name", subject.replace(/[\\%_]/g, "\\$&")).limit(1).maybeSingle()).data?.id ?? null) : null;
     const { result: reply, cached } = await withAI(
       db,
       user.id,
@@ -96,8 +96,10 @@ Keep replies under 180 words. If part of the photo is unreadable, say which part
         ? "Any time. Want a quick quiz on it, or flashcards?"
         : null;
   if (canned) return Response.json({ reply: canned, cached: true, ai: false, disclaimer: "" });
+  const persona = await loadPersona(db, profile);
+  const pKey = Object.keys(persona.on).sort().join(",");
 
-  const subjectId = body.subject ? ((await db.from("subjects").select("id").eq("user_id", user.id).ilike("name", body.subject).limit(1).maybeSingle()).data?.id ?? null) : null;
+  const subjectId = body.subject ? ((await db.from("subjects").select("id").eq("user_id", user.id).ilike("name", body.subject.replace(/[\\%_]/g, "\\$&")).limit(1).maybeSingle()).data?.id ?? null) : null;
   const { result: reply, cached } = await withAI(db, user.id, "explain", { m: normalise(body.message), s: body.subject, h: body.history, p: pKey }, () =>
     generateText(personalise([
       {

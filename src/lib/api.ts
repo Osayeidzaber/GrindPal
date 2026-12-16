@@ -95,6 +95,14 @@ export async function requireGuardian() {
   return { ...ctx, profile };
 }
 
+/** Strips control, zero-width and bidi-override characters (keeps newlines, tabs, any script and maths symbols), deep. */
+export function clean(v: unknown): unknown {
+  if (typeof v === "string") return v.normalize("NFC").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\uFFF9-\uFFFB]/g, "");
+  if (Array.isArray(v)) return v.map(clean);
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x)]));
+  return v;
+}
+
 export async function parseBody<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
   const len = Number(request.headers.get("content-length") ?? 0);
   if (len > 100_000) throw new HttpError(413, "Request is too large.");
@@ -104,7 +112,7 @@ export async function parseBody<T>(request: Request, schema: z.ZodType<T>): Prom
   } catch {
     throw new HttpError(400, "Request body must be JSON.");
   }
-  const parsed = schema.safeParse(raw);
+  const parsed = schema.safeParse(clean(raw));
   if (!parsed.success) {
     // Our own schema messages ("date as YYYY-MM-DD") read fine; zod's defaults ("Invalid input: expected…") don't.
     const i = parsed.error.issues[0];

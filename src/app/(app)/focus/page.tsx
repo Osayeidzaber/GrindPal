@@ -338,7 +338,7 @@ export default function FocusPage() {
         <p className="fc-foot">Every minute you study counts, even if you stop early or close the app. Breaks don’t count.</p>
       </section>
 
-      <div className="fc-side st merge">
+      <div className="fc-side st">
         {result ? (
           <section className="t" aria-label="Session saved">
             <h2>+{fmtMin(result.minutes)} for {name(result.subjectId)}{chapterName && result.subjectId === subject ? ` · ${chapterName}` : ""}</h2>
