@@ -4,55 +4,65 @@
 <meta charset="utf-8">
 <title> </title>
 <style>
-  @page { size: A4; margin: 16mm 19mm; }
-  body { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.22; color: #000; margin: 0; }
-  section { margin: 0 0 8pt; break-inside: avoid; }
-  h2 { font: bold 12pt/1.22 "Times New Roman", Times, serif; margin: 0 0 2pt; }
+  @page { size: A4; margin: 12mm 14mm; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font: 12pt/1.17 "Times New Roman", Times, serif; color: #1c1c22; margin: 0; }
+  section { display: grid; grid-template-columns: 26pt 1fr; column-gap: 10pt; padding: 5pt 0 5pt; border-top: 0.75pt solid #d4d4dc; break-inside: avoid; }
+  section:first-child { border-top: 0; padding-top: 0; }
+  .n { width: 22pt; height: 22pt; border-radius: 50%; background: #2a2440; color: #fff; font-weight: bold; display: flex; align-items: center; justify-content: center; margin-top: 1pt; }
+  h2 { font: bold 12pt/1.17 "Times New Roman", Times, serif; color: #2a2440; margin: 0 0 1pt; }
   p { margin: 0; text-align: justify; hyphens: auto; }
-  ul { margin: 2pt 0 0; padding-left: 16pt; }
-  li { margin: 0 0 1pt; text-align: justify; }
+  p + p { margin-top: 3pt; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li { position: relative; padding-left: 12pt; margin: 0 0 1pt; text-align: justify; }
+  li::before { content: ""; position: absolute; left: 1pt; top: 6pt; width: 4.5pt; height: 4.5pt; border-radius: 50%; background: #2fae95; }
+  b { color: #2a2440; }
+  .flow { color: #2a2440; font-weight: bold; }
 </style>
 </head>
 <body>
-<section>
-<h2>1. Who is your student, and what exactly do they struggle with?</h2>
-<p>A secondary student in Grade 7 to 12 (O Level, A Level, IGCSE, SSC or HSC) with eight or more subjects, a paper school diary and tests coming up. Homework is scribbled in the diary and forgotten, notes are spread across notebooks, chat groups and memory, and when a test gets close nothing tells them where to start. GrindPal starts from the diary they already keep: one photo of the page becomes tonight's plan.</p>
-</section>
+<section><div class="n">1</div><div>
+<h2>Who is your student, and what exactly do they struggle with?</h2>
+<p>A secondary student in <b>Grade 7 to 12</b> (O Level, A Level, IGCSE, SSC or HSC) with 8+ subjects, a paper diary and tests coming up. Homework is scribbled in the diary and forgotten, notes are spread across notebooks, chat groups and memory, and when a test gets close <b>nothing tells them where to start</b>. GrindPal starts from the diary they already keep: one photo of the page becomes tonight's plan.</p>
+</div></section>
 
-<section>
-<h2>2. How do the parts of your study space work together?</h2>
-<p>Every part feeds the next. A diary scan creates tasks under the right subject in My Work. Those tasks become tonight's plan, sorted by what is due first. Focus sessions log study minutes to that subject. Quizzes and flashcards in My Learning record mistakes, and the mistakes become weak topics in the subject's Study space. Weak topics, overdue work and test dates drive the exam plan and "What to study next". Everything shows up in My Progress (charts, streak and predicted grades), and a linked parent or teacher sees the totals. Personal rules, such as exam mode in the week before a test, reshape these screens and are listed under "Shaped for you".</p>
-</section>
+<section><div class="n">2</div><div>
+<h2>How do the parts of your study space work together?</h2>
+<p class="flow">Diary scan → My Work → Tonight's plan → Focus → Quizzes and flashcards → Weak topics → What to study next → My Progress</p>
+<p>Every part feeds the next. A scan creates tasks under the right subject, which become tonight's plan, due-first. Focus sessions log minutes to that subject. Quiz and flashcard mistakes become weak topics in the subject's Study space, and weak topics, overdue work and test dates drive the exam plan and <b>What to study next</b>. Everything shows in My Progress (charts, streak, predicted grades), and a linked parent or teacher sees the totals. Personal rules, such as exam mode before a test, reshape these screens.</p>
+</div></section>
 
-<section>
-<h2>3. What does your AI feature do, and how does it decide?</h2>
-<p>Our rule is logic first, AI last: if plain rules can do something, no AI is called. Rules build tonight's plan and rank "What to study next" by giving points for a close test, low mastery, overdue work and time behind. AI handles only what rules cannot: reading messy handwriting in a diary photo, writing quiz questions on weak topics, summarising notes, making flashcards, explaining a topic (Ask Pal), marking a student's explanation (Teach Pal) and turning a ranked topic list into a day-by-day exam plan. Each prompt includes the student's level, subjects and next test, never their name. Every suggestion has a "Why this?" button showing whether rules or AI made it, the steps it took and its limits.</p>
-</section>
+<section><div class="n">3</div><div>
+<h2>What does your AI feature do, and how does it decide?</h2>
+<p>Our rule is <b>logic first, AI last</b>: if plain rules can do something, no AI is called. Rules build tonight's plan and rank What to study next from a close test, low mastery, overdue work and time behind. AI handles only what rules cannot: reading messy handwriting, writing quizzes on weak topics, summarising notes, making flashcards, explaining topics (Ask Pal), marking explanations (Teach Pal) and turning ranked topics into a day-by-day exam plan. Each prompt carries the student's level, subjects and next test, never their name. Every suggestion has a <b>Why this?</b> button that shows whether rules or AI made it, the steps it took and its limits.</p>
+</div></section>
 
-<section>
-<h2>4. What are the limits of your AI? When could it be wrong?</h2>
+<section><div class="n">4</div><div>
+<h2>What are the limits of your AI? When could it be wrong?</h2>
 <ul>
-<li>It can misread handwriting, so scanned tasks appear as drafts the student ticks before they are saved.</li>
-<li>It can write a wrong quiz answer or explanation, so every live AI answer is labelled "AI can make mistakes".</li>
-<li>Predicted grades are a trend line from past marks: a guide, not a promise.</li>
-<li>The free AI models are sometimes slow or busy. The app then tries the next provider, and if all fail it says so and shows the rule-made version, such as the topic ranking without the day plan.</li>
-<li>An answer saved earlier in the day may not reflect a personal rule that switched on later.</li>
+<li><b>Handwriting:</b> it can misread a line, so scanned tasks appear as drafts the student ticks before they are saved.</li>
+<li><b>Wrong answers:</b> it can write a wrong quiz answer or explanation, so every live AI answer says AI can make mistakes.</li>
+<li><b>Predictions:</b> predicted grades are a trend line from past marks, a guide and not a promise.</li>
+<li><b>Busy models:</b> free models are sometimes slow. The app tries the next provider, and if all fail it says so and shows the rule-made version.</li>
+<li><b>Saved answers:</b> one saved earlier in the day may miss a personal rule that switched on later.</li>
 </ul>
-</section>
+</div></section>
 
-<section>
-<h2>5. What did AI tools help you build, and what did your team do yourselves?</h2>
-<p>We used Claude Code, an AI coding assistant, to write and edit a large part of the code, including pages, API routes, database migrations and styling. Inside the product, Google Gemini and Groq models power the AI features. Our team chose the student and their problem, decided to build around the diary scan, set the "logic first, AI last" rule and the safety rules, chose and rejected design directions, reviewed and tested every screen in the browser, checked the AI-made sample content, and set up the database and hosting. Every team member can explain where the AI is and how it decides.</p>
-</section>
+<section><div class="n">5</div><div>
+<h2>What did AI tools help you build, and what did your team do yourselves?</h2>
+<p><b>AI tools:</b> we used Claude Code, an AI coding assistant, to write and edit a large part of the code, including pages, API routes, database migrations and styling. Inside the product, Google Gemini and Groq models power the AI features.</p>
+<p><b>Our team:</b> chose the student and their problem, decided to build around the diary scan, set the logic-first rule and the safety rules, chose and rejected design directions, tested every screen in the browser, checked the AI-made sample content, and set up the database and hosting. Every member can explain where the AI is and how it decides.</p>
+</div></section>
 
-<section>
-<h2>6. What would you add with one more week?</h2>
+<section><div class="n">6</div><div>
+<h2>What would you add with one more week?</h2>
 <ul>
-<li>Test GrindPal with students who have never seen it, and time how long they take to reach a plan.</li>
-<li>Finish testing the teacher view and the past-paper upload end to end.</li>
-<li>Include the student's profile in the saved-answer cache, so saved AI answers always follow their current rules.</li>
-<li>Add a third AI provider, so the AI features keep working when the other two are busy.</li>
+<li><b>Real students:</b> test with students who have never seen GrindPal, timing how long they take to reach a plan.</li>
+<li><b>Full click-through:</b> finish testing the teacher view and the past-paper upload end to end.</li>
+<li><b>Smarter saving:</b> include the student's profile in the saved-answer cache, so saved answers always follow their current rules.</li>
+<li><b>Third AI provider:</b> so the AI features keep working when the other two are busy.</li>
 </ul>
-</section>
+</div></section>
 </body>
 </html>

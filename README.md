@@ -226,7 +226,7 @@ npm run check                  # types + lint + rule self-checks
 
 ## 🎬 The 3-minute demo
 
-The full script, with timings and what to say, is in **[DEMO.md](DEMO.md)**. In short:
+In short:
 
 1. **Landing:** press **Scan page** and watch Pal read the diary. Then **Try the demo**.
 2. **Today:** exam mode is on (Physics in 5 days). Open **Shaped for you** and **What to study next → Why this?**
@@ -238,16 +238,10 @@ The full script, with timings and what to say, is in **[DEMO.md](DEMO.md)**. In 
 
 ---
 
-## 📁 Project files
+## 📄 Write-up
 
-| File | For |
-|---|---|
-| [CONTEXT.md](CONTEXT.md) | The brief, our user, every decision so far, and what's left |
-| [PROJECT.md](PROJECT.md) | The handbook: code map, pages, data model, AI, rules |
-| [AGENTS.md](AGENTS.md) | Working rules for anyone (or any AI agent) changing the code |
-| [DEMO.md](DEMO.md) | Guide checklist and the 3-minute demo script |
-| [DESIGN.md](DESIGN.md) · [PRODUCT.md](PRODUCT.md) | The "Night Desk" design system and product voice |
-| [docs/BACKEND.md](docs/BACKEND.md) | Every API route |
+Our answers to the six project questions: **[docs/submission/GrindPal_Info_AIH.pdf](docs/submission/GrindPal_Info_AIH.pdf)**.
+
 
 ---
 

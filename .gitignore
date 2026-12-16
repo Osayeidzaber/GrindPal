@@ -44,3 +44,13 @@ supabase/.temp/
 
 # local tool caches
 .impeccable/hook.cache.json
+
+# team docs kept locally, not published
+/AGENTS.md
+/CLAUDE.md
+/CONTEXT.md
+/PROJECT.md
+/DESIGN.md
+/PRODUCT.md
+/DEMO.md
+/docs/BACKEND.md
